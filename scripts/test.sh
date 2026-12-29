@@ -4,6 +4,11 @@
 # لا يختبر ما لا وجود له: مجلد بلا اختبارات يُذكر SKIP ولا يُحسب فشلًا.
 set -uo pipefail
 source "$(dirname "$0")/_env.sh"
+
+# اختبارات العقد مصدرها tests/contract/ وتُثبَّت في الحزم قبل التشغيل،
+# حتى لا تعيش نسختان متطابقتان في git.
+_install="$(dirname "$0")/install_contract_tests.sh"
+[ -x "$_install" ] && "$_install" >/dev/null
 fail=0; ran=0
 for dir in "$REPO_ROOT"/apps/*/ "$REPO_ROOT"/packages/*/; do
   [ -f "$dir/pubspec.yaml" ] || continue
