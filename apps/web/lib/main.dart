@@ -1,11 +1,37 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sakina_core/sakina_core.dart';
+import 'package:sakina_update/sakina_update.dart';
+
+/// Version of this build, compared against the update manifest.
+const String kAppVersion = '1.0.0';
+
+/// Stand-in for the static update manifest; the network fetch is a later
+/// phase and arrives behind [UpdateChecker].
+const String kUpdateManifestJson = '{"latest":"1.0.0","minimum":"1.0.0"}';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    MyApp(
+      availability: const UpdatePolicy().decideFromManifest(
+        currentVersion: kAppVersion,
+        manifestJson: kUpdateManifestJson,
+      ),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({
+    super.key,
+    this.availability = UpdateAvailability.upToDate,
+    this.clock = const SystemClock(),
+  });
+
+  /// Update decision for this build, taken from the manifest at startup.
+  final UpdateAvailability availability;
+
+  /// Injected so time-dependent UI stays testable.
+  final Clock clock;
 
   // This widget is the root of your application.
   @override
@@ -30,13 +56,22 @@ class MyApp extends StatelessWidget {
         // tested with just a hot reload.
         colorScheme: .fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: MyHomePage(
+        title: 'Flutter Demo Home Page',
+        availability: availability,
+        clock: clock,
+      ),
     );
   }
 }
 
 class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+  const MyHomePage({
+    super.key,
+    required this.title,
+    required this.availability,
+    required this.clock,
+  });
 
   // This widget is the home page of your application. It is stateful, meaning
   // that it has a State object (defined below) that contains fields that affect
@@ -49,12 +84,21 @@ class MyHomePage extends StatefulWidget {
 
   final String title;
 
+  /// Update decision carried down from the entry point.
+  final UpdateAvailability availability;
+
+  /// Time source carried down from the entry point.
+  final Clock clock;
+
   @override
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
   int _counter = 0;
+
+  /// Captured once from the injected clock.
+  late final DateTime _today = widget.clock.now();
 
   void _incrementCounter() {
     setState(() {
@@ -109,6 +153,15 @@ class _MyHomePageState extends State<MyHomePage> {
               '$_counter',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
+            const SizedBox(height: 12),
+            Text(
+              'Version $kAppVersion - ${_availabilityLabel(widget.availability)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Text(
+              'Today: ${_dateLabel(_today)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -119,4 +172,18 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
     );
   }
+}
+
+String _availabilityLabel(UpdateAvailability availability) =>
+    switch (availability) {
+      UpdateAvailability.upToDate => 'up to date',
+      UpdateAvailability.updateAvailable => 'update available',
+      UpdateAvailability.updateRequired => 'update required',
+      UpdateAvailability.unknown => 'unknown',
+    };
+
+String _dateLabel(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
 }
