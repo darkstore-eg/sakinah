@@ -1,0 +1,35 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+*.iml
+.idea/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/generated_plugin_registrant.dart
+
+# Platform build outputs
+apps/*/android/.gradle/
+apps/*/android/local.properties
+apps/*/android/app/debug/
+apps/*/android/app/profile/
+apps/*/android/app/release/
+apps/*/ios/Pods/
+apps/*/ios/.symlinks/
+apps/*/ios/Flutter/Flutter.framework
+apps/*/ios/Flutter/Flutter.podspec
+
+# Secrets / env
+.env
+*.keystore
+*.jks
+**/env.txt
+secrets/
+
+# OS / editors
+.DS_Store
+*.swp
+.vscode/
+
+# Local SDK installs (never committed)
+sdk/
