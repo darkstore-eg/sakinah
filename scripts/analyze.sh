@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# flutter analyze على كل تطبيق موجود. يفشل لو أي تحذير ظهر.
+# flutter analyze على كل تطبيق وكل حزمة موجودة فعليًا.
+# الحزم تُكتشف تلقائيًا: أي packages/*/pubspec.yaml. لا شيء يُفترض وجوده.
 set -uo pipefail
 source "$(dirname "$0")/_env.sh"
-fail=0
-for app in "$REPO_ROOT"/apps/*/; do
-  [ -f "$app/pubspec.yaml" ] || continue
-  name="$(basename "$app")"
-  echo "== analyze: $name =="
-  if ( cd "$app" && flutter analyze --no-pub 2>&1 ); then
+fail=0; checked=0
+for dir in "$REPO_ROOT"/apps/*/ "$REPO_ROOT"/packages/*/; do
+  [ -f "$dir/pubspec.yaml" ] || continue
+  checked=$((checked+1))
+  name="$(basename "$dir")"
+  kind=$([ "${dir#*/apps/}" != "$dir" ] && echo app || echo package)
+  echo "== analyze: $name ($kind) =="
+  if ( cd "$dir" && flutter analyze --no-pub 2>&1 ); then
     echo "   RESULT: PASS"
   else
     echo "   RESULT: FAIL"; fail=1
   fi
 done
+[ "$checked" -eq 0 ] && echo "no pubspec.yaml found"
 exit $fail
