@@ -73,6 +73,16 @@ void main() {
     });
   }
 
+  test('build metadata round-trips and distinguishes identity', () {
+    final v = SemanticVersion.tryParse('1.0.0-rc.1+build.5')!;
+    expect(v.toString(), '1.0.0-rc.1+build.5');
+    expect(v.build, 'build.5');
+    final plain = SemanticVersion.tryParse('1.0.0')!;
+    final built = SemanticVersion.tryParse('1.0.0+1')!;
+    expect(built == plain, isFalse);
+    expect(built.compareTo(plain), 0);
+  });
+
   for (final manifest in badManifests) {
     test('bad manifest is unknown: $manifest', () {
       expect(

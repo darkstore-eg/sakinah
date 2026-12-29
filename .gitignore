@@ -33,3 +33,6 @@ secrets/
 
 # Local SDK installs (never committed)
 sdk/
+
+# Packages are libraries: no lockfiles committed (review note on delivery #821)
+packages/*/pubspec.lock
