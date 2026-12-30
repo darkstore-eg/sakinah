@@ -33,7 +33,11 @@ val hasUploadKey =
 
 android {
     namespace = "com.sakina.sakina_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23.2.0 and androidx.core 1.19.0 both
+    // require compiling against API 37 or newer; Flutter 3.50's default is
+    // 36, so take the larger of the two. Compile-time only: targetSdk and
+    // minSdk are untouched.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
