@@ -104,6 +104,10 @@ flutter:
     # ships beside it.
     - assets/books/core.db
     - assets/books/core.db.LICENCE.txt
+    # The Quran text with sura and aya, for the quote verifier. Tanzil, CC-BY
+    # 3.0: verbatim copies only, source and link shown in the app.
+    - assets/books/quran.db
+    - assets/books/quran.db.LICENCE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:
