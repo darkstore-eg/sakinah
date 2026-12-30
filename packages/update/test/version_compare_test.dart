@@ -6,11 +6,14 @@ import 'package:test/test.dart';
 /// where comparing text instead of numbers goes wrong).
 const policy = UpdatePolicy();
 
+/// [min] defaults to a version older than any case here: defaulting it to
+/// [current] would make "current is newer than latest" look like a broken
+/// manifest (minimum above latest) instead of an up-to-date build.
 UpdateAvailability decide(String current, String latest, {String? min}) =>
     policy.decide(
       currentVersion: current,
       latestVersion: latest,
-      minimumSupportedVersion: min ?? current,
+      minimumSupportedVersion: min ?? '0.0.1',
     );
 
 String manifestFor(String latest, int code) =>

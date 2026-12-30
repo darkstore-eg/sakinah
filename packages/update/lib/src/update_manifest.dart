@@ -118,6 +118,16 @@ final class UpdateManifest {
     return trimmed.isEmpty ? null : trimmed;
   }
 
-  static DateTime? _date(String? value) =>
-      value == null ? null : DateTime.tryParse(value);
+  static DateTime? _date(String? value) {
+    if (value == null) return null;
+    final parsed = DateTime.tryParse(value);
+    if (parsed == null) return null;
+    // "2026-12-31" is a calendar date, not an instant: pin it to UTC so the
+    // same manifest reads the same in every timezone, and so a test that
+    // runs under Africa/Cairo and under UTC sees one answer.
+    if (!value.contains('T')) {
+      return DateTime.utc(parsed.year, parsed.month, parsed.day);
+    }
+    return parsed;
+  }
 }
