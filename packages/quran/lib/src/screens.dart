@@ -305,7 +305,12 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 onPageChanged: (index) => setState(() => _page = index + 1),
                 itemBuilder: (context, index) => _MushafPage(
                   asset: widget.pages.assetFor(index + 1),
-                  onTapLine: (line) => _showAyahAt(line),
+                  onTapAt: (yFraction) => _showAyahAt(
+                    widget.text.lineAt(
+                      index + 1,
+                      yFraction * mushafPageHeightPx,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -325,9 +330,11 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
 /// One page image, fitted to the viewport, pinch-zoomable, and tappable by
 /// line so an ayah can be selected even though the artwork has no text.
 class _MushafPage extends StatelessWidget {
-  const _MushafPage({required this.asset, required this.onTapLine});
+  const _MushafPage({required this.asset, required this.onTapAt});
   final String asset;
-  final void Function(int line) onTapLine;
+
+  /// Where the tap landed, as a fraction of the page height.
+  final void Function(double yFraction) onTapAt;
 
   @override
   Widget build(BuildContext context) => InteractiveViewer(
@@ -347,12 +354,8 @@ class _MushafPage extends StatelessWidget {
             height: height,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapUp: (details) {
-                final line =
-                    (details.localPosition.dy / height * linesPerPage).floor() +
-                    1;
-                onTapLine(line.clamp(1, linesPerPage));
-              },
+              onTapUp: (details) =>
+                  onTapAt((details.localPosition.dy / height).clamp(0.0, 1.0)),
               child: Image.asset(
                 asset,
                 fit: BoxFit.fill,

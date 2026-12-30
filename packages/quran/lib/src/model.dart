@@ -91,7 +91,9 @@ class QuranSource {
 /// Parsing the shipped 1.6 MB file takes a few milliseconds; the reader and
 /// the search both run off this one object.
 class QuranText {
-  QuranText._(this.source, this.suras, this.ayat) : _byPage = {}, _bySura = {} {
+  QuranText._(this.source, this.suras, this.ayat, this.lineCenters)
+    : _byPage = {},
+      _bySura = {} {
     for (final ayah in ayat) {
       (_byPage[ayah.page] ??= <Ayah>[]).add(ayah);
       (_bySura[ayah.sura] ??= <Ayah>[]).add(ayah);
@@ -106,6 +108,7 @@ class QuranText {
       throw const FormatException('Quran data must be a JSON object');
     }
     final sourceJson = decoded['source'];
+    final linesJson = decoded['lines'];
     final surasJson = decoded['suras'];
     final ayatJson = decoded['ayat'];
     if (sourceJson is! Map<String, dynamic> ||
@@ -135,6 +138,10 @@ class QuranText {
           text: item['t'] as String,
         ),
     ];
+    final lineCenters = <List<int>>[
+      if (linesJson is List)
+        for (final page in linesJson) [for (final y in page as List) y as int],
+    ];
     return QuranText._(
       QuranSource(
         edition: sourceJson['edition'] as String,
@@ -147,12 +154,17 @@ class QuranText {
       ),
       suras,
       ayat,
+      lineCenters,
     );
   }
 
   final QuranSource source;
   final List<Surah> suras;
   final List<Ayah> ayat;
+
+  /// For each page, the y of each of the [linesPerPage] text lines in the
+  /// shipped 1440 x 2083 page image, measured from the page's own ink.
+  final List<List<int>> lineCenters;
   final Map<int, List<Ayah>> _byPage;
   final Map<int, List<Ayah>> _bySura;
 
@@ -173,8 +185,31 @@ class QuranText {
       if (line >= ayah.firstLine && line <= ayah.lastLine) ayah,
   ];
 
-  /// The page [line] of [page] belongs to, clamped to the mushaf.
+  /// The page [page], clamped to the mushaf.
   int clampPage(int page) => page < 1 ? 1 : (page > 604 ? 604 : page);
+
+  /// The text line of [page] that a vertical position falls on.
+  ///
+  /// [y] is in pixels of the shipped page image ([pageHeight] tall). The
+  /// printed grid is not height/15: the measured line pitch is ~115 px on a
+  /// 2083 px page, and the two opening pages use a smaller centred layout,
+  /// which is why the centres ship with the data instead of being derived.
+  int lineAt(int page, double y, {double pageHeight = 2083}) {
+    if (lineCenters.isEmpty) {
+      return ((y / pageHeight) * linesPerPage).floor().clamp(1, linesPerPage);
+    }
+    final centers = lineCenters[clampPage(page) - 1];
+    var best = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < centers.length; i++) {
+      final distance = (centers[i] - y).abs().toDouble();
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+    return best + 1;
+  }
 
   /// Whole-Quran search over the approved text.
   ///

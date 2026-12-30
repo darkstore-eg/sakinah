@@ -68,6 +68,36 @@ void main() {
       }
     });
 
+    test('every page ships 15 measured line positions', () {
+      expect(text.lineCenters.length, 604);
+      for (final page in text.lineCenters) {
+        expect(page.length, linesPerPage);
+        for (var i = 1; i < page.length; i++) {
+          expect(page[i], greaterThan(page[i - 1]));
+        }
+      }
+    });
+
+    test('a tap maps to the printed line, not to height/15', () {
+      // On page 3 the first printed line is centred at y=228 px of 2083,
+      // while height/15 would put it at 69 px.
+      expect(text.lineAt(3, 228), 1);
+      expect(text.lineAt(3, 343), 2);
+      expect(text.lineAt(3, 228 + 115 * 4), 5);
+      // A tap in the blank margin above the first line still selects line 1.
+      expect(text.lineAt(3, 0), 1);
+      // And below the last line selects the last one.
+      expect(text.lineAt(3, 2082), 15);
+    });
+
+    test('the opening pages use their own measured grid', () {
+      // Al-Fatiha is centred on the page: its first line sits at y=487.
+      expect(text.lineAt(1, 487), 1);
+      expect(text.lineAt(1, 755), 2);
+      // The tap that lands on ayah 1 of al-Fatiha (line 2) selects it.
+      expect(text.ayatAtLine(1, text.lineAt(1, 755)).first.reference, '1:1');
+    });
+
     test('pages never lose ayat', () {
       final seen = <String>{};
       for (var page = 1; page <= 604; page++) {

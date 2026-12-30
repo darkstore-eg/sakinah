@@ -26,6 +26,10 @@ class AssetMushafPages extends MushafPageSource {
       'packages/sakina_quran/assets/pages/${page.toString().padLeft(3, '0')}.png';
 }
 
-/// Aspect ratio of one rendered page: the crop box is 335.9 x 485.8 pt of
-/// the original 135 x 193 mm page, rendered at 1440 x 2083 px.
-const double mushafPageAspect = 1440 / 2083;
+/// Pixel size of one rendered page: the crop box is 335.9 x 485.8 pt of the
+/// original 135 x 193 mm page.
+const int mushafPageWidthPx = 1440;
+const int mushafPageHeightPx = 2083;
+
+/// Aspect ratio of one rendered page.
+const double mushafPageAspect = mushafPageWidthPx / mushafPageHeightPx;
