@@ -12,6 +12,11 @@ enum SettingsField {
   theme,
   textSize,
   hijriAdjustment,
+
+  /// The books search address. It sits in the advanced group at the bottom:
+  /// a reader has no reason to know a service exists, and a build with no
+  /// address simply has no books section.
+  booksService,
 }
 
 /// One prayer's notification switch.
@@ -38,6 +43,7 @@ class SettingsValues {
     this.adhanToggles = const <AdhanToggle>[],
     this.adhanNote,
     this.appVersion,
+    this.booksServiceLabel,
   });
 
   final String cityName;
@@ -60,6 +66,11 @@ class SettingsValues {
   final String? adhanNote;
 
   final String? appVersion;
+
+  /// What the advanced group says about the books search address, or null
+  /// when this build has no such group (the web build has no settings
+  /// store to keep an address in).
+  final String? booksServiceLabel;
 }
 
 /// Settings, one screen, grouped so a user can find a thing without
@@ -266,6 +277,27 @@ class SakinaSettingsScreen extends StatelessWidget {
                 style: SakinaType.body,
               ),
             ),
+            if (values.booksServiceLabel != null) ...[
+              const SizedBox(height: SakinaSpacing.lg),
+              // The last group on the screen, under everything a reader
+              // needs: an address is set once, by whoever runs the build,
+              // and nobody else should have to meet it.
+              const SectionTitle('متقدم'),
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+                child: Column(
+                  children: [
+                    _row(
+                      context,
+                      Icons.dns_outlined,
+                      'خدمة البحث في الكتب',
+                      values.booksServiceLabel!,
+                      onTap: _field(SettingsField.booksService),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -539,6 +571,103 @@ class SakinaSupportScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A one-line text field that saves what was typed. Used for the books
+/// search address: a value nobody types twice, so it gets a plain field and
+/// a save button instead of a row of choices.
+class SakinaTextEntryScreen extends StatefulWidget {
+  const SakinaTextEntryScreen({
+    super.key,
+    required this.title,
+    required this.initialValue,
+    this.hint,
+    this.help,
+    this.onSave,
+  });
+
+  final String title;
+  final String initialValue;
+  final String? hint;
+
+  /// One line under the field: what the value is for, and what an empty
+  /// value means.
+  final String? help;
+
+  /// Called with the trimmed value. Null disables saving, so a screen
+  /// opened read-only cannot pretend to store something.
+  final void Function(String value)? onSave;
+
+  @override
+  State<SakinaTextEntryScreen> createState() => _SakinaTextEntryScreenState();
+}
+
+class _SakinaTextEntryScreenState extends State<SakinaTextEntryScreen> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    widget.onSave?.call(_controller.text.trim());
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              SakinaSpacing.page,
+              SakinaSpacing.lg,
+              SakinaSpacing.page,
+              SakinaSpacing.xl,
+            ),
+            children: [
+              TextField(
+                controller: _controller,
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.left,
+                autocorrect: false,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  filled: true,
+                  fillColor: palette.card,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(SakinaRadius.md),
+                    borderSide: BorderSide(color: palette.line),
+                  ),
+                ),
+              ),
+              if (widget.help != null) ...[
+                const SizedBox(height: SakinaSpacing.sm),
+                Text(
+                  widget.help!,
+                  style: SakinaType.caption.copyWith(color: palette.muted),
+                ),
+              ],
+              const SizedBox(height: SakinaSpacing.md),
+              FilledButton(
+                onPressed: widget.onSave == null ? null : _save,
+                child: const Text('حفظ'),
               ),
             ],
           ),

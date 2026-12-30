@@ -65,6 +65,8 @@ dependencies:
     path: ../../packages/quran
   sakina_hadith:
     path: ../../packages/hadith
+  sakina_books_search:
+    path: ../../packages/books_search
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
 
