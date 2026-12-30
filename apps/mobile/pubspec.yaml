@@ -54,6 +54,13 @@ dependencies:
     path: ../../packages/prayer_wiring
   sakina_qibla_compass:
     path: ../../packages/qibla_compass
+
+  # The adhkar section (offline Hisn al-Muslim text with a daily counter)
+  # and adhan notifications (local, computed on device).
+  sakina_adhkar:
+    path: ../../packages/adhkar
+  sakina_adhan:
+    path: ../../packages/adhan
   sakina_quran:
     path: ../../packages/quran
   sakina_hadith:
