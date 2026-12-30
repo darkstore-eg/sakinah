@@ -1,4 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The update check is the only thing in this app that uses the
+         network: one HTTPS GET of a small static manifest
+         (updates/latest.json in this repository). No account, no
+         analytics, nothing about the person or the device is sent.
+         targetSdk 36 blocks cleartext, and the app refuses any non-HTTPS
+         URL itself, so there is no network security config to loosen. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="سكينة"
         android:name="${applicationName}"

@@ -14,7 +14,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # create the release the APK is attached to
+  contents: write # create the release the APK is attached to, and commit the manifest
+
+env:
+  # Where the manifest is committed. main is the only branch the app reads,
+  # so main is the only value that publishes anything to users. A build from a
+  # feature branch may point this at that branch to prove the write path
+  # without advertising unmerged code.
+  MANIFEST_TARGET_BRANCH: main
 
 jobs:
   apk:
@@ -22,6 +29,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # Full history: the changelog in the manifest is the commits since
+          # the previous apk release, and a shallow clone has none of them.
+          fetch-depth: 0
 
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -40,17 +51,48 @@ jobs:
       - name: toolchain
         run: flutter --version
 
+      - name: read the app version from pubspec
+        # The APK has to know its own version to compare itself with the
+        # manifest, and the manifest has to describe the APK being published.
+        # Both read pubspec.yaml here, so they cannot disagree.
+        id: appversion
+        run: |
+          set -euo pipefail
+          V="$(sed -n 's/^version:[[:space:]]*//p' apps/mobile/pubspec.yaml | head -1 | tr -d '[:space:]')"
+          if [ -z "$V" ]; then echo "::error::no version: line in apps/mobile/pubspec.yaml"; exit 1; fi
+          echo "declared=$V"
+          echo "name=${V%%+*}" >> "$GITHUB_OUTPUT"
+          echo "code=${V##*+}" >> "$GITHUB_OUTPUT"
+
       - name: pub get
         run: cd apps/mobile && flutter pub get
 
       - name: build debug apk
-        run: cd apps/mobile && flutter build apk --debug
+        run: |
+          cd apps/mobile
+          flutter build apk --debug \
+            --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
+            --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
+
+      - name: build universal release apk
+        # One file that installs on any phone: this is the file the update
+        # manifest links to, so a person tapping the link gets an APK that
+        # works on their device without choosing an ABI.
+        run: |
+          cd apps/mobile
+          flutter build apk --release \
+            --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
+            --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
 
       - name: build release apks (split per abi)
         # apps/mobile/android/app/build.gradle.kts points the release buildType
         # at the debug keystore, so these install without a store key. Splitting
         # per ABI keeps each file small enough to send around.
-        run: cd apps/mobile && flutter build apk --release --split-per-abi
+        run: |
+          cd apps/mobile
+          flutter build apk --release --split-per-abi \
+            --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
+            --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
 
       - name: inspect apks
         run: |
@@ -71,6 +113,26 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: collect what is new
+        # "What is new" is the commits since the previous apk release, not a
+        # hand-written note: a note written by hand drifts from what shipped.
+        run: |
+          set -euo pipefail
+          PREV="$(git describe --tags --abbrev=0 --match 'apk-run-*' 2>/dev/null || true)"
+          echo "previous apk release: ${PREV:-none}"
+          if [ -n "$PREV" ]; then
+            git log --no-merges --pretty=format:'%s' "$PREV..HEAD" > "$RUNNER_TEMP/changelog.txt"
+          else
+            git log --no-merges --max-count=15 --pretty=format:'%s' HEAD > "$RUNNER_TEMP/changelog.txt"
+          fi
+          wc -l "$RUNNER_TEMP/changelog.txt"
+          {
+            printf 'Built from %s on %s.\n\n' "$GITHUB_SHA" "$GITHUB_REF_NAME"
+            printf 'app-debug.apk is a debug build. app-release.apk is the universal release build the in-app update links to. app-*-release.apk are the same build split per ABI. All are signed with the debug keystore (the repo release buildType), so they install with "install unknown apps" allowed but are not store-signed.\n\n## ما الجديد\n\n'
+            sed 's/^/- /' "$RUNNER_TEMP/changelog.txt"
+            printf '\n'
+          } > "$RUNNER_TEMP/notes.md"
+
       - name: attach apks to a release
         # The repo is public, so release assets give plain download links with
         # no token and no login.
@@ -80,8 +142,59 @@ jobs:
           D=apps/mobile/build/app/outputs/flutter-apk
           gh release create "apk-run-${GITHUB_RUN_NUMBER}" \
             "$D/app-debug.apk" \
+            "$D/app-release.apk" \
             "$D/app-arm64-v8a-release.apk" \
             "$D/app-armeabi-v7a-release.apk" \
             "$D/app-x86_64-release.apk" \
             --title "SAKINA APKs (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. app-debug.apk is a debug build; the app-*-release.apk files are release builds split per ABI, signed with the debug keystore (the repo's release buildType), so they install with 'install unknown apps' allowed but are not store-signed."
+            --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: publish updates/latest.json
+        # The app reads this file to find out a newer build exists, so it is
+        # written here, in the run that publishes the APK: it cannot point at
+        # a release that does not exist, and it cannot go stale.
+        run: |
+          set -euo pipefail
+          python3 scripts/write_update_manifest.py \
+            --version-name "${{ steps.appversion.outputs.name }}" \
+            --version-code "${{ steps.appversion.outputs.code }}" \
+            --tag "apk-run-${GITHUB_RUN_NUMBER}" \
+            --repository "${GITHUB_REPOSITORY}" \
+            --changelog-file "$RUNNER_TEMP/changelog.txt" \
+            --out updates/latest.json
+
+      - name: commit the manifest
+        # raw.githubusercontent serves it straight from the target branch, so
+        # the file has to land there. Pushed with the workflow token, which is
+        # why it does not re-trigger this workflow.
+        env:
+          TAG: apk-run-${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          TARGET="${MANIFEST_TARGET_BRANCH:-main}"
+          echo "manifest target branch: $TARGET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Keep the manifest this run wrote before switching branches: the
+          # working copy of the file is about to be reset.
+          cp updates/latest.json "$RUNNER_TEMP/latest.json"
+          for attempt in 1 2 3; do
+            git checkout --quiet -- updates/latest.json
+            git fetch --quiet origin "$TARGET"
+            git checkout --quiet -B update-manifest "origin/$TARGET"
+            cp "$RUNNER_TEMP/latest.json" updates/latest.json
+            git add updates/latest.json
+            if git diff --cached --quiet; then
+              echo "manifest already current on $TARGET"
+              exit 0
+            fi
+            git commit --quiet -m "updates: manifest for ${TAG} (${{ steps.appversion.outputs.name }}+${{ steps.appversion.outputs.code }})"
+            if git push --quiet origin "HEAD:$TARGET"; then
+              echo "manifest published to $TARGET at $(git rev-parse --short HEAD)"
+              exit 0
+            fi
+            echo "push rejected, $TARGET moved; retrying ($attempt)"
+            sleep 5
+          done
+          echo "::error::could not publish updates/latest.json to $TARGET"
+          exit 1

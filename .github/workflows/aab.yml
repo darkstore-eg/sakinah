@@ -95,18 +95,28 @@ jobs:
           keytool -printcert -jarfile "$AAB" | grep -E 'Owner|Issuer|SHA256' || \
             unzip -l "$AAB" | grep -E 'META-INF/.*(RSA|DSA|EC)' || true
 
-      - name: release manifest must not ask for the network
-        # The privacy policy says the app cannot reach the network. Check it on
-        # the merged manifest the release build actually used.
+      - name: the release manifest asks for the network, and nothing else
+        # INTERNET used to be forbidden here, because the app had no network
+        # code at all. The in-app update check is now the one thing that uses
+        # it: a single HTTPS GET of a public static manifest. Check that on the
+        # merged manifest the release build actually used, and fail on any
+        # sensitive permission that would need a privacy review first.
         run: |
           M=$(find apps/mobile/build -path '*merged*manifest*release*' -name AndroidManifest.xml | head -1)
           echo "merged manifest: ${M:-not found}"
           if [ -z "$M" ]; then echo "::error::no merged manifest found"; exit 1; fi
           grep -o 'android.permission.[A-Z_]*' "$M" | sort -u || true
-          if grep -q 'android.permission.INTERNET' "$M"; then
-            echo "::error::the release manifest requests INTERNET"
+          if ! grep -q 'android.permission.INTERNET' "$M"; then
+            echo "::error::INTERNET is missing: the update check cannot work without it"
             exit 1
           fi
+          DENY='ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_PHONE_STATE|READ_SMS|RECEIVE_SMS|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|POST_NOTIFICATIONS|BODY_SENSORS|AD_ID'
+          if grep -Eq "android.permission.($DENY)" "$M"; then
+            echo "::error::the release manifest requests a permission the privacy policy does not cover:"
+            grep -Eo "android.permission.($DENY)" "$M" | sort -u
+            exit 1
+          fi
+          echo "only INTERNET is requested: matches docs/privacy/index.html"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

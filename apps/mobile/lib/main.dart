@@ -1,43 +1,44 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_update/sakina_update.dart';
 
+import 'src/app_version.dart';
 import 'src/compass_source.dart';
 import 'src/settings_store.dart';
+import 'src/update_notice_store.dart';
+import 'src/update_source.dart';
+import 'src/url_opener.dart';
 
 /// Android/iOS (apps/mobile) entry point.
 ///
 /// This file is the composition root: it wires concrete implementations
-/// into domain interfaces and contains no feature logic. Prayer times
-/// and qibla come from the prayer_wiring controller over
-/// sakina_prayer_logic (computed on-device, no network); the update
-/// checker is still a placeholder that reports "unknown".
+/// into domain interfaces and contains no feature logic. Prayer times and
+/// qibla come from the prayer_wiring controller over sakina_prayer_logic
+/// (computed on-device, no network).
+///
+/// The update check reads one static JSON manifest over HTTPS and can never
+/// hold the app up: offline, a timeout, or anything unreadable simply means
+/// "no update known".
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     SakinaApp(
-      updateChecker: const _PlaceholderUpdateChecker(),
+      updateChecker: ManifestUpdateChecker(
+        manifestUrl: Uri.parse(updateManifestUrl),
+        fetch: HttpManifestFetcher().call,
+      ),
       settingsStore: SharedPreferencesSettingsStore(),
       compassSource: SensorCompassSource(),
+      updateNoticeStore: SharedPreferencesUpdateNoticeStore(),
+      urlOpener: const PlatformUrlOpener().call,
     ),
   );
-}
-
-final class _PlaceholderUpdateChecker implements UpdateChecker {
-  const _PlaceholderUpdateChecker();
-
-  @override
-  Future<Result<UpdateInfo>> check({
-    required UpdatePlatform platform,
-    required String currentVersion,
-    required int currentVersionCode,
-  }) async => const Success(UpdateInfo.unknown());
 }
 
 class SakinaApp extends StatefulWidget {
@@ -46,10 +47,25 @@ class SakinaApp extends StatefulWidget {
     required this.updateChecker,
     required this.settingsStore,
     this.compassSource,
+    this.updateNoticeStore,
+    this.urlOpener,
+    this.versionName = appVersionName,
+    this.versionCode = appVersionCode,
     this.now,
   });
 
   final UpdateChecker updateChecker;
+
+  /// Remembers a dismissed update so the same version is not offered again
+  /// on the next launch. Null remembers nothing (tests).
+  final UpdateNoticeStore? updateNoticeStore;
+
+  /// Opens the APK download link. Null means this build cannot open one.
+  final UrlOpener? urlOpener;
+
+  /// The version this build reports to the update check.
+  final String versionName;
+  final int versionCode;
 
   /// Where the city and clock settings live between launches.
   final SettingsStore settingsStore;
@@ -70,6 +86,10 @@ class _SakinaAppState extends State<SakinaApp> {
   static const _noSensorAfter = Duration(seconds: 3);
 
   AppSettings? _settings;
+
+  /// A newer build the manifest named and the person has not answered yet.
+  UpdateInfo? _pendingUpdate;
+
   final _compass = QiblaCompass();
   StreamSubscription<CompassSample>? _samples;
   Timer? _noSensorTimer;
@@ -79,6 +99,8 @@ class _SakinaAppState extends State<SakinaApp> {
     super.initState();
     _loadSettings();
     _startCompass();
+    // Never awaited by the UI: the app is usable before, during and after.
+    unawaited(_checkForUpdate());
   }
 
   Future<void> _loadSettings() async {
@@ -119,6 +141,62 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(widget.settingsStore.save(settings));
   }
 
+  /// Asks the checker whether a newer build exists.
+  ///
+  /// Swallows everything: a check that fails must leave the prayer screen
+  /// exactly as it was, and the app must work with no network at all.
+  Future<void> _checkForUpdate() async {
+    try {
+      final result = await widget.updateChecker.check(
+        platform: _updatePlatform,
+        currentVersion: widget.versionName,
+        currentVersionCode: widget.versionCode,
+      );
+      final info = result.fold<UpdateInfo?>(
+        onSuccess: (value) => value,
+        onFailure: (_) => null,
+      );
+      if (info == null || !info.canUpdate) return;
+      final code = info.latestVersionCode;
+      final store = widget.updateNoticeStore;
+      if (code != null && store != null) {
+        final dismissed = await store.dismissedVersionCode();
+        // Already answered for this build, or for a newer one: stay quiet.
+        if (dismissed != null && dismissed >= code) return;
+      }
+      if (!mounted) return;
+      setState(() => _pendingUpdate = info);
+    } catch (_) {
+      return;
+    }
+  }
+
+  UpdatePlatform get _updatePlatform => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => UpdatePlatform.ios,
+    TargetPlatform.android => UpdatePlatform.android,
+    _ => UpdatePlatform.web,
+  };
+
+  void _dismissUpdate() {
+    final info = _pendingUpdate;
+    if (info == null || !mounted) return;
+    setState(() => _pendingUpdate = null);
+    final code = info.latestVersionCode;
+    final store = widget.updateNoticeStore;
+    if (code != null && store != null) unawaited(store.dismiss(code));
+  }
+
+  Future<void> _openDownload(UpdateInfo info) async {
+    final url =
+        info.platformUrls[UpdatePlatform.android] ??
+        info.platformUrls[UpdatePlatform.web];
+    final open = widget.urlOpener;
+    if (url != null && open != null) await open(url);
+    // Tapping the link counts as answering this update: do not nag again
+    // for the same version, even if the download is abandoned.
+    _dismissUpdate();
+  }
+
   @override
   void dispose() {
     _noSensorTimer?.cancel();
@@ -140,16 +218,38 @@ class _SakinaAppState extends State<SakinaApp> {
       ),
       home: settings == null
           ? const _LoadingScreen()
-          : _PrayerShellHost(
-              settings: settings,
-              compassStatus: _compass.status,
-              headingDegrees: _compass.headingDegrees,
-              now: widget.now,
-              onCitySelected: (id) => _update(settings.copyWith(cityId: id)),
-              onClockFormatChanged: (use24Hour) =>
-                  _update(settings.copyWith(use24Hour: use24Hour)),
-              onDigitsChanged: (arabicDigits) =>
-                  _update(settings.copyWith(arabicDigits: arabicDigits)),
+          : Directionality(
+              textDirection: TextDirection.rtl,
+              child: Stack(
+                children: [
+                  _PrayerShellHost(
+                    settings: settings,
+                    compassStatus: _compass.status,
+                    headingDegrees: _compass.headingDegrees,
+                    now: widget.now,
+                    onCitySelected: (id) =>
+                        _update(settings.copyWith(cityId: id)),
+                    onClockFormatChanged: (use24Hour) =>
+                        _update(settings.copyWith(use24Hour: use24Hour)),
+                    onDigitsChanged: (arabicDigits) =>
+                        _update(settings.copyWith(arabicDigits: arabicDigits)),
+                  ),
+                  // The update surface sits on top of the running app and
+                  // covers it without replacing it: dismissing it puts the
+                  // person back exactly where they were.
+                  if (_pendingUpdate case final update?)
+                    Positioned.fill(
+                      child: SakinaUpdateScreen(
+                        currentVersion: widget.versionName,
+                        latestVersion: update.latestVersion ?? '',
+                        changelog: update.releaseNotes,
+                        updateRequired: update.mustUpdate,
+                        onOpenDownload: () => unawaited(_openDownload(update)),
+                        onDismiss: _dismissUpdate,
+                      ),
+                    ),
+                ],
+              ),
             ),
     );
   }

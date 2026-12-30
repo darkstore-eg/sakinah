@@ -1,5 +1,5 @@
 name: sakina_update
-description: "SAKINA update interfaces only (PHASE 00): no implementation, no network."
+description: "SAKINA update check: static manifest over HTTPS, pure decision logic, no store calls, no silent installs."
 publish_to: 'none'
 version: 0.1.0
 
