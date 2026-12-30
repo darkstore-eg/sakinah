@@ -66,6 +66,7 @@ void main() {
             onDigitsToggle: () {},
             onAdhanToggle: (id, on) {},
             onOpenSupport: () {},
+            onOpenBixel: () {},
           ),
         ),
       );

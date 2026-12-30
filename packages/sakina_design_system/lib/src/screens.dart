@@ -599,6 +599,7 @@ class SakinaShell extends StatefulWidget {
     this.onSettingsFieldTap,
     this.onAdhanToggle,
     this.onOpenSupport,
+    this.onOpenBixel,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -643,6 +644,9 @@ class SakinaShell extends StatefulWidget {
   final void Function(SettingsField field)? onSettingsFieldTap;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final VoidCallback? onOpenSupport;
+
+  /// Opens the studio's site from the credit at the bottom of settings.
+  final VoidCallback? onOpenBixel;
 
   @override
   State<SakinaShell> createState() => _SakinaShellState();

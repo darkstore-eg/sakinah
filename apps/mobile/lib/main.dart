@@ -407,6 +407,8 @@ class _SakinaAppState extends State<SakinaApp> {
                     headingDegrees: _compass.headingDegrees,
                     now: widget.now,
                     supportActions: widget.supportActions,
+                    urlOpener:
+                        widget.urlOpener ?? const PlatformUrlOpener().call,
                     versionName: widget.versionName,
                     adhanController: _adhan,
                     adhkarScreen: adhkar.AdhkarScreen(
@@ -478,6 +480,7 @@ class _PrayerShellHost extends StatefulWidget {
     required this.headingDegrees,
     required this.onSettingsChanged,
     required this.supportActions,
+    required this.urlOpener,
     required this.versionName,
     required this.adhanController,
     required this.adhkarScreen,
@@ -495,6 +498,7 @@ class _PrayerShellHost extends StatefulWidget {
   final void Function(AppSettings settings) onSettingsChanged;
 
   final SupportActions supportActions;
+  final UrlOpener urlOpener;
   final String versionName;
 
   /// The adhan switches and the schedule behind them.
@@ -710,6 +714,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       onAdhanToggle: _toggleAdhan,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
+      onOpenBixel: _openBixel,
     );
   }
 
@@ -807,6 +812,17 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
         SettingsField.booksService => settings.booksServiceUrl,
       };
+
+  /// Opens the studio's site from the credit in settings. When the phone has
+  /// nothing to open a link with, the row says so instead of swallowing the
+  /// tap.
+  Future<void> _openBixel() async {
+    final ok = await widget.urlOpener(Uri.parse(kBixelUrl));
+    if (ok || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('مش لاقي تطبيق يفتح الرابط ده')),
+    );
+  }
 
   Future<void> _openSupport() async {
     final actions = widget.supportActions;
