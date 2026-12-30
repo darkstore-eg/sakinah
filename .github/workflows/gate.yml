@@ -43,11 +43,23 @@ jobs:
           fi
 
       - name: pub get
+        # الاكتشاف زي scripts/analyze.sh و scripts/test.sh بالظبط: أي مجلد فيه
+        # pubspec.yaml. القائمة الثابتة كانت بتسيب الحزم الجديدة من غير
+        # اعتماديات، فتفشل على resolution مش على كودها (#957).
         run: |
-          for d in packages/core packages/update apps/mobile apps/web; do
+          found=0
+          for f in packages/*/pubspec.yaml apps/*/pubspec.yaml; do
+            [ -f "$f" ] || continue
+            d="$(dirname "$f")"
             echo "--- $d"
             ( cd "$d" && flutter pub get )
+            found=$((found + 1))
           done
+          if [ "$found" -eq 0 ]; then
+            echo "no pubspec.yaml found under packages/ or apps/"
+            exit 1
+          fi
+          echo "pub get done for $found package(s)/app(s)"
 
       - name: format
         run: dart format --set-exit-if-changed apps packages tests
@@ -55,7 +67,18 @@ jobs:
       - name: analyze
         run: ./scripts/analyze.sh
 
-      - name: tests
+      # الاختبارات بتشتغل تحت توقيتين: القاهرة (توقيت مستخدمي التطبيق) وUTC
+      # (افتراضي الـrunner). باج التوقيت الصيفي في prayer_logic كان بيفشل على
+      # القاهرة وبيعدّي على UTC، فخطوة واحدة كانت هتطلع البوابة خضرا ومواقيت
+      # الصلاة غلط ساعة عند كل مستخدم مصري أسبوع في السنة.
+      - name: tests (TZ=Africa/Cairo)
+        env:
+          TZ: Africa/Cairo
+        run: ./scripts/test.sh
+
+      - name: tests (TZ=UTC)
+        env:
+          TZ: UTC
         run: ./scripts/test.sh
 
       - name: web build

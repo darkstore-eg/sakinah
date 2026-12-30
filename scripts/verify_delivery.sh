@@ -28,7 +28,10 @@ fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 #       (.p12 .pfx .p8 .mobileprovision) و.secrets/ و.netrc و.env.*
 #       وgoogle-services.json مستثنى بقصد: Flutter بيحتفظ بيه في المستودع
 #       ومحمي باسم الحزمة وبصمة الشهادة، فمنعه كان هيعمل إنذار كاذب.
-FORBIDDEN_RE='(^|/)(build|\.dart_tool|node_modules|\.gradle|\.kotlin|\.idea|xcuserdata|Pods|secrets)/|\.(apk|pem|key|jks|keystore|iml|p12|pfx|p8|mobileprovision)$|(^|/)(\.env(\.[^/]*)?|local\.properties|podfile\.lock|pubspec\.lock|key\.properties|\.netrc)$'
+# #953: قفل نسخ التطبيقات (apps/*/pubspec.lock) بيتحفظ في git عن قصد، والعكس
+#       في الحزم. القاعدة بتمنع packages/*/pubspec.lock بس، فأي تسليم فيه
+#       تطبيق كامل مايرجعش FAIL ظلم.
+FORBIDDEN_RE='(^|/)(build|\.dart_tool|node_modules|\.gradle|\.kotlin|\.idea|xcuserdata|Pods|secrets)/|\.(apk|pem|key|jks|keystore|iml|p12|pfx|p8|mobileprovision)$|(^|/)(\.env(\.[^/]*)?|local\.properties|podfile\.lock|key\.properties|\.netrc)$|(^|/)packages/[^/]+/pubspec\.lock$'
 
 say "== delivery: $(basename "$zip_path")"
 say "   bytes:  $(stat -c%s "$zip_path")"
