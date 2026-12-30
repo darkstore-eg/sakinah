@@ -122,7 +122,9 @@ void main() {
   testWidgets('landscape asks for portrait instead of a quarter-turn needle', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1200, 700);
+    // Still wider than it is tall (800x600 logical), but tall enough that
+    // the lazy ListView builds the card under the dial.
+    tester.view.physicalSize = const Size(1600, 1200);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
