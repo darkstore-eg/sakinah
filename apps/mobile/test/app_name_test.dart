@@ -86,7 +86,14 @@ void main() {
           now: () => DateTime(2026, 12, 30, 12),
         ),
       );
-      await tester.pumpAndSettle();
+      // The home screen itself, not just a settled frame: the loading screen
+      // carries the app name too, so settling alone can pass before the home
+      // screen ever appears. Frames decide this, not a longer timeout.
+      for (var frame = 0; frame < 200; frame++) {
+        if (tester.any(find.text('مواقيت اليوم'))) break;
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('مواقيت اليوم'), findsOneWidget);
       final titles = tester
           .widgetList<Text>(find.text(kAppNameAr))
           .map((t) => t.data)
