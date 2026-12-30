@@ -98,7 +98,8 @@ final class MagnetometerCalibration {
     if (solution == null) return null;
     final centre = solution.sublist(0, 3);
     final k = solution[3];
-    final radiusSquared = k +
+    final radiusSquared =
+        k +
         centre[0] * centre[0] +
         centre[1] * centre[1] +
         centre[2] * centre[2];
