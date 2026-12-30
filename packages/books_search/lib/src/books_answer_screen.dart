@@ -18,7 +18,15 @@ const String kAnswerDisclaimer =
 /// for one; a connection or service failure says so and never suggests the
 /// books were silent. Nothing is stored between questions.
 class SakinaBooksAnswerScreen extends StatefulWidget {
-  const SakinaBooksAnswerScreen({super.key, required this.onAsk});
+  const SakinaBooksAnswerScreen({
+    super.key,
+    required this.onAsk,
+    this.onVerifyQuote,
+  });
+
+  /// Opens «مدقق الاقتباس»: paste a text, see where it is in the sources.
+  /// Null in a build without the verifier, and then no button is drawn.
+  final void Function()? onVerifyQuote;
 
   /// Runs one question: the local search, then the answer service. A test
   /// answers with a fixture and no network.
@@ -90,6 +98,17 @@ class _SakinaBooksAnswerScreenState extends State<SakinaBooksAnswerScreen> {
                 kAnswerDisclaimer,
                 style: SakinaType.caption.copyWith(color: palette.muted),
               ),
+              if (widget.onVerifyQuote != null) ...[
+                const SizedBox(height: SakinaSpacing.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onVerifyQuote,
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: const Text('تحقق من اقتباس'),
+                  ),
+                ),
+              ],
               const SizedBox(height: SakinaSpacing.md),
               TextField(
                 controller: _controller,
