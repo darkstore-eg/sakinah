@@ -33,12 +33,20 @@ String prayerLabelAr(Prayer prayer) => switch (prayer) {
 /// another sound creates another channel, and the old one is left behind
 /// unused. That is why the id, not the label, is what gets stored.
 ///
-/// A recorded adhan (a real muezzin) is not bundled: the licence for a
-/// recording is not settled. When one is licensed, add it under
-/// `apps/mobile/android/app/src/main/res/raw/`, add a value here whose
-/// [rawResource] is that file name, and the channel and the schedule pick
-/// it up with no other change.
+/// The full adhan is a real recording: Aaqib Azeez, CC0, Wikimedia
+/// Commons, stored as `apps/mobile/android/app/src/main/res/raw/
+/// adhan_full.mp3`. A cut of the same recording under 30 seconds is kept at
+/// `apps/mobile/assets/audio/adhan_28s.wav` for iOS, which refuses a longer
+/// notification sound; it is not bundled yet because there is no iOS target.
+/// Adding another recording is a data change: drop the file into `res/raw/`
+/// and add a value here whose [rawResource] is that file name.
 enum AdhanSound {
+  full(
+    id: 'full',
+    labelAr: 'أذان كامل',
+    noteAr: 'التسجيل الكامل (١:٢٦) — الأقرب لصوت الأذان في المسجد',
+    rawResource: 'adhan_full',
+  ),
   chime(
     id: 'chime',
     labelAr: 'تنبيه قصير',
