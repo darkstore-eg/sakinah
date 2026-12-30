@@ -5,6 +5,8 @@
 /// Android, iOS and web.
 library;
 
+export 'src/calibration.dart';
 export 'src/compass.dart';
 export 'src/heading.dart';
 export 'src/needle.dart';
+export 'src/wmm.dart';

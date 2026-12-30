@@ -13,10 +13,24 @@ abstract interface class CompassSource {
 /// Magnetometer + accelerometer from `sensors_plus`, paired into one
 /// sample. The accelerometer is what makes the heading tilt compensated,
 /// so a sample is only emitted when both readings are recent.
+///
+/// The accelerometer is read faster than the magnetometer on purpose: the
+/// tilt is what has to be fresh. Pairing the two at the same rate leaves the
+/// tilt up to one magnetometer period old, and while the phone is being
+/// turned that stale tilt is exactly what bends the heading.
 final class SensorCompassSource implements CompassSource {
-  SensorCompassSource({this.staleAfter = const Duration(seconds: 1)});
+  SensorCompassSource({
+    this.staleAfter = const Duration(milliseconds: 400),
+    this.accelerometerInterval = SensorInterval.uiInterval,
+    this.magnetometerInterval = SensorInterval.normalInterval,
+  });
 
+  /// How old the accelerometer reading may be before a magnetometer reading
+  /// is dropped instead of paired with a tilt that no longer holds.
   final Duration staleAfter;
+
+  final Duration accelerometerInterval;
+  final Duration magnetometerInterval;
   final _controller = StreamController<CompassSample>.broadcast();
   final _subs = <StreamSubscription<dynamic>>[];
   AccelerometerEvent? _accel;
@@ -33,7 +47,7 @@ final class SensorCompassSource implements CompassSource {
     if (_started) return;
     _started = true;
     _subs.add(
-      accelerometerEventStream().listen(
+      accelerometerEventStream(samplingPeriod: accelerometerInterval).listen(
         (event) {
           _accel = event;
           _accelAt = DateTime.now();
@@ -43,7 +57,7 @@ final class SensorCompassSource implements CompassSource {
       ),
     );
     _subs.add(
-      magnetometerEventStream().listen(
+      magnetometerEventStream(samplingPeriod: magnetometerInterval).listen(
         (event) {
           final accel = _accel;
           final at = _accelAt;
