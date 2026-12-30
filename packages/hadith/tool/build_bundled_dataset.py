@@ -92,7 +92,7 @@ def source_url(collection: str, number: int, verified: set) -> str:
 
     A deep link (sunnah.com/<collection>:<number>) is only written when that
     exact number has been checked against the page and recorded in
-    assets/hadith/link_checks.json. Otherwise the link goes to the
+    tool/link_checks.json. Otherwise the link goes to the
     collection's page: a link that lands on the wrong hadith is worse than a
     link that lands on the collection.
     """
@@ -141,7 +141,7 @@ def main() -> None:
     out = pathlib.Path(args.out)
     (out / "books").mkdir(parents=True, exist_ok=True)
 
-    checks_path = out / "link_checks.json"
+    checks_path = pathlib.Path(__file__).resolve().parent / "link_checks.json"
     checks = (
         json.loads(checks_path.read_text(encoding="utf-8"))
         if checks_path.exists()
