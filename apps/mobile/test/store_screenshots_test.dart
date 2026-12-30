@@ -115,6 +115,10 @@ Future<void> _shoot(
   print('DONE');
 }
 
+@Skip(
+  'Writes the store assets, so it needs this machine\'s fonts. '
+  'Run it with: flutter test --run-skipped test/store_screenshots_test.dart',
+)
 void main() {
   setUpAll(() async {
     // flutter_test draws with a glyph-less test font, so a capture taken in it
