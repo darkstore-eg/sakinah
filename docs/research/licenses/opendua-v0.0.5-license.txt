@@ -1,0 +1,22 @@
+Source: OpenDua (Ihsan Labs at the Human Development Fund)
+Resource: OpenDua dataset v0.0.5, based on Hisn al-Muslim
+Accessed: 2026-12-30
+Official developers / licence page: https://opendua.org/developers
+License: CC BY 4.0 for OpenDua's independently authored English, transliteration, editorial metadata and dataset structure; recitation recordings under the same terms (OpenDua Audio Licence), with reciter credit.
+
+Scope limits stated by OpenDua:
+- OpenDua makes no ownership claim over the underlying Quranic, hadith or supplication text.
+- Credit Hisn al-Muslim as the collection.
+- Credit the reciter when recordings are redistributed or bundled.
+
+Attribution text (exact, from the official page):
+OpenDua dataset v0.0.5 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.
+
+Operational conditions for SAKINA:
+- Paste the attribution above wherever OpenDua material is reused (in-app sources screen at minimum).
+- The CC BY 4.0 grant covers OpenDua editorial material/structure/audio as above; it does not by itself prove rights in any other edition, translation, or recording.
+- Pin one dataset version; do not silently mix versions (audio paths seen for v0.0.3 while dataset attribution says v0.0.5 — versions must be reconciled before bundling).
+
+BLOCKED:
+- The exact dataset bundle/file to ship is not yet pinned in the repo, so the data-file SHA-256 is BLOCKED until that bundle is downloaded once, stored, and hashed.
+- Per-entry verification (text, repetition count, source reference) and religious reviewer approval are still required before release.
