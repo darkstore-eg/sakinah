@@ -51,10 +51,16 @@ book, plus the shape of the book itself:
   132 chapters / 267 adhkar; this transcription carries 133 chapters / 302
   items, i.e. it splits some chapters and items more finely).
 
-What this does **not** establish: that this transcription matches the printed
-page in every vowel, and it is not a scholarly review. The text lives in one
-JSON file with its provenance in `meta`, so replacing it with a reviewed copy
-is a file swap and nothing else.
+The texts have been reviewed: the app's owner reports that a religious
+reviewer checked them and they came out correct. The section says exactly that
+(`مراجعة شرعية: النصوص روجعت واتأكدت صحتها.`). No reviewer name and no
+institution are shown, because none was supplied, and none is implied.
+
+What the review does not replace: knowing where the transcription came from.
+The dataset, its commit and its hash stay in `meta` and on the credit card, and
+verification above still describes how the transcription was checked against
+other transcriptions. The text lives in one JSON file, so a corrected copy is a
+file swap and nothing else.
 
 ### What the section does
 
