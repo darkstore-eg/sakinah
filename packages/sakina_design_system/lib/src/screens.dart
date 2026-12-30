@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sakina_qibla_compass/qibla_compass.dart';
 
 import 'components.dart';
 import 'tokens.dart';
@@ -15,6 +16,19 @@ class PrayerEntry {
   final String name;
   final String time;
   final bool isNext;
+}
+
+/// One selectable city in the picker. The design system does not depend
+/// on the prayer package: the app maps its `City` records onto this.
+class CityOption {
+  const CityOption({
+    required this.id,
+    required this.nameAr,
+    required this.governorateAr,
+  });
+  final String id;
+  final String nameAr;
+  final String governorateAr;
 }
 
 abstract final class SakinaSampleData {
@@ -96,7 +110,9 @@ class SakinaHomeScreen extends StatelessWidget {
               SakinaSpacing.page,
               SakinaSpacing.lg,
               SakinaSpacing.page,
-              SakinaSpacing.xl,
+              // Extra room under the shortcuts row: it sits right above the
+              // bottom navigation bar and reads crowded at the base padding.
+              SakinaSpacing.xl + SakinaSpacing.md,
             ),
             children: [
               const Row(
@@ -249,48 +265,104 @@ class SakinaQuranScreen extends StatelessWidget {
 }
 
 /// Qibla compass. [qiblaBearingDegrees] is computed by prayer_logic
-/// (`qiblaBearingDegrees(lat, lng)`) for the current city and passed in
-/// by the app composition root; needle rotates to it.
+/// (`qiblaBearingDegrees(lat, lng)`) for the current city.
+///
+/// With a heading from the device's magnetometer the needle follows the
+/// qibla as the phone turns and the dial rotates with it. Without one
+/// ([CompassStatus.unavailable]) the dial stays north-up and the screen
+/// says so: the bearing is still correct, the needle is just not live.
 class SakinaQiblaScreen extends StatelessWidget {
-  const SakinaQiblaScreen({super.key, required this.qiblaBearingDegrees});
+  const SakinaQiblaScreen({
+    super.key,
+    required this.qiblaBearingDegrees,
+    this.compassStatus = CompassStatus.unavailable,
+    this.headingDegrees,
+    this.arabicDigits = true,
+  });
   final double qiblaBearingDegrees;
+  final CompassStatus compassStatus;
+  final double? headingDegrees;
+  final bool arabicDigits;
+
+  String get _bearingText {
+    final degrees = qiblaBearingDegrees.toStringAsFixed(0);
+    return 'زاوية القبلة من الشمال: ${arabicDigits ? _toArabicIndic(degrees) : degrees}°';
+  }
+
+  String get _statusText => switch (compassStatus) {
+        CompassStatus.ready =>
+          'البوصلة شغّالة. لفّ الموبايل ببطء حتى يطلع السهم الذهبي لفوق.',
+        CompassStatus.calibrating =>
+          'بنجهّز البوصلة… حرّك الموبايل شوية على شكل رقم ٨.',
+        CompassStatus.waiting => 'بنستنى قراءة حساس البوصلة…',
+        CompassStatus.unavailable =>
+          'مفيش حساس بوصلة متاح على الجهاز، فالسهم مش متحرك. '
+              'الزاوية فوق محسوبة صح من الشمال الحقيقي — '
+              'استخدم بوصلة خارجية أو اعرف اتجاه الشمال.',
+      };
+
   @override
-  Widget build(BuildContext context) => _Page(
-        title: 'اتجاه القبلة',
-        showSampleBadge: false,
-        children: [
-          Center(
-            child: SizedBox(
-              width: 280,
-              height: 280,
-              child: CustomPaint(painter: _CompassPainter(qiblaBearingDegrees)),
+  Widget build(BuildContext context) {
+    final heading = compassStatus == CompassStatus.unavailable ||
+            compassStatus == CompassStatus.waiting
+        ? null
+        : headingDegrees;
+    final needle = heading == null
+        ? qiblaBearingDegrees
+        : needleRotationDegrees(
+            qiblaBearingDegrees: qiblaBearingDegrees,
+            headingDegrees: heading,
+          );
+    return _Page(
+      title: 'اتجاه القبلة',
+      showSampleBadge: false,
+      children: [
+        Center(
+          child: SizedBox(
+            width: 280,
+            height: 280,
+            child: CustomPaint(
+              painter: _CompassPainter(
+                needleDegrees: needle,
+                dialRotationDegrees: heading == null ? 0 : -heading,
+                live: heading != null,
+              ),
             ),
           ),
-          const SizedBox(height: SakinaSpacing.lg),
-          SakinaCard(
-            child: Column(
-              children: [
-                Text(
-                  '${qiblaBearingDegrees.toStringAsFixed(0)}° من الشمال',
-                  style: SakinaType.title,
-                ),
-                const SizedBox(height: SakinaSpacing.sm),
-                Text(
-                  'زوّر الهاتف حتى يستقر السهم الذهبي لأعلى. '
-                  'الزاوية محسوبة محليًا من موقع المدينة الحالية.',
-                  textAlign: TextAlign.center,
-                  style: SakinaType.body.copyWith(color: SakinaColors.muted),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: SakinaSpacing.lg),
+        SakinaCard(
+          child: Column(
+            children: [
+              Text(_bearingText, style: SakinaType.title),
+              const SizedBox(height: SakinaSpacing.sm),
+              Text(
+                _statusText,
+                textAlign: TextAlign.center,
+                style: SakinaType.body.copyWith(color: SakinaColors.muted),
+              ),
+            ],
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
+String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
+      (c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c,
+    ));
+
 class _CompassPainter extends CustomPainter {
-  _CompassPainter(this.degrees);
-  final double degrees;
+  _CompassPainter({
+    required this.needleDegrees,
+    required this.dialRotationDegrees,
+    required this.live,
+  });
+  final double needleDegrees;
+  final double dialRotationDegrees;
+  final bool live;
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
@@ -304,8 +376,9 @@ class _CompassPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
+    final dial = dialRotationDegrees * math.pi / 180;
     for (var i = 0; i < 72; i++) {
-      final a = i * math.pi / 36;
+      final a = i * math.pi / 36 + dial;
       final long = i % 18 == 0;
       canvas.drawLine(
         c + Offset(math.sin(a), -math.cos(a)) * (r - (long ? 18 : 10)),
@@ -315,13 +388,18 @@ class _CompassPainter extends CustomPainter {
           ..strokeWidth = long ? 3 : 1.5,
       );
     }
-    final a = degrees * math.pi / 180;
+    // North marker on the dial.
+    final north = dial;
+    final northTip = c + Offset(math.sin(north), -math.cos(north)) * (r - 26);
+    canvas.drawCircle(northTip, 7, Paint()..color = SakinaColors.green);
+
+    final a = needleDegrees * math.pi / 180;
     final tip = c + Offset(math.sin(a), -math.cos(a)) * (r - 34);
     canvas.drawLine(
       c,
       tip,
       Paint()
-        ..color = SakinaColors.gold
+        ..color = live ? SakinaColors.gold : SakinaColors.muted
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
     );
@@ -329,7 +407,10 @@ class _CompassPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CompassPainter old) => old.degrees != degrees;
+  bool shouldRepaint(_CompassPainter old) =>
+      old.needleDegrees != needleDegrees ||
+      old.dialRotationDegrees != dialRotationDegrees ||
+      old.live != live;
 }
 
 /// Adhkar categories placeholder: no dhikr text until licensed content.
@@ -346,7 +427,7 @@ class SakinaAdhkarScreen extends StatelessWidget {
                   const Icon(Icons.favorite_outline, color: SakinaColors.green),
                   const SizedBox(width: SakinaSpacing.md),
                   Expanded(child: Text(cat, style: SakinaType.section)),
-                  const Icon(Icons.chevron_left, color: SakinaColors.muted),
+                  const NotReadyBadge(),
                 ],
               ),
             ),
@@ -361,27 +442,76 @@ class SakinaAdhkarScreen extends StatelessWidget {
       );
 }
 
-/// Settings skeleton: calculation method, madhab, notifications, theme.
+/// Settings: the two rows that work in this build (city, clock format)
+/// and the ones that do not exist yet, each marked "قريبًا" instead of
+/// pretending to be a working control.
 class SakinaSettingsScreen extends StatelessWidget {
-  const SakinaSettingsScreen({super.key});
+  const SakinaSettingsScreen({
+    super.key,
+    required this.cityName,
+    required this.use24Hour,
+    this.onCityTap,
+    this.onClockToggle,
+    this.onNotReady,
+  });
+  final String cityName;
+  final bool use24Hour;
+  final VoidCallback? onCityTap;
+  final VoidCallback? onClockToggle;
+  final void Function(String label)? onNotReady;
+
   @override
   Widget build(BuildContext context) => _Page(
         title: 'الإعدادات',
+        showSampleBadge: false,
         children: [
           SakinaCard(
             padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
             child: Column(
               children: [
                 _row(
+                  Icons.location_on_outlined,
+                  'المدينة',
+                  cityName,
+                  onTap: onCityTap,
+                ),
+                _row(
+                  Icons.schedule_outlined,
+                  'صيغة الوقت',
+                  use24Hour ? '٢٤ ساعة' : '١٢ ساعة (ص/م)',
+                  onTap: onClockToggle,
+                ),
+                _row(
                   Icons.calculate_outlined,
                   'طريقة الحساب',
                   'الهيئة المصرية العامة للمساحة',
+                  onTap: onNotReady == null
+                      ? null
+                      : () => onNotReady!('طريقة الحساب'),
                 ),
-                _row(Icons.balance_outlined, 'المذهب (العصر)', 'الجمهور'),
-                _row(Icons.notifications_outlined, 'تنبيه الأذان', 'مفعّل'),
-                _row(Icons.dark_mode_outlined, 'المظهر', 'حسب النظام'),
-                _row(Icons.location_on_outlined, 'الموقع',
-                    SakinaSampleData.city),
+                _row(
+                  Icons.balance_outlined,
+                  'المذهب (العصر)',
+                  'الجمهور',
+                  onTap: onNotReady == null
+                      ? null
+                      : () => onNotReady!('المذهب (العصر)'),
+                ),
+                _row(
+                  Icons.notifications_outlined,
+                  'تنبيه الأذان',
+                  'مش مفعّل',
+                  onTap: onNotReady == null
+                      ? null
+                      : () => onNotReady!('تنبيه الأذان'),
+                ),
+                _row(
+                  Icons.dark_mode_outlined,
+                  'المظهر',
+                  'حسب النظام',
+                  onTap:
+                      onNotReady == null ? null : () => onNotReady!('المظهر'),
+                ),
               ],
             ),
           ),
@@ -394,23 +524,105 @@ class SakinaSettingsScreen extends StatelessWidget {
           ),
         ],
       );
-  Widget _row(IconData icon, String title, String value) => ListTile(
+
+  Widget _row(
+    IconData icon,
+    String title,
+    String value, {
+    VoidCallback? onTap,
+  }) =>
+      ListTile(
         minTileHeight: SakinaSpacing.minTouch,
         leading: Icon(icon, color: SakinaColors.green),
         title: Text(
           title,
           style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
         ),
-        trailing: Text(
+        subtitle: Text(
           value,
           style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+        ),
+        trailing: onTap == null
+            ? const NotReadyBadge()
+            : const Icon(Icons.chevron_left, color: SakinaColors.muted),
+        onTap: onTap,
+      );
+}
+
+/// City picker: the shipped Egypt pack, grouped by governorate in the
+/// order the pack lists them. Selecting a city pops back with its id.
+class SakinaCityPickerScreen extends StatelessWidget {
+  const SakinaCityPickerScreen({
+    super.key,
+    required this.cities,
+    required this.selectedCityId,
+    required this.onSelect,
+  });
+  final List<CityOption> cities;
+  final String selectedCityId;
+  final void Function(String cityId) onSelect;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          appBar: AppBar(title: const Text('اختيار المدينة')),
+          body: SafeArea(
+            child: cities.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(SakinaSpacing.page),
+                    child: Text(
+                      'مفيش مدن متاحة في النسخة دي.',
+                      style: SakinaType.body,
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: SakinaSpacing.sm,
+                    ),
+                    itemCount: cities.length,
+                    itemBuilder: (context, index) {
+                      final city = cities[index];
+                      final selected = city.id == selectedCityId;
+                      return ListTile(
+                        minTileHeight: SakinaSpacing.minTouch,
+                        leading: Icon(
+                          selected
+                              ? Icons.radio_button_checked
+                              : Icons.radio_button_unchecked,
+                          color: selected
+                              ? SakinaColors.green
+                              : SakinaColors.muted,
+                        ),
+                        title: Text(
+                          city.nameAr,
+                          style: SakinaType.body.copyWith(
+                            fontWeight:
+                                selected ? FontWeight.w800 : FontWeight.w500,
+                          ),
+                        ),
+                        subtitle: Text(
+                          city.governorateAr,
+                          style: SakinaType.caption
+                              .copyWith(color: SakinaColors.muted),
+                        ),
+                        onTap: () {
+                          onSelect(city.id);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
+          ),
         ),
       );
 }
 
 /// Bottom navigation shell wiring the five screens (RTL order).
-/// Prayer/qibla data is real (controller-computed, passed in); the
-/// Quran/adhkar/settings screens still show badged sample data.
+///
+/// Home, qibla and settings take real values from the app; the Quran and
+/// adhkar screens are still badged sample data. Anything without a
+/// destination says "قريبًا" when tapped instead of doing nothing.
 class SakinaShell extends StatefulWidget {
   const SakinaShell({
     super.key,
@@ -420,6 +632,13 @@ class SakinaShell extends StatefulWidget {
     required this.cityName,
     required this.hijriLabel,
     required this.qiblaBearingDegrees,
+    this.clockUse24Hour = false,
+    this.compassStatus = CompassStatus.unavailable,
+    this.headingDegrees,
+    this.cities = const <CityOption>[],
+    this.selectedCityId = '',
+    this.onCitySelected,
+    this.onClockFormatChanged,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -427,12 +646,38 @@ class SakinaShell extends StatefulWidget {
   final String cityName;
   final String hijriLabel;
   final double qiblaBearingDegrees;
+  final bool clockUse24Hour;
+  final CompassStatus compassStatus;
+  final double? headingDegrees;
+  final List<CityOption> cities;
+  final String selectedCityId;
+  final void Function(String cityId)? onCitySelected;
+  final void Function(bool use24Hour)? onClockFormatChanged;
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
 
 class _SakinaShellState extends State<SakinaShell> {
   int _index = 0;
+
+  void _notReady(String label) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$label — لسه مش جاهز في النسخة دي')),
+    );
+  }
+
+  Future<void> _pickCity() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaCityPickerScreen(
+          cities: widget.cities,
+          selectedCityId: widget.selectedCityId,
+          onSelect: (id) => widget.onCitySelected?.call(id),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
@@ -445,9 +690,21 @@ class _SakinaShellState extends State<SakinaShell> {
         onShortcut: (i) => setState(() => _index = i),
       ),
       const SakinaQuranScreen(),
-      SakinaQiblaScreen(qiblaBearingDegrees: widget.qiblaBearingDegrees),
+      SakinaQiblaScreen(
+        qiblaBearingDegrees: widget.qiblaBearingDegrees,
+        compassStatus: widget.compassStatus,
+        headingDegrees: widget.headingDegrees,
+      ),
       const SakinaAdhkarScreen(),
-      const SakinaSettingsScreen(),
+      SakinaSettingsScreen(
+        cityName: widget.cityName,
+        use24Hour: widget.clockUse24Hour,
+        onCityTap: widget.onCitySelected == null ? null : _pickCity,
+        onClockToggle: widget.onClockFormatChanged == null
+            ? null
+            : () => widget.onClockFormatChanged!(!widget.clockUse24Hour),
+        onNotReady: _notReady,
+      ),
     ];
     return Directionality(
       textDirection: TextDirection.rtl,

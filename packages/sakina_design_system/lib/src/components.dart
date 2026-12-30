@@ -87,15 +87,28 @@ class PrayerRow extends StatelessWidget {
                     color: fg,
                     fontWeight: isNext ? FontWeight.w800 : FontWeight.w500))),
         Text(time, style: SakinaType.clock.copyWith(color: fg)),
-        IconButton(
-          onPressed: onBellTap,
-          icon: Icon(
-              bellOn
-                  ? Icons.notifications_active_outlined
-                  : Icons.notifications_off_outlined,
-              color: isNext ? SakinaColors.gold : SakinaColors.muted,
-              size: 20),
-        ),
+        if (onBellTap != null)
+          IconButton(
+            onPressed: onBellTap,
+            icon: Icon(
+                bellOn
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                color: isNext ? SakinaColors.gold : SakinaColors.muted,
+                size: 20),
+          )
+        else
+          // Adhan notifications are not built yet: show it as not ready
+          // rather than as a button that swallows the tap.
+          Tooltip(
+            message: 'تنبيه الأذان — قريبًا',
+            child: Icon(
+              Icons.notifications_off_outlined,
+              color: (isNext ? SakinaColors.sand : SakinaColors.muted)
+                  .withValues(alpha: 0.4),
+              size: 20,
+            ),
+          ),
       ]),
     );
   }
@@ -125,6 +138,26 @@ class ShortcutTile extends StatelessWidget {
                       color: SakinaColors.ink, fontWeight: FontWeight.w700)),
             ]),
           ),
+        ),
+      );
+}
+
+/// Visible marker for a control that exists on screen but has no
+/// behaviour yet. A dead button is what a user reports as broken, so
+/// anything not wired says so instead of doing nothing silently.
+class NotReadyBadge extends StatelessWidget {
+  const NotReadyBadge({super.key, this.label = 'قريبًا'});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: SakinaColors.line.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(SakinaRadius.pill),
+        ),
+        child: Text(
+          label,
+          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
         ),
       );
 }

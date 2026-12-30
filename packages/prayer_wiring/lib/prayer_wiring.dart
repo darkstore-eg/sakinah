@@ -17,6 +17,8 @@ library;
 
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 
+export 'src/settings.dart';
+
 /// Everything that can change a computed prayer day. Two inputs with
 /// the same [cacheKey] must produce the same schedule.
 final class PrayerInputs {
@@ -194,3 +196,27 @@ String prayerNameAr(Prayer prayer) => switch (prayer) {
   Prayer.maghrib => 'المغرب',
   Prayer.isha => 'العشاء',
 };
+
+/// Like [prayerInputsForCity], but returns null instead of throwing when
+/// this tree cannot resolve the city's zone.
+///
+/// Callers must render an honest "timezone not supported yet" state on
+/// null. Nothing is guessed and no fixed offset is invented, and the
+/// failure never escapes into a `build` method.
+PrayerInputs? tryPrayerInputsForCity({
+  required City city,
+  required DateTime date,
+  String configKey = 'egyptian_general_authority_of_survey',
+  int? callerResolvedOffsetMinutes,
+}) {
+  try {
+    return prayerInputsForCity(
+      city: city,
+      date: date,
+      configKey: configKey,
+      callerResolvedOffsetMinutes: callerResolvedOffsetMinutes,
+    );
+  } on UnsupportedError {
+    return null;
+  }
+}
