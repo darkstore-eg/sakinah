@@ -368,6 +368,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_quran:
+    dependency: "direct main"
+    description:
+      path: "../../packages/quran"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_update:
     dependency: "direct main"
     description:

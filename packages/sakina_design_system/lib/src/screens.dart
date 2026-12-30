@@ -648,6 +648,7 @@ class SakinaShell extends StatefulWidget {
     this.headingDegrees,
     this.cities = const <CityOption>[],
     this.selectedCityId = '',
+    this.quranScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -663,6 +664,10 @@ class SakinaShell extends StatefulWidget {
   final double? headingDegrees;
   final List<CityOption> cities;
   final String selectedCityId;
+
+  /// The Quran section, supplied by the app so this package stays free of
+  /// the mushaf assets. Null keeps the placeholder screen.
+  final Widget? quranScreen;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -703,7 +708,7 @@ class _SakinaShellState extends State<SakinaShell> {
         hijriLabel: widget.hijriLabel,
         onShortcut: (i) => setState(() => _index = i),
       ),
-      const SakinaQuranScreen(),
+      widget.quranScreen ?? const SakinaQuranScreen(),
       SakinaQiblaScreen(
         qiblaBearingDegrees: widget.qiblaBearingDegrees,
         compassStatus: widget.compassStatus,

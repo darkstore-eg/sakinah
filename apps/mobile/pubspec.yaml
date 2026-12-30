@@ -54,6 +54,8 @@ dependencies:
     path: ../../packages/prayer_wiring
   sakina_qibla_compass:
     path: ../../packages/qibla_compass
+  sakina_quran:
+    path: ../../packages/quran
 
 dev_dependencies:
   flutter_test:

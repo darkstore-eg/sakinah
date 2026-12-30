@@ -1,0 +1,25 @@
+name: sakina_quran
+description: "SAKINA Quran: the KFGQPC Hafs mushaf (604 pages), the approved text keyed by page and ayah, the sura index and search. No network, no audio."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  sakina_design_system:
+    path: ../sakina_design_system
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/data/quran.json
+    - assets/pages/

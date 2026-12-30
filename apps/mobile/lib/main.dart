@@ -6,10 +6,12 @@ import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
+import 'package:sakina_quran/quran.dart';
 import 'package:sakina_update/sakina_update.dart';
 
 import 'src/app_version.dart';
 import 'src/compass_source.dart';
+import 'src/quran_host.dart';
 import 'src/settings_store.dart';
 import 'src/update_notice_store.dart';
 import 'src/update_source.dart';
@@ -360,6 +362,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
           ),
       ],
       selectedCityId: city.id,
+      quranScreen: const QuranHost(),
       onCitySelected: widget.onCitySelected,
       onClockFormatChanged: widget.onClockFormatChanged,
       onDigitsChanged: widget.onDigitsChanged,
