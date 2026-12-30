@@ -87,3 +87,47 @@ final class DnsNetworkProbe {
     }
   }
 }
+
+/// Posts one JSON body to the answer service and hands back the status and
+/// the body.
+///
+/// The User-Agent is not decoration: the service sits behind Cloudflare,
+/// which answers an unfamiliar client with a 403 (error 1010) before the
+/// request ever reaches the worker. A plain `dart:io` client sends
+/// `Dart/3.x (dart:io)` and gets exactly that.
+final class HttpAnswerPost {
+  const HttpAnswerPost({this.maxBytes = 256 * 1024});
+
+  final int maxBytes;
+
+  Future<AnswerHttpAnswer> call(
+    Uri url,
+    Map<String, String> headers,
+    String body,
+    Duration timeout,
+  ) async {
+    if (!url.isScheme('https')) {
+      throw const FormatException('the answer service must be https');
+    }
+    final client = HttpClient()..connectionTimeout = timeout;
+    try {
+      final request = await client.postUrl(url).timeout(timeout);
+      headers.forEach(request.headers.set);
+      request.add(utf8.encode(body));
+      final response = await request.close().timeout(timeout);
+      final bytes = <int>[];
+      await for (final chunk in response.timeout(timeout)) {
+        bytes.addAll(chunk);
+        if (bytes.length > maxBytes) {
+          throw const HttpException('answer larger than an answer');
+        }
+      }
+      return AnswerHttpAnswer(
+        statusCode: response.statusCode,
+        body: utf8.decode(bytes, allowMalformed: true),
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+}

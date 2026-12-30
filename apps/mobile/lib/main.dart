@@ -13,7 +13,9 @@ import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_update/sakina_update.dart';
 
+import 'src/answer_config.dart';
 import 'src/app_version.dart';
+import 'src/books_index.dart';
 import 'src/books_service.dart';
 import 'src/compass_source.dart';
 import 'src/hadith_actions.dart';
@@ -512,10 +514,15 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// and a build with it shows the tab without any change here.
   bool _hadithAvailable = false;
 
+  /// The books index, once the asset is on disk and open. Null until then,
+  /// and null for good in a build without the asset: no index, no books tab.
+  BooksIndex? _booksIndex;
+
   @override
   void initState() {
     super.initState();
     _probeHadithCatalog();
+    _openBooksIndex();
     widget.adhanController.addListener(_onAdhanChanged);
   }
 
@@ -527,6 +534,18 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   void dispose() {
     widget.adhanController.removeListener(_onAdhanChanged);
     super.dispose();
+  }
+
+  /// Opens the on-device books index: copies the asset on the first run,
+  /// checks its digest, and opens it read-only. Nothing is fetched.
+  Future<void> _openBooksIndex() async {
+    final index = await BooksIndex.open();
+    if (index == null) return;
+    if (!mounted) {
+      index.close();
+      return;
+    }
+    setState(() => _booksIndex = index);
   }
 
   Future<void> _probeHadithCatalog() async {
@@ -607,10 +626,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       nextPrayerTime = clock(tomorrow, Prayer.fajr);
     }
     final settings = widget.settings;
-    // Empty means this build has no books service, and the shell offers no
-    // tab for it. Read on every build, so an address set in settings shows
-    // the tab immediately instead of after a restart.
-    final booksUrl = resolveBooksServiceUrl(settings);
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
@@ -640,14 +655,17 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       ],
       selectedCityId: city.id,
       quranScreen: const QuranHost(),
-      booksScreen: booksUrl.isEmpty
+      booksScreen: _booksIndex == null
           ? null
-          : SakinaBooksSearchScreen(
-              onSearch: BooksSearchClient(
-                baseUrl: booksUrl,
-                httpGet: const HttpBooksGetter().call,
-                networkProbe: const DnsNetworkProbe().call,
-              ).search,
+          : SakinaBooksAnswerScreen(
+              onAsk: BooksAsker(
+                search: (question) => _booksIndex!.search(question),
+                answer: AnswerClient(
+                  baseUrl: kAnswerBaseUrl,
+                  token: kAnswerToken,
+                  httpPost: const HttpAnswerPost().call,
+                ),
+              ).ask,
             ),
       hadithScreen: _hadithAvailable
           ? SakinaHadithSection(
@@ -678,7 +696,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
             ),
         ],
         adhanNote: _adhanNote,
-        booksServiceLabel: booksServiceHostLabel(booksUrl),
+        // No advanced books row: the index is on the device now, and there
+        // is no address for a reader to set.
+        booksServiceLabel: null,
       ),
       onAdhanToggle: _toggleAdhan,
       onSettingsFieldTap: _openChoice,

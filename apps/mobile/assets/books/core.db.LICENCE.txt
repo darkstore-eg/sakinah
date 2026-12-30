@@ -1,0 +1,4 @@
+هذا الملف يحتوي نصوصًا من مشروع OpenITI المفتوح.
+الترخيص: CC BY-NC-SA 4.0 — https://creativecommons.org/licenses/by-nc-sa/4.0/
+المصدر: https://zenodo.org/records/18613982
+يُمنع الاستخدام التجاري. أي عمل مشتق يُنشر بنفس الترخيص.

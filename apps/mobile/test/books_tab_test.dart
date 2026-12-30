@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_mobile/main.dart';
@@ -18,7 +17,7 @@ final class _FakeUpdateChecker implements UpdateChecker {
 }
 
 void main() {
-  Future<void> pumpApp(WidgetTester tester, {AppSettings? settings}) async {
+  Future<void> pumpApp(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 2.0;
@@ -26,7 +25,7 @@ void main() {
     await tester.pumpWidget(
       SakinaApp(
         updateChecker: _FakeUpdateChecker(),
-        settingsStore: MemorySettingsStore(settings),
+        settingsStore: MemorySettingsStore(),
         now: () => DateTime(2026, 12, 30, 12),
       ),
     );
@@ -38,84 +37,22 @@ void main() {
     matching: find.text(label),
   );
 
-  testWidgets('with no service address there is no books tab', (tester) async {
-    await pumpApp(tester);
-    expect(inBar(kBooksTabLabel), findsNothing);
-    // A tab onto a service that is not there is worse than no tab.
-    expect(inBar('القرآن'), findsOneWidget);
-    expect(inBar('الإعدادات'), findsOneWidget);
-  });
-
-  testWidgets('an address in the settings shows the tab and its screen', (
+  testWidgets('the books tab is offered only when the index is open', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      settings: const AppSettings(booksServiceUrl: 'https://books.example.org'),
-    );
-    expect(inBar(kBooksTabLabel), findsOneWidget);
-    await tester.tap(inBar(kBooksTabLabel));
-    await tester.pumpAndSettle();
-    expect(find.text(kBooksSearchTitle), findsWidgets);
-    expect(find.text(kBooksSearchDisclaimer), findsOneWidget);
-    expect(find.text('دوّر'), findsOneWidget);
+    // In a test there is no sqlite3 library to open the index with, so this
+    // is the "no index" build: no tab, and no tab onto nothing.
+    await pumpApp(tester);
+    expect(inBar(kBooksTabLabel), findsNothing);
+    expect(inBar('القرآن'), findsOneWidget);
   });
 
-  testWidgets(
-    'setting the address in settings shows the tab without a restart',
-    (tester) async {
-      await pumpApp(tester);
-      expect(inBar(kBooksTabLabel), findsNothing);
-
-      await tester.tap(inBar('الإعدادات'));
-      await tester.pumpAndSettle();
-      final row = find.text('خدمة البحث في الكتب');
-      await tester.scrollUntilVisible(
-        row,
-        240,
-        scrollable: find
-            .descendant(
-              of: find.byType(SakinaSettingsScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(row);
-      await tester.pumpAndSettle();
-
-      await tester.enterText(
-        find.byType(TextField),
-        'https://books.example.org',
-      );
-      await tester.tap(find.text('حفظ'));
-      await tester.pumpAndSettle();
-
-      // No restart: the shell rebuilt with the new section in the bar.
-      expect(inBar(kBooksTabLabel), findsOneWidget);
-      await tester.tap(inBar(kBooksTabLabel));
-      await tester.pumpAndSettle();
-      expect(find.text(kBooksSearchDisclaimer), findsOneWidget);
-    },
-  );
-
-  testWidgets('the advanced row says the section is off when it is', (
+  testWidgets('settings has no address row for a reader to meet', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(inBar('الإعدادات'));
     await tester.pumpAndSettle();
-    final row = find.text('خدمة البحث في الكتب');
-    await tester.scrollUntilVisible(
-      row,
-      240,
-      scrollable: find
-          .descendant(
-            of: find.byType(SakinaSettingsScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(row, findsOneWidget);
-    expect(find.text('مقفولة'), findsOneWidget);
+    expect(find.text('خدمة البحث في الكتب'), findsNothing);
   });
 }
