@@ -215,16 +215,18 @@ void main() {
     expect(media.textScaler.scale(10), closeTo(11.5, 0.01));
   });
 
-  testWidgets('the adhan row says where it is set instead of pretending', (
-    tester,
-  ) async {
+  testWidgets('the adhan switches come from the adhan package', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
-    // Adhan preferences belong to the adhan section; this screen does not
-    // keep a second copy of them, so it points there and shows no switch.
+    // One switch per prayer, read from packages/adhan's preferences: the
+    // settings model keeps no second copy of them. Sunrise is shown in the
+    // prayer list but is not a prayer, so it never gets a switch.
     expect(find.text('تنبيه الأذان'), findsWidgets);
-    expect(find.byType(SwitchListTile), findsNothing);
+    expect(find.byType(SwitchListTile), findsNWidgets(5));
+    for (final label in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
+      expect(find.text(label), findsWidgets, reason: label);
+    }
   });
 
   testWidgets('the support section opens with the address, share and rate', (
