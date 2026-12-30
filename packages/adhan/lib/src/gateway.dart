@@ -6,6 +6,11 @@
 library;
 
 import 'plan.dart';
+import 'preferences.dart';
+
+/// The id of the "try it now" notification. Far away from the ids the
+/// planner hands out, so a test can never collide with a real prayer.
+const int testNotificationId = 990001;
 
 abstract interface class AdhanNotificationGateway {
   /// One-time plugin setup (channels, timezone database).
@@ -26,7 +31,18 @@ abstract interface class AdhanNotificationGateway {
   /// whether they are allowed afterwards.
   Future<bool> requestExactAlarms();
 
-  Future<void> schedule(AdhanOccurrence occurrence, {required bool exact});
+  Future<void> schedule(AdhanOccurrence occurrence,
+      {required bool exact, required AdhanSound sound});
+
+  /// Posts one notification immediately, so the user can hear and see
+  /// exactly what an adhan alert looks like on their own phone.
+  Future<void> showTest(AdhanSound sound);
+
+  /// Opens the OS screens a user has to visit by hand when the app is not
+  /// allowed to notify or is being killed in the background.
+  Future<void> openNotificationSettings();
+
+  Future<void> openBatterySettings();
 
   Future<void> cancel(Iterable<int> ids);
 }
@@ -53,6 +69,13 @@ final class RecordingGateway implements AdhanNotificationGateway {
 
   /// Last `exact` flag used for a schedule call.
   bool? lastExact;
+
+  /// Last sound a schedule call used, and the sound of the last test.
+  AdhanSound? lastSound;
+  AdhanSound? lastTestSound;
+  int tests = 0;
+  int notificationSettingsOpened = 0;
+  int batterySettingsOpened = 0;
 
   List<AdhanOccurrence> get pending =>
       scheduled.values.toList()..sort((a, b) => a.when.compareTo(b.when));
@@ -81,9 +104,26 @@ final class RecordingGateway implements AdhanNotificationGateway {
 
   @override
   Future<void> schedule(AdhanOccurrence occurrence,
-      {required bool exact}) async {
+      {required bool exact, required AdhanSound sound}) async {
     lastExact = exact;
+    lastSound = sound;
     scheduled[occurrence.id] = occurrence;
+  }
+
+  @override
+  Future<void> showTest(AdhanSound sound) async {
+    tests++;
+    lastTestSound = sound;
+  }
+
+  @override
+  Future<void> openNotificationSettings() async {
+    notificationSettingsOpened++;
+  }
+
+  @override
+  Future<void> openBatterySettings() async {
+    batterySettingsOpened++;
   }
 
   @override
