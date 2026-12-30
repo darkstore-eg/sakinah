@@ -51,9 +51,7 @@ Future<void> _loadFamily(String family, List<String> paths) async {
 }
 
 Future<void> _capture(WidgetTester tester, String path, double ratio) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_key),
-  );
+  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
   final image = await tester.runAsync(
     () => boundary.toImage(pixelRatio: ratio),
   );
