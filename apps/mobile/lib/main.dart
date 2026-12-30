@@ -74,9 +74,9 @@ class SakinaApp extends StatefulWidget {
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
     this.supportActions = const SupportActions(),
-this.now,
-    this.showDebugBanner = true,
+    this.now,
     this.hadithLibrary,
+    this.showDebugBanner = true,
   });
 
   final UpdateChecker updateChecker;
@@ -109,7 +109,7 @@ this.now,
   final DateTime Function()? now;
 
   /// The hadith library. Defaults to the bundled one; tests pass their own.
-final BundledHadithLibrary? hadithLibrary;
+  final BundledHadithLibrary? hadithLibrary;
 
   /// The red DEBUG ribbon. The shipped app never shows it (release builds
   /// drop it anyway); the store screenshot entry point turns it off so the
@@ -371,7 +371,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
-title: kAppNameAr,
+      title: kAppNameAr,
       debugShowCheckedModeBanner: widget.showDebugBanner,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
