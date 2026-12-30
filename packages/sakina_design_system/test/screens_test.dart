@@ -77,7 +77,6 @@ void main() {
             themeLabel: 'حسب النظام',
             textSizeLabel: 'عادي',
             hijriLabel: 'بدون تعديل',
-            adhanAlertLabel: 'صوت واهتزاز',
             adhanToggles: const [],
           ),
         ),

@@ -9,19 +9,13 @@
 /// Every field here is a setting the app actually applies: nothing is
 /// stored "for later". A field that no screen can change, or that no
 /// screen reads, does not belong in this record.
+///
+/// Adhan notification preferences are deliberately not here: they live in
+/// `packages/adhan`, which owns the schedule, the notification ids and the
+/// permission state. One owner for one setting.
 library;
 
 import 'package:sakina_prayer_logic/prayer_logic.dart';
-
-/// The prayers that have an adhan. Sunrise is shown in the list but is
-/// not a prayer, so it never gets an adhan notification.
-const kAdhanPrayers = <Prayer>[
-  Prayer.fajr,
-  Prayer.dhuhr,
-  Prayer.asr,
-  Prayer.maghrib,
-  Prayer.isha,
-];
 
 /// How the Asr time is computed. `asrFactor` is the shadow multiplier
 /// `PrayerConfig` already models: 1 is the majority (Shafi'i, Maliki,
@@ -62,19 +56,6 @@ enum TextSizePreference {
   final double scale;
 }
 
-/// What the phone does when the adhan notification fires. This app
-/// ships no adhan audio file (the recitation is not licensed for that
-/// yet), so "sound" means the phone's own notification sound.
-enum AdhanAlert {
-  soundAndVibration('صوت واهتزاز'),
-  vibrationOnly('اهتزاز فقط'),
-  silent('إشعار صامت');
-
-  const AdhanAlert(this.labelAr);
-
-  final String labelAr;
-}
-
 /// Everything the app keeps between launches.
 final class AppSettings {
   const AppSettings({
@@ -86,8 +67,6 @@ final class AppSettings {
     this.theme = ThemePreference.system,
     this.textSize = TextSizePreference.normal,
     this.hijriAdjustmentDays = 0,
-    this.adhanPrayers = const <Prayer>{},
-    this.adhanAlert = AdhanAlert.soundAndVibration,
   });
 
   final String cityId;
@@ -106,16 +85,6 @@ final class AppSettings {
   /// asserts that range, so this is clamped rather than trusted.
   final int hijriAdjustmentDays;
 
-  /// Which prayers notify. Empty means notifications are off.
-  final Set<Prayer> adhanPrayers;
-
-  final AdhanAlert adhanAlert;
-
-  /// True when at least one prayer notifies.
-  bool get adhanOn => adhanPrayers.isNotEmpty;
-
-  bool adhanOnFor(Prayer prayer) => adhanPrayers.contains(prayer);
-
   AppSettings copyWith({
     String? cityId,
     bool? use24Hour,
@@ -125,8 +94,6 @@ final class AppSettings {
     ThemePreference? theme,
     TextSizePreference? textSize,
     int? hijriAdjustmentDays,
-    Set<Prayer>? adhanPrayers,
-    AdhanAlert? adhanAlert,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     use24Hour: use24Hour ?? this.use24Hour,
@@ -138,20 +105,7 @@ final class AppSettings {
     hijriAdjustmentDays: clampHijriAdjustment(
       hijriAdjustmentDays ?? this.hijriAdjustmentDays,
     ),
-    adhanPrayers: adhanPrayers ?? this.adhanPrayers,
-    adhanAlert: adhanAlert ?? this.adhanAlert,
   );
-
-  /// This record with [prayer]'s notification flipped on or off.
-  AppSettings withAdhan(Prayer prayer, {required bool on}) {
-    final next = {...adhanPrayers};
-    if (on) {
-      next.add(prayer);
-    } else {
-      next.remove(prayer);
-    }
-    return copyWith(adhanPrayers: next);
-  }
 
   Map<String, Object?> toJson() => {
     'cityId': cityId,
@@ -162,8 +116,6 @@ final class AppSettings {
     'theme': theme.name,
     'textSize': textSize.name,
     'hijriAdjustmentDays': hijriAdjustmentDays,
-    'adhanPrayers': [for (final p in adhanPrayers) p.name],
-    'adhanAlert': adhanAlert.name,
   };
 
   /// Reads stored settings, ignoring values of the wrong type instead of
@@ -189,9 +141,6 @@ final class AppSettings {
       hijriAdjustmentDays: adjustment is int
           ? clampHijriAdjustment(adjustment)
           : fallback.hijriAdjustmentDays,
-      adhanPrayers: _prayersFromJson(json['adhanPrayers']),
-      adhanAlert:
-          _byName(AdhanAlert.values, json['adhanAlert']) ?? fallback.adhanAlert,
     );
   }
 
@@ -205,10 +154,7 @@ final class AppSettings {
       other.madhab == madhab &&
       other.theme == theme &&
       other.textSize == textSize &&
-      other.hijriAdjustmentDays == hijriAdjustmentDays &&
-      other.adhanAlert == adhanAlert &&
-      other.adhanPrayers.length == adhanPrayers.length &&
-      other.adhanPrayers.containsAll(adhanPrayers);
+      other.hijriAdjustmentDays == hijriAdjustmentDays;
 
   @override
   int get hashCode => Object.hash(
@@ -220,8 +166,6 @@ final class AppSettings {
     theme,
     textSize,
     hijriAdjustmentDays,
-    adhanAlert,
-    Object.hashAllUnordered(adhanPrayers),
   );
 
   @override
@@ -229,8 +173,7 @@ final class AppSettings {
       'AppSettings(city: $cityId, use24Hour: $use24Hour, '
       'arabicDigits: $arabicDigits, config: $configKey, madhab: ${madhab.name}, '
       'theme: ${theme.name}, textSize: ${textSize.name}, '
-      'hijri: $hijriAdjustmentDays, adhan: ${adhanPrayers.length} prayers, '
-      'alert: ${adhanAlert.name})';
+      'hijri: $hijriAdjustmentDays)';
 }
 
 /// The Hijri correction the model accepts: `HijriDate.fromGregorian`
@@ -243,18 +186,6 @@ T? _byName<T extends Enum>(List<T> values, Object? name) {
     if (value.name == name) return value;
   }
   return null;
-}
-
-Set<Prayer> _prayersFromJson(Object? raw) {
-  if (raw is! List) return const <Prayer>{};
-  final out = <Prayer>{};
-  for (final item in raw) {
-    if (item is! String) continue;
-    for (final prayer in kAdhanPrayers) {
-      if (prayer.name == item) out.add(prayer);
-    }
-  }
-  return out;
 }
 
 /// Where [AppSettings] lives between launches.

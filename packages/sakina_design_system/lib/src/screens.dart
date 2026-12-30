@@ -613,14 +613,6 @@ class _SakinaShellState extends State<SakinaShell> {
         themeLabel: 'حسب النظام',
         textSizeLabel: 'عادي',
         hijriLabel: 'بدون تعديل',
-        adhanAlertLabel: 'صوت واهتزاز',
-        adhanToggles: const [
-          AdhanToggle(id: 'fajr', name: 'الفجر', on: false),
-          AdhanToggle(id: 'dhuhr', name: 'الظهر', on: false),
-          AdhanToggle(id: 'asr', name: 'العصر', on: false),
-          AdhanToggle(id: 'maghrib', name: 'المغرب', on: false),
-          AdhanToggle(id: 'isha', name: 'العشاء', on: false),
-        ],
       );
 
   Future<void> _pickCity() async {

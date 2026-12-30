@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_core/sakina_core.dart';
-import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
@@ -216,16 +215,16 @@ void main() {
     expect(media.textScaler.scale(10), closeTo(11.5, 0.01));
   });
 
-  testWidgets('a prayer switch is saved and shows on the home row', (
+  testWidgets('the adhan row says where it is set instead of pretending', (
     tester,
   ) async {
-    final store = MemorySettingsStore();
-    await pumpApp(tester, store: store);
+    await pumpApp(tester);
     await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile).first);
-    await tester.pumpAndSettle();
-    expect((await store.load())!.adhanPrayers, {Prayer.fajr});
+    // Adhan preferences belong to the adhan section; this screen does not
+    // keep a second copy of them, so it points there and shows no switch.
+    expect(find.text('تنبيه الأذان'), findsWidgets);
+    expect(find.byType(SwitchListTile), findsNothing);
   });
 
   testWidgets('the support section opens with the address, share and rate', (

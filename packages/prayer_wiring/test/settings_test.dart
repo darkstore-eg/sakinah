@@ -29,15 +29,13 @@ void main() {
       expect(AppSettings.fromJson({'cityId': 'luxor'}).cityId, 'luxor');
     });
 
-    test('the prayer, display and notification settings default honestly', () {
+
+    test('the display and prayer settings default honestly', () {
       const settings = AppSettings();
       expect(settings.madhab, AsrMadhab.majority);
       expect(settings.theme, ThemePreference.system);
       expect(settings.textSize, TextSizePreference.normal);
       expect(settings.hijriAdjustmentDays, 0);
-      expect(settings.adhanPrayers, isEmpty);
-      expect(settings.adhanOn, isFalse);
-      expect(settings.adhanAlert, AdhanAlert.soundAndVibration);
     });
 
     test('every setting survives a JSON round trip', () {
@@ -50,8 +48,6 @@ void main() {
         theme: ThemePreference.dark,
         textSize: TextSizePreference.extraLarge,
         hijriAdjustmentDays: -1,
-        adhanPrayers: {Prayer.fajr, Prayer.isha},
-        adhanAlert: AdhanAlert.vibrationOnly,
       );
       expect(AppSettings.fromJson(settings.toJson()), settings);
     });
@@ -68,7 +64,6 @@ void main() {
       expect(older.arabicDigits, isFalse);
       expect(older.configKey, 'karachi');
       expect(older.madhab, AsrMadhab.majority);
-      expect(older.adhanPrayers, isEmpty);
     });
 
     test('garbage in the new fields falls back instead of throwing', () {
@@ -77,15 +72,11 @@ void main() {
         'theme': 7,
         'textSize': null,
         'hijriAdjustmentDays': 'plus one',
-        'adhanPrayers': ['fajr', 'sunrise', 'asr', 3],
-        'adhanAlert': {},
       });
       expect(settings.madhab, AsrMadhab.majority);
       expect(settings.theme, ThemePreference.system);
       expect(settings.textSize, TextSizePreference.normal);
       expect(settings.hijriAdjustmentDays, 0);
-      expect(settings.adhanPrayers, {Prayer.fajr, Prayer.asr});
-      expect(settings.adhanAlert, AdhanAlert.soundAndVibration);
     });
 
     test('the Hijri correction stays inside what the model accepts', () {
@@ -105,16 +96,6 @@ void main() {
         AppSettings.fromJson({'hijriAdjustmentDays': 3}).hijriAdjustmentDays,
         1,
       );
-    });
-
-    test('withAdhan flips one prayer and leaves the others alone', () {
-      const settings = AppSettings(adhanPrayers: {Prayer.fajr});
-      final on = settings.withAdhan(Prayer.asr, on: true);
-      expect(on.adhanPrayers, {Prayer.fajr, Prayer.asr});
-      expect(on.adhanOnFor(Prayer.asr), isTrue);
-      final off = on.withAdhan(Prayer.fajr, on: false);
-      expect(off.adhanPrayers, {Prayer.asr});
-      expect(settings.adhanPrayers, {Prayer.fajr}, reason: 'not mutated');
     });
 
     test('copyWith changes one field and keeps the rest', () {

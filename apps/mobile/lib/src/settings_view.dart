@@ -37,7 +37,6 @@ String hijriLabel(int days) => switch (days) {
 SettingsValues settingsValuesFor({
   required AppSettings settings,
   required City city,
-  String? adhanNote,
   String? appVersion,
 }) => SettingsValues(
   cityName: city.nameAr,
@@ -48,16 +47,6 @@ SettingsValues settingsValuesFor({
   themeLabel: settings.theme.labelAr,
   textSizeLabel: settings.textSize.labelAr,
   hijriLabel: hijriLabel(settings.hijriAdjustmentDays),
-  adhanAlertLabel: settings.adhanAlert.labelAr,
-  adhanToggles: [
-    for (final prayer in kAdhanPrayers)
-      AdhanToggle(
-        id: prayer.name,
-        name: prayerNameAr(prayer),
-        on: settings.adhanOnFor(prayer),
-      ),
-  ],
-  adhanNote: adhanNote,
   appVersion: appVersion,
 );
 
@@ -90,18 +79,6 @@ List<SakinaChoice> choicesFor(SettingsField field) => switch (field) {
     SakinaChoice(id: '0', label: 'بدون تعديل'),
     SakinaChoice(id: '1', label: 'متقدم يوم', note: 'لو التقويم عندك بيتأخر'),
   ],
-  SettingsField.adhanAlert => [
-    for (final alert in AdhanAlert.values)
-      SakinaChoice(
-        id: alert.name,
-        label: alert.labelAr,
-        note: switch (alert) {
-          AdhanAlert.soundAndVibration => 'صوت الإشعار الافتراضي بتاع الموبايل',
-          AdhanAlert.vibrationOnly => 'بدون صوت',
-          AdhanAlert.silent => 'بيظهر في شريط الإشعارات بس',
-        },
-      ),
-  ],
   SettingsField.city => const [],
 };
 
@@ -129,16 +106,8 @@ AppSettings applyChoice(SettingsField field, String id, AppSettings settings) =>
       SettingsField.hijriAdjustment => settings.copyWith(
         hijriAdjustmentDays: int.tryParse(id),
       ),
-      SettingsField.adhanAlert => settings.copyWith(
-        adhanAlert: AdhanAlert.values.where((a) => a.name == id).firstOrNull,
-      ),
       SettingsField.city => settings,
     };
-
-/// The prayer behind a switch id, or null for an id this build does not
-/// know (a stored setting from a newer build, for example).
-Prayer? prayerById(String id) =>
-    kAdhanPrayers.where((p) => p.name == id).firstOrNull;
 
 extension<T> on Iterable<T> {
   T? get firstOrNull => isEmpty ? null : first;

@@ -11,7 +11,6 @@ enum SettingsField {
   theme,
   textSize,
   hijriAdjustment,
-  adhanAlert,
 }
 
 /// One prayer's notification switch.
@@ -35,8 +34,7 @@ class SettingsValues {
     required this.themeLabel,
     required this.textSizeLabel,
     required this.hijriLabel,
-    required this.adhanAlertLabel,
-    required this.adhanToggles,
+    this.adhanToggles = const <AdhanToggle>[],
     this.adhanNote,
     this.appVersion,
   });
@@ -49,7 +47,10 @@ class SettingsValues {
   final String themeLabel;
   final String textSizeLabel;
   final String hijriLabel;
-  final String adhanAlertLabel;
+
+  /// The per-prayer switches. Empty means the adhan section has no owner in
+  /// this build yet, and the screen says so instead of showing switches
+  /// that store a value nothing reads.
   final List<AdhanToggle> adhanToggles;
 
   /// One line under the notification switches, for a state the user has
@@ -191,50 +192,54 @@ class SakinaSettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
-            SectionTitle(
-              'تنبيه الأذان',
-              trailing: values.adhanToggles.any((t) => t.on)
-                  ? null
-                  : const NotReadyBadge(label: 'مقفول'),
-            ),
+            const SectionTitle('تنبيه الأذان'),
             SakinaCard(
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
-              child: Column(
-                children: [
-                  for (final toggle in values.adhanToggles)
-                    SwitchListTile(
+              child: values.adhanToggles.isEmpty
+                  ? ListTile(
                       minTileHeight: SakinaSpacing.minTouch,
-                      title: Text(toggle.name, style: SakinaType.body),
-                      value: toggle.on,
-                      onChanged: onAdhanToggle == null
-                          ? null
-                          : (on) => onAdhanToggle!(toggle.id, on),
-                    ),
-                  const Divider(height: 1),
-                  _row(
-                    context,
-                    Icons.notifications_active_outlined,
-                    'عند الأذان',
-                    values.adhanAlertLabel,
-                    onTap: _field(SettingsField.adhanAlert),
-                  ),
-                  if (values.adhanNote != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        SakinaSpacing.md,
-                        0,
-                        SakinaSpacing.md,
-                        SakinaSpacing.md,
+                      leading: Icon(
+                        Icons.notifications_outlined,
+                        color: palette.green,
                       ),
-                      child: Text(
-                        values.adhanNote!,
+                      title: Text('تنبيه الأذان', style: SakinaType.body),
+                      subtitle: Text(
+                        'بيتظبط في قسم الأذان، وهو اللي بيوصل التنبيه '
+                        'على الموبايل.',
                         style: SakinaType.caption.copyWith(
                           color: palette.muted,
                         ),
                       ),
+                      trailing: const NotReadyBadge(),
+                    )
+                  : Column(
+                      children: [
+                        for (final toggle in values.adhanToggles)
+                          SwitchListTile(
+                            minTileHeight: SakinaSpacing.minTouch,
+                            title: Text(toggle.name, style: SakinaType.body),
+                            value: toggle.on,
+                            onChanged: onAdhanToggle == null
+                                ? null
+                                : (on) => onAdhanToggle!(toggle.id, on),
+                          ),
+                        if (values.adhanNote != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              SakinaSpacing.md,
+                              0,
+                              SakinaSpacing.md,
+                              SakinaSpacing.md,
+                            ),
+                            child: Text(
+                              values.adhanNote!,
+                              style: SakinaType.caption.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الدعم'),

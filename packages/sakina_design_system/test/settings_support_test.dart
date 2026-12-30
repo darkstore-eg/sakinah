@@ -15,8 +15,7 @@ SettingsValues valuesWith({
       themeLabel: 'داكن',
       textSizeLabel: 'كبير',
       hijriLabel: 'متقدم يوم',
-      adhanAlertLabel: 'اهتزاز فقط',
-      adhanToggles: [
+          adhanToggles: [
         AdhanToggle(id: 'fajr', name: 'الفجر', on: fajrOn),
         const AdhanToggle(id: 'dhuhr', name: 'الظهر', on: false),
       ],
@@ -95,14 +94,12 @@ void main() {
       await tester.tap(find.text('المظهر'));
       await tester.tap(find.text('حجم الخط'));
       await tester.tap(find.text('التاريخ الهجري'));
-      await tester.tap(find.text('عند الأذان'));
       expect(tapped, [
         SettingsField.method,
         SettingsField.madhab,
         SettingsField.theme,
         SettingsField.textSize,
         SettingsField.hijriAdjustment,
-        SettingsField.adhanAlert,
       ]);
     });
 
@@ -140,7 +137,6 @@ void main() {
               themeLabel: 'م',
               textSizeLabel: 'م',
               hijriLabel: 'م',
-              adhanAlertLabel: 'م',
               adhanToggles: const [
                 AdhanToggle(id: 'fajr', name: 'الفجر', on: true),
               ],

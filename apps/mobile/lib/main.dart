@@ -378,24 +378,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       nextPrayerTime = clock(tomorrow, Prayer.fajr);
     }
     final settings = widget.settings;
-    void toggle(Prayer prayer) => widget.onSettingsChanged(
-      settings.withAdhan(prayer, on: !settings.adhanOnFor(prayer)),
-    );
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
-          PrayerEntry(
-            prayerNameAr(p),
-            clock(day, p),
-            isNext: p == next,
-            notify: settings.adhanOnFor(p),
-            // Sunrise is in the list but is not a prayer: no adhan, and
-            // the bell says why instead of looking broken.
-            onBellTap: p == Prayer.sunrise ? null : () => toggle(p),
-            bellTooltip: p == Prayer.sunrise
-                ? 'الشروق مش صلاة، مفيش أذان'
-                : 'تنبيه الأذان',
-          ),
+          PrayerEntry(prayerNameAr(p), clock(day, p), isNext: p == next),
       ],
       nextPrayer: nextPrayer,
       nextPrayerTime: nextPrayerTime,
@@ -431,28 +417,11 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         settings: settings,
         city: city,
         appVersion: widget.versionName,
-        adhanNote: _adhanNote,
       ),
       onSettingsFieldTap: _openChoice,
-      onAdhanToggle: (id, on) {
-        final prayer = prayerById(id);
-        if (prayer == null) return;
-        widget.onSettingsChanged(settings.withAdhan(prayer, on: on));
-      },
       onOpenSupport: _openSupport,
     );
   }
-
-  /// One line under the notification switches when there is something the
-  /// user has to know.
-  ///
-  /// The switches persist the choice, but the notifier itself comes from
-  /// the shared adhan package that lands right after this branch, so the
-  /// line says that instead of letting a switch look like it already
-  /// rings. It goes away when the switches are bound to that package.
-  String? get _adhanNote => widget.settings.adhanPrayers.isEmpty
-      ? 'اختياراتك بتتحفظ. تشغيل التنبيه على الموبايل جاي مع قسم الأذان.'
-      : 'اختياراتك محفوظة. تشغيل التنبيه على الموبايل جاي مع قسم الأذان.';
 
   Future<void> _openChoice(SettingsField field) async {
     final options = choicesFor(field);
@@ -477,7 +446,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     SettingsField.theme => 'المظهر',
     SettingsField.textSize => 'حجم الخط',
     SettingsField.hijriAdjustment => 'التاريخ الهجري',
-    SettingsField.adhanAlert => 'عند الأذان',
   };
 
   static String _selectedId(SettingsField field, AppSettings settings) =>
@@ -488,7 +456,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         SettingsField.theme => settings.theme.name,
         SettingsField.textSize => settings.textSize.name,
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
-        SettingsField.adhanAlert => settings.adhanAlert.name,
       };
 
   Future<void> _openSupport() async {
