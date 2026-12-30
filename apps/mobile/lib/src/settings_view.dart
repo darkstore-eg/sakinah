@@ -38,6 +38,8 @@ SettingsValues settingsValuesFor({
   required AppSettings settings,
   required City city,
   String? appVersion,
+  List<AdhanToggle> adhanToggles = const <AdhanToggle>[],
+  String? adhanNote,
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -48,6 +50,8 @@ SettingsValues settingsValuesFor({
   textSizeLabel: settings.textSize.labelAr,
   hijriLabel: hijriLabel(settings.hijriAdjustmentDays),
   appVersion: appVersion,
+  adhanToggles: adhanToggles,
+  adhanNote: adhanNote,
 );
 
 /// The options behind each settings row.
