@@ -77,11 +77,15 @@ class _QuranHostState extends State<QuranHost> {
       }
       final text = snapshot.data;
       if (text == null) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        // A still line, not a spinner: a spinner never lets a widget test
+        // settle, and this wait is a couple of frames anyway.
+        return const Scaffold(
+          body: Center(child: Text('بنفتح المصحف…', style: SakinaType.body)),
+        );
       }
       return QuranIndexScreen(
         text: text,
-        onOpenPage: (page) => _openPage(text, page),
+        onOpenPage: (page, {int? sura}) => _openPage(text, page, surah: sura),
       );
     },
   );
