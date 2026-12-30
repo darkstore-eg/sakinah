@@ -98,6 +98,33 @@ void main() {
       expect(text.ayatAtLine(1, text.lineAt(1, 755)).first.reference, '1:1');
     });
 
+    test('the sura to play is the one that starts on the page', () {
+      // Page 293 opens with al-Isra 105 and al-Kahf begins on it. Playing
+      // "the sura of the first ayah" there played al-Isra instead of al-Kahf.
+      expect(text.surahStartingOnPage(293)?.number, 18);
+      expect(text.surahAtPage(293), 18);
+      expect(text.ayatOnPage(293).first.sura, 17);
+
+      // A page that starts inside a sura plays that sura.
+      expect(text.surahStartingOnPage(294), isNull);
+      expect(text.surahAtPage(294), 18);
+
+      // The known openings, by number.
+      expect(text.surahAtPage(text.surah(1)!.firstPage), 1);
+      expect(text.surahAtPage(text.surah(18)!.firstPage), 18);
+      expect(text.surahAtPage(text.surah(93)!.firstPage), 93);
+      // Page 604 starts an-Nas, al-Falaq and al-Ikhlas; the page answers
+      // with the first, and the reader carries the sura the user picked.
+      expect(text.surahAtPage(text.surah(114)!.firstPage), 112);
+    });
+
+    test('a page that starts several suras answers with the first of them', () {
+      // Page 604 holds an-Nas, al-Falaq and al-Ikhlas, so the page alone
+      // cannot name one: the reader carries the sura the user picked.
+      expect(text.surahAtPage(604), 112);
+      expect(text.suras.where((s) => s.firstPage == 604).length, 3);
+    });
+
     test('pages never lose ayat', () {
       final seen = <String>{};
       for (var page = 1; page <= 604; page++) {

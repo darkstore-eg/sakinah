@@ -44,13 +44,14 @@ class _QuranHostState extends State<QuranHost> {
     await rootBundle.loadString('packages/sakina_quran/assets/data/quran.json'),
   );
 
-  Future<void> _openPage(QuranText text, int page) async {
+  Future<void> _openPage(QuranText text, int page, {int? surah}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => QuranReaderScreen(
           text: text,
           pages: widget.pages,
           initialPage: page,
+          initialSurah: surah,
           recitation: _recitation,
         ),
       ),

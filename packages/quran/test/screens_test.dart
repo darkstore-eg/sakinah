@@ -16,7 +16,12 @@ void main() {
     final text = _load();
     var opened = 0;
     await tester.pumpWidget(
-      _host(QuranIndexScreen(text: text, onOpenPage: (page) => opened = page)),
+      _host(
+        QuranIndexScreen(
+          text: text,
+          onOpenPage: (page, {sura}) => opened = page,
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -30,7 +35,7 @@ void main() {
   testWidgets('searching the index shows ayah results', (tester) async {
     final text = _load();
     await tester.pumpWidget(
-      _host(QuranIndexScreen(text: text, onOpenPage: (_) {})),
+      _host(QuranIndexScreen(text: text, onOpenPage: (_, {sura}) {})),
     );
     await tester.pumpAndSettle();
 

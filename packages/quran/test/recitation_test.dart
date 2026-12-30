@@ -144,6 +144,22 @@ void main() {
       expect(parsed.timings.last.end, 53940);
     });
 
+    test('a leading basmala entry numbered 0 is not an ayah', () {
+      // al-Kahf's real timings open with [0, 6409, 12580]: the basmala.
+      final parsed = parseAyahTimings({
+        'data': {
+          'surah': 18,
+          'complete': true,
+          'ayahs': [
+            [0, 6409, 12580],
+            [1, 14590, 30425],
+          ],
+        },
+      });
+      expect(parsed.timings.map((t) => t.ayah), [1]);
+      expect(parsed.timings.first.start, 14590);
+    });
+
     test('a payload with no timings degrades to an empty list', () {
       final parsed = parseAyahTimings({
         'data': {'surah': 1, 'ayahs': null},
@@ -217,6 +233,44 @@ void main() {
       controller.dispose();
     });
 
+    test('the sura it fetches is the sura it was asked for', () async {
+      final player = _FakePlayer();
+      final client = _FakeClient(
+        surahJson: _surahJson(18),
+        timingsJson: _timingsJson,
+      );
+      final controller = RecitationController(
+        client: client,
+        player: player,
+        reciter: HttpMp3QuranClient.shipped.first,
+      );
+      await controller.play(surah: 18, ayah: 1);
+      expect(client.calls, ['mahmoud-husary/r1/18']);
+      expect(controller.state.surah, 18);
+      controller.dispose();
+    });
+
+    test(
+      'a stale ayah from another sura is not used as a seek target',
+      () async {
+        final player = _FakePlayer();
+        final client = _FakeClient(
+          surahJson: _surahJson(18),
+          timingsJson: _timingsJson,
+        );
+        final controller = RecitationController(
+          client: client,
+          player: player,
+          reciter: HttpMp3QuranClient.shipped.first,
+        );
+        // Nothing loaded yet, so the reader passes no ayah and the file starts
+        // at the beginning rather than at some other sura's verse number.
+        await controller.play(surah: 18);
+        expect(player.loadedAt, Duration.zero);
+        controller.dispose();
+      },
+    );
+
     test('tapping an ayah seeks inside the same file', () async {
       final player = _FakePlayer();
       final client = _FakeClient(
@@ -277,6 +331,45 @@ void main() {
       expect(controller.state.status, RecitationStatus.error);
       expect(controller.state.message, contains('قارئ'));
       controller.dispose();
+    });
+
+    test('switching reciter keeps asking for the same sura', () async {
+      // The bug Ahmed hit showed up after changing the reciter too, so the
+      // mapping is pinned per reciter, not on one of them.
+      final player = _FakePlayer();
+      final client = _FakeClient(
+        surahJson: _surahJson(18),
+        timingsJson: _timingsJson,
+      );
+      final controller = RecitationController(
+        client: client,
+        player: player,
+        reciter: HttpMp3QuranClient.shipped.first,
+      );
+      await controller.play(surah: 18, ayah: 1);
+      controller.selectReciter(HttpMp3QuranClient.shipped[1]);
+      await controller.play(surah: 18, ayah: 1);
+
+      expect(client.calls, ['mahmoud-husary/r1/18', 'muhammad-minshawi/r1/18']);
+      expect(controller.state.reciter?.code, 'muhammad-minshawi');
+      controller.dispose();
+    });
+
+    test('every shipped recitation is a distinct complete murattal set', () {
+      final shipped = HttpMp3QuranClient.shipped;
+      expect(shipped.length, 6);
+      expect(shipped.map((r) => r.recitationCode).toSet(), hasLength(6));
+      expect(shipped.map((r) => r.code).toSet(), hasLength(6));
+      for (final reciter in shipped) {
+        expect(reciter.style, 'murattal', reason: reciter.code);
+        expect(reciter.complete, isTrue, reason: reciter.code);
+        expect(reciter.hasAyahTimings, isTrue, reason: reciter.code);
+        expect(
+          reciter.recitationCode.startsWith('${reciter.code}/'),
+          isTrue,
+          reason: reciter.code,
+        );
+      }
     });
 
     test(
