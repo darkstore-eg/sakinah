@@ -678,12 +678,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
               onVerifyQuote: _quoteVerifier == null
                   ? null
                   : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SakinaQuoteVerifierScreen(
-                            onCheck: _quoteVerifier!.check,
-                          ),
+                      MaterialPageRoute<void>(
+                        builder: (_) => SakinaQuoteVerifierScreen(
+                          onCheck: _quoteVerifier!.check,
                         ),
                       ),
+                    ),
               onAsk: BooksAsker(
                 search: (question) => _booksIndex!.search(question),
                 answer: AnswerClient(
