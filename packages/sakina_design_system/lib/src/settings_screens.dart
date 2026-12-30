@@ -144,6 +144,11 @@ class SakinaSettingsScreen extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'الأذان: Aaqib Azeez — CC0، ويكيميديا كومنز',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الموقع'),
             SakinaCard(
