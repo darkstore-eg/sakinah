@@ -3,8 +3,8 @@
   "latest_version": "1.1.0",
   "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-17/app-release.apk",
-  "download_size_bytes": 91829610,
-  "changelog": "• keep the app name change that is already on main\n• format in the repository style, and keep the app name change that is already on main\n• icon: the adaptive background colour the artwork actually uses\n• support: the permanent download link, and the last of the rating leftovers\n• icon: the approved v2 icon, fitted to the adaptive safe zone; no store link\n• adhan: package manifest\n• adhkar: package manifest\n• design system: the shell hosts the adhkar section as a tab\n• mobile: create the adhkar progress store and the adhan controller at startup\n• format: dart 3.14.4\n• format: dart 3.14.4",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-18/app-release.apk",
+  "download_size_bytes": 103074156,
+  "changelog": "• books: the index manifest moves out of the app's assets\n• books: the engine's if gets braces, so the gate's lint passes\n• books: search the books on the device, then answer from what it found\n• tests: skip the capture harness through the library directive\n• tests: skip the capture harness in CI, it needs this machine fonts\n• analyze: drop the redundant dart typed data import\n• remove the stray duplicate upload\n• Add files via upload\n• Add files via upload\n• Add files via upload\n• Add files via upload\n• Add files via upload",
   "release_date": "2026-12-30"
 }
