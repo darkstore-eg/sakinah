@@ -6,7 +6,6 @@ import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
-import 'package:sakina_quran/quran.dart';
 import 'package:sakina_update/sakina_update.dart';
 
 import 'src/app_version.dart';

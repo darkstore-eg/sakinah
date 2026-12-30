@@ -1,4 +1,3 @@
-
 /// Where the mushaf page images come from.
 ///
 /// The section ships pre-rendered images, not a PDF: a 604-page vector PDF
