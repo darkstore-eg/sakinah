@@ -29,7 +29,7 @@ val uploadStorePath = keyProperties.getProperty("storeFile").orEmpty()
 val hasUploadKey =
     keyPropertiesFile.exists() &&
         uploadStorePath.isNotEmpty() &&
-        file(uploadStorePath).exists()
+        rootProject.file(uploadStorePath).exists()
 
 android {
     namespace = "com.sakina.sakina_mobile"
@@ -55,7 +55,7 @@ android {
     if (hasUploadKey) {
         signingConfigs {
             create("upload") {
-                storeFile = file(uploadStorePath)
+                storeFile = rootProject.file(uploadStorePath)
                 storePassword = keyProperties.getProperty("storePassword")
                 keyAlias = keyProperties.getProperty("keyAlias")
                 keyPassword = keyProperties.getProperty("keyPassword")
