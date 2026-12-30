@@ -17,6 +17,7 @@ library;
 
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 
+export 'src/adhan_plan.dart';
 export 'src/settings.dart';
 
 /// Everything that can change a computed prayer day. Two inputs with
@@ -30,6 +31,7 @@ final class PrayerInputs {
     required this.lng,
     required this.cityId,
     this.configKey = 'egyptian_general_authority_of_survey',
+    this.asrFactor = 1,
   });
 
   /// Calendar day only (time-of-day is ignored by [cacheKey]).
@@ -47,9 +49,14 @@ final class PrayerInputs {
   /// Identifies method/tune settings; bump when settings change.
   final String configKey;
 
+  /// Shadow multiplier for Asr: 1 is the majority rule, 2 is Hanafi.
+  /// It is part of the cache key, so switching madhab recomputes
+  /// instead of showing the previous method's Asr.
+  final int asrFactor;
+
   String get cacheKey =>
       '${date.year}-${date.month}-${date.day}|$timezoneId|'
-      '$utcOffsetMinutes|$lat|$lng|$cityId|$configKey';
+      '$utcOffsetMinutes|$lat|$lng|$cityId|$configKey|$asrFactor';
 
   @override
   bool operator ==(Object other) =>
@@ -158,6 +165,7 @@ PrayerInputs prayerInputsForCity({
   required City city,
   required DateTime date,
   String configKey = 'egyptian_general_authority_of_survey',
+  int asrFactor = 1,
   int? callerResolvedOffsetMinutes,
 }) => PrayerInputs(
   date: date,
@@ -171,6 +179,7 @@ PrayerInputs prayerInputsForCity({
   lng: city.lng,
   cityId: city.id,
   configKey: configKey,
+  asrFactor: asrFactor,
 );
 
 /// The concrete controller the apps use: every recomputation calls
@@ -183,7 +192,8 @@ PrayerScheduleController<PrayerDay> createPrayerScheduleController() =>
         lng: i.lng,
         date: i.date,
         utcOffsetMinutes: i.utcOffsetMinutes,
-        config: prayerConfigForKey(i.configKey),
+        config: prayerConfigForKey(i.configKey)
+            .copyWith(asrFactor: i.asrFactor),
       ),
     );
 
@@ -207,6 +217,7 @@ PrayerInputs? tryPrayerInputsForCity({
   required City city,
   required DateTime date,
   String configKey = 'egyptian_general_authority_of_survey',
+  int asrFactor = 1,
   int? callerResolvedOffsetMinutes,
 }) {
   try {
@@ -214,6 +225,7 @@ PrayerInputs? tryPrayerInputsForCity({
       city: city,
       date: date,
       configKey: configKey,
+      asrFactor: asrFactor,
       callerResolvedOffsetMinutes: callerResolvedOffsetMinutes,
     );
   } on UnsupportedError {
