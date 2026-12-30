@@ -14,7 +14,8 @@ import 'repository.dart';
 /// The owner reported that the texts were reviewed and passed review. No
 /// reviewer name and no institution were supplied, so neither is shown: the
 /// line says what is known and nothing more.
-const adhkarReviewLineAr = 'مراجعة شرعية: النصوص روجعت واتأكدت صحتها.';
+const adhkarReviewLineAr =
+    'مراجعة شرعية: النصوص راجعها مراجع شرعي وطلعت صحيحة.';
 
 /// Arabic-Indic digits by default, matching the rest of the app's setting.
 String _number(int value, bool arabicDigits) {
