@@ -16,6 +16,10 @@
          Neither permission reads or sends anything. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- The adhan alert wakes the screen and rings like an alarm, which
+         is what a full-screen intent is for. Android 14+ lets the user
+         take it back; the notification still arrives, just quietly. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <application
         android:label="سَكِينَة"
         android:name="${applicationName}"
