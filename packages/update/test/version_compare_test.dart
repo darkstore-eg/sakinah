@@ -70,7 +70,10 @@ void main() {
     });
 
     test('a pre-release is older than its release', () {
-      expect(decide('1.1.0-beta.1', '1.1.0'), UpdateAvailability.updateAvailable);
+      expect(
+        decide('1.1.0-beta.1', '1.1.0'),
+        UpdateAvailability.updateAvailable,
+      );
       expect(decide('1.1.0', '1.1.0-beta.1'), UpdateAvailability.upToDate);
     });
 

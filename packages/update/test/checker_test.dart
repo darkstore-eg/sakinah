@@ -71,14 +71,17 @@ void main() {
       expect(info.platformUrls, isEmpty);
     });
 
-    test('below the minimum supported version the update is required', () async {
-      final info = await run(
-        checkerFor((_) async => manifest(latest: '2.0.0', minimum: '1.5.0')),
-        version: '1.0.0',
-      );
-      expect(info.availability, UpdateAvailability.updateRequired);
-      expect(info.mustUpdate, isTrue);
-    });
+    test(
+      'below the minimum supported version the update is required',
+      () async {
+        final info = await run(
+          checkerFor((_) async => manifest(latest: '2.0.0', minimum: '1.5.0')),
+          version: '1.0.0',
+        );
+        expect(info.availability, UpdateAvailability.updateRequired);
+        expect(info.mustUpdate, isTrue);
+      },
+    );
 
     test('a bumped version code alone is enough', () async {
       final info = await run(
@@ -122,18 +125,15 @@ void main() {
     test('malformed JSON is unknown', () async {
       for (final body in ['not json', '[]', '{}', '{"latest":"1.1.0"']) {
         final info = await run(checkerFor((_) async => body));
-        expect(
-          info.availability,
-          UpdateAvailability.unknown,
-          reason: body,
-        );
+        expect(info.availability, UpdateAvailability.unknown, reason: body);
       }
     });
 
     test('a newer schema is unknown', () async {
       final info = await run(
         checkerFor(
-          (_) async => '{"schema":2,"latest_version":"9.0.0",'
+          (_) async =>
+              '{"schema":2,"latest_version":"9.0.0",'
               '"minimum_supported_version":"1.0.0"}',
         ),
       );
@@ -143,7 +143,8 @@ void main() {
     test('a manifest with no download link is unknown', () async {
       final info = await run(
         checkerFor(
-          (_) async => '{"latest_version":"1.1.0",'
+          (_) async =>
+              '{"latest_version":"1.1.0",'
               '"minimum_supported_version":"1.0.0"}',
         ),
       );

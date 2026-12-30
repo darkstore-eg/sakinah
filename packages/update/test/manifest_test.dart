@@ -62,8 +62,10 @@ void main() {
         isNull,
       );
       expect(
-        UpdateManifest.tryParse('{"schema":"1","latest_version":"1.0.0",'
-            '"minimum_supported_version":"1.0.0"}'),
+        UpdateManifest.tryParse(
+          '{"schema":"1","latest_version":"1.0.0",'
+          '"minimum_supported_version":"1.0.0"}',
+        ),
         isNull,
       );
     });

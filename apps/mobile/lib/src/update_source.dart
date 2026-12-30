@@ -10,8 +10,7 @@ import 'dart:io';
 /// stale. The fields and the publishing rule are in `docs/UPDATE.md`.
 const String updateManifestUrl = String.fromEnvironment(
   'SAKINA_UPDATE_MANIFEST',
-  defaultValue:
-      'https://raw.githubusercontent.com/darkstore-eg/sakinah/main/updates/latest.json',
+  defaultValue: 'https://raw.githubusercontent.com/darkstore-eg/sakinah/main/updates/latest.json',
 );
 
 /// Reads the manifest over HTTPS with `dart:io`, bounded in both time and
