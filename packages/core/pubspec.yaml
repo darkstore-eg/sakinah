@@ -1,0 +1,10 @@
+name: sakina_core
+description: "SAKINA core: shared domain primitives with no Flutter or platform dependency."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+
+dev_dependencies:
+  test: ^1.25.0

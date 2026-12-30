@@ -1,0 +1,130 @@
+import 'package:material_ui/material_ui.dart';
+import 'tokens.dart';
+
+/// Visible marker for placeholder data. Every SAMPLE value on screen
+/// carries this badge until real data is wired in.
+class SampleBadge extends StatelessWidget {
+  const SampleBadge({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: SakinaColors.gold.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(SakinaRadius.pill),
+          border: Border.all(color: SakinaColors.gold),
+        ),
+        child: const Text('SAMPLE — بيانات نموذجية',
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF7A5E00))),
+      );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.trailing});
+  final String text;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: SakinaSpacing.sm),
+        child: Row(children: [
+          Expanded(child: Text(text, style: SakinaType.section)),
+          if (trailing != null) trailing!,
+        ]),
+      );
+}
+
+class SakinaCard extends StatelessWidget {
+  const SakinaCard({super.key, required this.child, this.padding});
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: padding ?? const EdgeInsets.all(SakinaSpacing.md),
+          child: child,
+        ),
+      );
+}
+
+/// One prayer row. [isNext] highlights with the single gold accent.
+class PrayerRow extends StatelessWidget {
+  const PrayerRow(
+      {super.key,
+      required this.name,
+      required this.time,
+      this.isNext = false,
+      this.bellOn = true,
+      this.onBellTap});
+  final String name;
+  final String time; // pre-formatted by prayer_logic, e.g. "٠٥:١٢"
+  final bool isNext;
+  final bool bellOn;
+  final VoidCallback? onBellTap;
+  @override
+  Widget build(BuildContext context) {
+    final fg = isNext ? SakinaColors.sand : SakinaColors.ink;
+    return Container(
+      constraints: const BoxConstraints(minHeight: SakinaSpacing.minTouch),
+      padding: const EdgeInsets.symmetric(horizontal: SakinaSpacing.md),
+      decoration: BoxDecoration(
+        color: isNext ? SakinaColors.deepGreen : Colors.transparent,
+        borderRadius: BorderRadius.circular(SakinaRadius.md),
+      ),
+      child: Row(children: [
+        if (isNext)
+          Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsetsDirectional.only(end: 10),
+              decoration: const BoxDecoration(
+                  color: SakinaColors.gold, shape: BoxShape.circle)),
+        Expanded(
+            child: Text(name,
+                style: SakinaType.body.copyWith(
+                    color: fg,
+                    fontWeight: isNext ? FontWeight.w800 : FontWeight.w500))),
+        Text(time, style: SakinaType.clock.copyWith(color: fg)),
+        IconButton(
+          onPressed: onBellTap,
+          icon: Icon(
+              bellOn
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+              color: isNext ? SakinaColors.gold : SakinaColors.muted,
+              size: 20),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Big tappable tile for home shortcuts (Quran / adhkar / qibla / settings).
+class ShortcutTile extends StatelessWidget {
+  const ShortcutTile(
+      {super.key, required this.icon, required this.label, this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) => SakinaCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(SakinaRadius.md),
+          child: SizedBox(
+            height: 92,
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(icon, color: SakinaColors.green, size: 28),
+              const SizedBox(height: 8),
+              Text(label,
+                  style: SakinaType.caption.copyWith(
+                      color: SakinaColors.ink, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+}

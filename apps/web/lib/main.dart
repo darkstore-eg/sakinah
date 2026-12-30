@@ -1,121 +1,144 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sakina_core/sakina_core.dart';
+import 'package:sakina_design_system/sakina_design_system.dart';
+import 'package:sakina_prayer_logic/prayer_logic.dart';
+import 'package:sakina_prayer_wiring/prayer_wiring.dart';
+import 'package:sakina_update/sakina_update.dart';
 
+/// Web/PWA (apps/web) entry point.
+///
+/// This file is the composition root: it wires concrete implementations
+/// into domain interfaces and contains no feature logic. Prayer times
+/// and qibla come from the prayer_wiring controller over
+/// sakina_prayer_logic (computed on-device, no network); the update
+/// checker is still a placeholder that reports "unknown".
 void main() {
-  runApp(const MyApp());
+  runApp(const SakinaApp(updateChecker: _PlaceholderUpdateChecker()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+final class _PlaceholderUpdateChecker implements UpdateChecker {
+  const _PlaceholderUpdateChecker();
 
-  // This widget is the root of your application.
+  @override
+  Future<Result<UpdateInfo>> check({
+    required UpdatePlatform platform,
+    required String currentVersion,
+    required int currentVersionCode,
+  }) async => const Success(UpdateInfo.unknown());
+}
+
+/// Default city until a reviewed city data pack / location picker
+/// ships: Cairo, with the coordinates verified in prayer_logic's
+/// reference table. `Africa/Cairo` resolves its UTC offset (DST
+/// included) via `egyptUtcOffsetMinutes` in prayer_wiring.
+const defaultCity = City(
+  id: 'cairo',
+  nameAr: 'القاهرة',
+  nameEn: 'Cairo',
+  governorateAr: 'القاهرة',
+  lat: 30.0444,
+  lng: 31.2357,
+  timezoneId: 'Africa/Cairo',
+  source: 'prayer_logic verified reference coordinates',
+  reviewed: true,
+);
+
+class SakinaApp extends StatelessWidget {
+  const SakinaApp({
+    super.key,
+    required this.updateChecker,
+    this.city = defaultCity,
+    this.configKey = 'egyptian_general_authority_of_survey',
+    this.now,
+  });
+
+  final UpdateChecker updateChecker;
+  final City city;
+
+  /// Calculation method key, mapped to a `PrayerConfig` by
+  /// prayer_wiring's `prayerConfigForKey`.
+  final String configKey;
+
+  /// Injectable clock for tests; defaults to the wall clock.
+  final DateTime Function()? now;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'سَكينة',
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: .fromSeed(seedColor: const Color(0xFF1B5E4B)),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: _PrayerShellHost(city: city, configKey: configKey, now: now),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
+/// Holds the prayer controller and feeds its computed day into the
+/// design-system shell: home gets `prayers` + `nextPrayer`, qibla gets
+/// `qiblaBearingDegrees` for the current city. The other screens keep
+/// their badged sample data for now.
+class _PrayerShellHost extends StatefulWidget {
+  const _PrayerShellHost({
+    required this.city,
+    required this.configKey,
+    this.now,
+  });
 
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+  final City city;
+  final String configKey;
+  final DateTime Function()? now;
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<_PrayerShellHost> createState() => _PrayerShellHostState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
-  }
+class _PrayerShellHostState extends State<_PrayerShellHost> {
+  final _controller = createPrayerScheduleController();
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
-    return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+    final now = widget.now?.call() ?? DateTime.now();
+    final day = _controller.refresh(
+      prayerInputsForCity(
+        city: widget.city,
+        date: now,
+        configKey: widget.configKey,
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
+    );
+    final next = day.nextPrayer(now.hour * 60 + now.minute);
+    final String nextPrayer;
+    final String nextPrayerTime;
+    if (next != null) {
+      nextPrayer = prayerNameAr(next);
+      nextPrayerTime = day.format(next);
+    } else {
+      // After Isha the next prayer is tomorrow's Fajr.
+      final tomorrow = _controller.refresh(
+        prayerInputsForCity(
+          city: widget.city,
+          date: DateTime(now.year, now.month, now.day + 1),
+          configKey: widget.configKey,
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
+      );
+      nextPrayer = '${prayerNameAr(Prayer.fajr)} (غدًا)';
+      nextPrayerTime = tomorrow.format(Prayer.fajr);
+    }
+    return SakinaShell(
+      prayers: [
+        for (final p in Prayer.values)
+          PrayerEntry(prayerNameAr(p), day.format(p), isNext: p == next),
+      ],
+      nextPrayer: nextPrayer,
+      nextPrayerTime: nextPrayerTime,
+      cityName: widget.city.nameAr,
+      hijriLabel: HijriDate.fromGregorian(now).toString(),
+      qiblaBearingDegrees: qiblaBearingDegrees(
+        widget.city.lat,
+        widget.city.lng,
       ),
     );
   }

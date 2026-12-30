@@ -1,0 +1,85 @@
+# بوابة القبول — نفس الأوامر اللي بشغّلها محليًا، بتشتغل تلقائيًا على كل
+# دفعة وكل PR. المصدر الوحيد للحقيقة هو scripts/analyze.sh و scripts/test.sh،
+# فالـworkflow بيناديهم بدل ما يكرّر الأوامر.
+name: gate
+
+# التوكن الافتراضي بيبقى عنده كتابة؛ البوابة محتاجة قراءة بس.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, 'instinct2/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # مثبّت على SHA مش على tag متحرك: tag في مستودع public بيتغيّر من غير
+      # مراجعة. الـSHA ده هو اللي كان v4 بيشاور عليه وقت التثبيت (2026-12-30).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Point scripts/_env.sh at the runner's Flutter
+        # _env.sh بيستخدم ${VAR:-default}، فبنضبط FLUTTER_ROOT هنا ونسيبه
+        # لـJAVA_HOME وANDROID_HOME لأن الـrunner بيجيبهم مضبوطين. بنتحقق من
+        # المسار قبل ما نكتبه: قيمة غلط بتخلي الأدوات مش موجودة.
+        run: |
+          FR="$(dirname "$(dirname "$(command -v flutter || true)")")"
+          if [ -x "$FR/bin/flutter" ]; then
+            echo "FLUTTER_ROOT=$FR" >> "$GITHUB_ENV"
+            echo "FLUTTER_ROOT=$FR"
+          else
+            echo "flutter not resolvable from PATH; scripts will use PATH as is"
+          fi
+
+      - name: pub get
+        # الاكتشاف زي scripts/analyze.sh و scripts/test.sh بالظبط: أي مجلد فيه
+        # pubspec.yaml. القائمة الثابتة كانت بتسيب الحزم الجديدة من غير
+        # اعتماديات، فتفشل على resolution مش على كودها (#957).
+        run: |
+          found=0
+          for f in packages/*/pubspec.yaml apps/*/pubspec.yaml; do
+            [ -f "$f" ] || continue
+            d="$(dirname "$f")"
+            echo "--- $d"
+            ( cd "$d" && flutter pub get )
+            found=$((found + 1))
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "no pubspec.yaml found under packages/ or apps/"
+            exit 1
+          fi
+          echo "pub get done for $found package(s)/app(s)"
+
+      - name: format
+        run: dart format --set-exit-if-changed apps packages tests
+
+      - name: analyze
+        run: ./scripts/analyze.sh
+
+      # الاختبارات بتشتغل تحت توقيتين: القاهرة (توقيت مستخدمي التطبيق) وUTC
+      # (افتراضي الـrunner). باج التوقيت الصيفي في prayer_logic كان بيفشل على
+      # القاهرة وبيعدّي على UTC، فخطوة واحدة كانت هتطلع البوابة خضرا ومواقيت
+      # الصلاة غلط ساعة عند كل مستخدم مصري أسبوع في السنة.
+      - name: tests (TZ=Africa/Cairo)
+        env:
+          TZ: Africa/Cairo
+        run: ./scripts/test.sh
+
+      - name: tests (TZ=UTC)
+        env:
+          TZ: UTC
+        run: ./scripts/test.sh
+
+      - name: web build
+        run: ./scripts/build_web.sh

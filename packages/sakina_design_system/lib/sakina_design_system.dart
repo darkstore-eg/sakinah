@@ -1,0 +1,10 @@
+/// Sakina design system (STEP 3, DESIGN).
+/// Tokens + theme + components + first screens. Prayer/qibla screens
+/// take real computed data through their constructors; the remaining
+/// bundled data is SAMPLE-marked placeholder data.
+library sakina_design_system;
+
+export 'src/tokens.dart';
+export 'src/theme.dart';
+export 'src/components.dart';
+export 'src/screens.dart';
