@@ -21,6 +21,11 @@ ThemeData sakinaTheme({Brightness brightness = Brightness.light}) {
   );
   return ThemeData(
     useMaterial3: true,
+    // Latin punctuation and symbols (° … ( ) / v) live in the Latin face, not
+    // in the Arabic one. On a phone the platform resolves that on its own; this
+    // names the same fallback so a renderer with only these fonts (the store
+    // screenshot harness) draws the glyph instead of a box.
+    fontFamilyFallback: const <String>['Roboto', 'RobotoLatin'],
     brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: palette.sand,
