@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:sakina_core/core.dart';
 import 'package:sakina_update/update.dart';
 import 'package:test/test.dart';
 

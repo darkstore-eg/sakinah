@@ -1,6 +1,10 @@
+import 'dart:ui' show Size;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_mobile/main.dart';
+import 'package:sakina_mobile/src/update_notice_store.dart';
+import 'package:sakina_mobile/src/url_opener.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
