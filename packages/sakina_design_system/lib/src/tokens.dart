@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Sakina visual tokens. One accent (gold) per screen; calm deep green
 /// surfaces on warm sand. Contrast pairs verified by hand:
