@@ -5,6 +5,10 @@
 set -uo pipefail
 source "$(dirname "$0")/_env.sh"
 
+# لا قياس بلا pub get: من غير .dart_tool/package_config.json الفورميتر بيرجع
+# لأحدث لغة عند الـSDK والنتيجة تبقى مش حقيقية.
+"$(dirname "$0")/require_pub_get.sh" || exit 1
+
 # اختبارات العقد مصدرها tests/contract/ وتُثبَّت في الحزم قبل التشغيل،
 # حتى لا تعيش نسختان متطابقتان في git.
 _install="$(dirname "$0")/install_contract_tests.sh"
