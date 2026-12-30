@@ -29,11 +29,18 @@ abstract final class SakinaRadius {
 /// Type scale. Font family is left to the app (bundle a licensed Arabic
 /// family such as Cairo/Noto Kufi Arabic in the app, not in this package).
 abstract final class SakinaType {
-  static const display = TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.25);
-  static const title = TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.35);
-  static const section = TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.4);
-  static const body = TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.55);
-  static const caption = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45);
-  static const clock = TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+  static const display =
+      TextStyle(fontSize: 34, fontWeight: FontWeight.w800, height: 1.25);
+  static const title =
+      TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.35);
+  static const section =
+      TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.4);
+  static const body =
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w400, height: 1.55);
+  static const caption =
+      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, height: 1.45);
+  static const clock = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w700,
       fontFeatures: [FontFeature.tabularFigures()]);
 }

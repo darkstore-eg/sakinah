@@ -35,7 +35,10 @@ abstract final class SakinaSampleData {
     ('الملك', '٣٠ آية'),
   ];
   static const adhkarCategories = <String>[
-    'أذكار الصباح', 'أذكار المساء', 'أذكار بعد الصلاة', 'أذكار النوم',
+    'أذكار الصباح',
+    'أذكار المساء',
+    'أذكار بعد الصلاة',
+    'أذكار النوم',
   ];
 }
 
@@ -74,7 +77,8 @@ class SakinaHomeScreen extends StatelessWidget {
                 SakinaSpacing.lg, SakinaSpacing.page, SakinaSpacing.xl),
             children: [
               Row(children: [
-                const Expanded(child: Text('سَكينة', style: SakinaType.display)),
+                const Expanded(
+                    child: Text('سَكينة', style: SakinaType.display)),
                 const SampleBadge(),
               ]),
               const SizedBox(height: SakinaSpacing.xs),
@@ -87,22 +91,27 @@ class SakinaHomeScreen extends StatelessWidget {
                   color: SakinaColors.deepGreen,
                   borderRadius: BorderRadius.circular(SakinaRadius.lg),
                 ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text('الصلاة القادمة',
-                      style: SakinaType.caption.copyWith(color: SakinaColors.mint)),
-                  const SizedBox(height: SakinaSpacing.sm),
-                  Row(children: [
-                    Expanded(child: Text(SakinaSampleData.nextPrayer,
-                        style: SakinaType.display.copyWith(color: SakinaColors.sand))),
-                    Text(SakinaSampleData.countdown,
-                        style: SakinaType.clock.copyWith(
-                            color: SakinaColors.gold, fontSize: 20)),
-                  ]),
-                  const SizedBox(height: SakinaSpacing.sm),
-                  Text('متبقّي على الأذان — عدّاد نموذجي',
-                      style: SakinaType.caption.copyWith(color: SakinaColors.mint)),
-                ]),
+                      Text('الصلاة القادمة',
+                          style: SakinaType.caption
+                              .copyWith(color: SakinaColors.mint)),
+                      const SizedBox(height: SakinaSpacing.sm),
+                      Row(children: [
+                        Expanded(
+                            child: Text(SakinaSampleData.nextPrayer,
+                                style: SakinaType.display
+                                    .copyWith(color: SakinaColors.sand))),
+                        Text(SakinaSampleData.countdown,
+                            style: SakinaType.clock.copyWith(
+                                color: SakinaColors.gold, fontSize: 20)),
+                      ]),
+                      const SizedBox(height: SakinaSpacing.sm),
+                      Text('متبقّي على الأذان — عدّاد نموذجي',
+                          style: SakinaType.caption
+                              .copyWith(color: SakinaColors.mint)),
+                    ]),
               ),
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('مواقيت اليوم'),
@@ -116,17 +125,29 @@ class SakinaHomeScreen extends StatelessWidget {
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('اختصارات'),
               Row(children: [
-                Expanded(child: ShortcutTile(icon: Icons.menu_book_outlined,
-                    label: 'القرآن', onTap: () => onShortcut?.call(1))),
+                Expanded(
+                    child: ShortcutTile(
+                        icon: Icons.menu_book_outlined,
+                        label: 'القرآن',
+                        onTap: () => onShortcut?.call(1))),
                 const SizedBox(width: SakinaSpacing.sm),
-                Expanded(child: ShortcutTile(icon: Icons.explore_outlined,
-                    label: 'القبلة', onTap: () => onShortcut?.call(2))),
+                Expanded(
+                    child: ShortcutTile(
+                        icon: Icons.explore_outlined,
+                        label: 'القبلة',
+                        onTap: () => onShortcut?.call(2))),
                 const SizedBox(width: SakinaSpacing.sm),
-                Expanded(child: ShortcutTile(icon: Icons.favorite_outline,
-                    label: 'الأذكار', onTap: () => onShortcut?.call(3))),
+                Expanded(
+                    child: ShortcutTile(
+                        icon: Icons.favorite_outline,
+                        label: 'الأذكار',
+                        onTap: () => onShortcut?.call(3))),
                 const SizedBox(width: SakinaSpacing.sm),
-                Expanded(child: ShortcutTile(icon: Icons.settings_outlined,
-                    label: 'الإعدادات', onTap: () => onShortcut?.call(4))),
+                Expanded(
+                    child: ShortcutTile(
+                        icon: Icons.settings_outlined,
+                        label: 'الإعدادات',
+                        onTap: () => onShortcut?.call(4))),
               ]),
             ],
           ),
@@ -139,11 +160,13 @@ class SakinaHomeScreen extends StatelessWidget {
 class SakinaQuranScreen extends StatelessWidget {
   const SakinaQuranScreen({super.key});
   @override
-  Widget build(BuildContext context) => _Page(title: 'القرآن الكريم', children: [
-        const SakinaCard(child: Text(
-          'نص المصحف يدخل بعد اعتماد حزمة المحتوى المرخّصة ومراجعتها. '
-          'القائمة التالية أسماء وعدد آيات فقط كهيكل واجهة.',
-          style: SakinaType.body)),
+  Widget build(BuildContext context) =>
+      _Page(title: 'القرآن الكريم', children: [
+        const SakinaCard(
+            child: Text(
+                'نص المصحف يدخل بعد اعتماد حزمة المحتوى المرخّصة ومراجعتها. '
+                'القائمة التالية أسماء وعدد آيات فقط كهيكل واجهة.',
+                style: SakinaType.body)),
         const SizedBox(height: SakinaSpacing.md),
         SakinaCard(
           padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
@@ -151,10 +174,12 @@ class SakinaQuranScreen extends StatelessWidget {
             for (final (name, count) in SakinaSampleData.surahs)
               ListTile(
                 minTileHeight: SakinaSpacing.minTouch,
-                title: Text(name, style: SakinaType.body.copyWith(
-                    fontWeight: FontWeight.w700)),
-                trailing: Text(count, style: SakinaType.caption.copyWith(
-                    color: SakinaColors.muted)),
+                title: Text(name,
+                    style:
+                        SakinaType.body.copyWith(fontWeight: FontWeight.w700)),
+                trailing: Text(count,
+                    style:
+                        SakinaType.caption.copyWith(color: SakinaColors.muted)),
               ),
           ]),
         ),
@@ -163,21 +188,25 @@ class SakinaQuranScreen extends StatelessWidget {
 
 /// Qibla compass. [degrees] from prayer_logic; needle rotates to it.
 class SakinaQiblaScreen extends StatelessWidget {
-  const SakinaQiblaScreen({super.key,
-      this.degrees = SakinaSampleData.qiblaDegrees});
+  const SakinaQiblaScreen(
+      {super.key, this.degrees = SakinaSampleData.qiblaDegrees});
   final double degrees;
   @override
   Widget build(BuildContext context) => _Page(title: 'اتجاه القبلة', children: [
-        Center(child: SizedBox(
-          width: 280, height: 280,
+        Center(
+            child: SizedBox(
+          width: 280,
+          height: 280,
           child: CustomPaint(painter: _CompassPainter(degrees)),
         )),
         const SizedBox(height: SakinaSpacing.lg),
-        SakinaCard(child: Column(children: [
+        SakinaCard(
+            child: Column(children: [
           Text('${degrees.toStringAsFixed(0)}° من الشمال',
               style: SakinaType.title),
           const SizedBox(height: SakinaSpacing.sm),
-          Text('زوّر الهاتف حتى يستقر السهم الذهبي لأعلى. '
+          Text(
+              'زوّر الهاتف حتى يستقر السهم الذهبي لأعلى. '
               'الزاوية نموذجية حتى تُوصَل بحزمة منطق الصلاة.',
               textAlign: TextAlign.center,
               style: SakinaType.body.copyWith(color: SakinaColors.muted)),
@@ -193,25 +222,36 @@ class _CompassPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
     canvas.drawCircle(c, r, Paint()..color = SakinaColors.card);
-    canvas.drawCircle(c, r, Paint()
-      ..color = SakinaColors.line..style = PaintingStyle.stroke..strokeWidth = 2);
+    canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..color = SakinaColors.line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2);
     for (var i = 0; i < 72; i++) {
       final a = i * math.pi / 36;
       final long = i % 18 == 0;
       canvas.drawLine(
         c + Offset(math.sin(a), -math.cos(a)) * (r - (long ? 18 : 10)),
         c + Offset(math.sin(a), -math.cos(a)) * (r - 4),
-        Paint()..color = long ? SakinaColors.green : SakinaColors.line
+        Paint()
+          ..color = long ? SakinaColors.green : SakinaColors.line
           ..strokeWidth = long ? 3 : 1.5,
       );
     }
     final a = degrees * math.pi / 180;
     final tip = c + Offset(math.sin(a), -math.cos(a)) * (r - 34);
-    canvas.drawLine(c, tip, Paint()
-      ..color = SakinaColors.gold..strokeWidth = 6
-      ..strokeCap = StrokeCap.round);
+    canvas.drawLine(
+        c,
+        tip,
+        Paint()
+          ..color = SakinaColors.gold
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round);
     canvas.drawCircle(c, 10, Paint()..color = SakinaColors.deepGreen);
   }
+
   @override
   bool shouldRepaint(_CompassPainter old) => old.degrees != degrees;
 }
@@ -222,7 +262,8 @@ class SakinaAdhkarScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Page(title: 'الأذكار', children: [
         for (final cat in SakinaSampleData.adhkarCategories) ...[
-          SakinaCard(child: Row(children: [
+          SakinaCard(
+              child: Row(children: [
             const Icon(Icons.favorite_outline, color: SakinaColors.green),
             const SizedBox(width: SakinaSpacing.md),
             Expanded(child: Text(cat, style: SakinaType.section)),
@@ -244,7 +285,8 @@ class SakinaSettingsScreen extends StatelessWidget {
         SakinaCard(
           padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
           child: Column(children: [
-            _row(Icons.calculate_outlined, 'طريقة الحساب', 'الهيئة المصرية العامة للمساحة'),
+            _row(Icons.calculate_outlined, 'طريقة الحساب',
+                'الهيئة المصرية العامة للمساحة'),
             _row(Icons.balance_outlined, 'المذهب (العصر)', 'الجمهور'),
             _row(Icons.notifications_outlined, 'تنبيه الأذان', 'مفعّل'),
             _row(Icons.dark_mode_outlined, 'المظهر', 'حسب النظام'),
@@ -252,17 +294,18 @@ class SakinaSettingsScreen extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: SakinaSpacing.md),
-        const SakinaCard(child: Text(
-          'تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع بيانات أو إرسالها لخوادم.',
-          style: SakinaType.body)),
+        const SakinaCard(
+            child: Text(
+                'تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع بيانات أو إرسالها لخوادم.',
+                style: SakinaType.body)),
       ]);
   Widget _row(IconData icon, String title, String value) => ListTile(
         minTileHeight: SakinaSpacing.minTouch,
         leading: Icon(icon, color: SakinaColors.green),
-        title: Text(title, style: SakinaType.body.copyWith(
-            fontWeight: FontWeight.w700)),
-        trailing: Text(value, style: SakinaType.caption.copyWith(
-            color: SakinaColors.muted)),
+        title: Text(title,
+            style: SakinaType.body.copyWith(fontWeight: FontWeight.w700)),
+        trailing: Text(value,
+            style: SakinaType.caption.copyWith(color: SakinaColors.muted)),
       );
 }
 
@@ -292,11 +335,16 @@ class _SakinaShellState extends State<SakinaShell> {
           selectedIndex: _index,
           onDestinationSelected: (i) => setState(() => _index = i),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'الرئيسية'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), label: 'القرآن'),
-            NavigationDestination(icon: Icon(Icons.explore_outlined), label: 'القبلة'),
-            NavigationDestination(icon: Icon(Icons.favorite_outline), label: 'الأذكار'),
-            NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'الإعدادات'),
+            NavigationDestination(
+                icon: Icon(Icons.home_outlined), label: 'الرئيسية'),
+            NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined), label: 'القرآن'),
+            NavigationDestination(
+                icon: Icon(Icons.explore_outlined), label: 'القبلة'),
+            NavigationDestination(
+                icon: Icon(Icons.favorite_outline), label: 'الأذكار'),
+            NavigationDestination(
+                icon: Icon(Icons.settings_outlined), label: 'الإعدادات'),
           ],
         ),
       ),

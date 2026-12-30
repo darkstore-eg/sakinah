@@ -14,7 +14,9 @@ class SampleBadge extends StatelessWidget {
           border: Border.all(color: SakinaColors.gold),
         ),
         child: const Text('SAMPLE — بيانات نموذجية',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
                 color: Color(0xFF7A5E00))),
       );
 }
@@ -49,8 +51,13 @@ class SakinaCard extends StatelessWidget {
 
 /// One prayer row. [isNext] highlights with the single gold accent.
 class PrayerRow extends StatelessWidget {
-  const PrayerRow({super.key, required this.name, required this.time,
-      this.isNext = false, this.bellOn = true, this.onBellTap});
+  const PrayerRow(
+      {super.key,
+      required this.name,
+      required this.time,
+      this.isNext = false,
+      this.bellOn = true,
+      this.onBellTap});
   final String name;
   final String time; // pre-formatted by prayer_logic, e.g. "٠٥:١٢"
   final bool isNext;
@@ -68,18 +75,26 @@ class PrayerRow extends StatelessWidget {
       ),
       child: Row(children: [
         if (isNext)
-          Container(width: 8, height: 8, margin: const EdgeInsetsDirectional.only(end: 10),
+          Container(
+              width: 8,
+              height: 8,
+              margin: const EdgeInsetsDirectional.only(end: 10),
               decoration: const BoxDecoration(
                   color: SakinaColors.gold, shape: BoxShape.circle)),
-        Expanded(child: Text(name,
-            style: SakinaType.body.copyWith(color: fg,
-                fontWeight: isNext ? FontWeight.w800 : FontWeight.w500))),
+        Expanded(
+            child: Text(name,
+                style: SakinaType.body.copyWith(
+                    color: fg,
+                    fontWeight: isNext ? FontWeight.w800 : FontWeight.w500))),
         Text(time, style: SakinaType.clock.copyWith(color: fg)),
         IconButton(
           onPressed: onBellTap,
-          icon: Icon(bellOn ? Icons.notifications_active_outlined
-              : Icons.notifications_off_outlined,
-              color: isNext ? SakinaColors.gold : SakinaColors.muted, size: 20),
+          icon: Icon(
+              bellOn
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
+              color: isNext ? SakinaColors.gold : SakinaColors.muted,
+              size: 20),
         ),
       ]),
     );
@@ -88,8 +103,8 @@ class PrayerRow extends StatelessWidget {
 
 /// Big tappable tile for home shortcuts (Quran / adhkar / qibla / settings).
 class ShortcutTile extends StatelessWidget {
-  const ShortcutTile({super.key, required this.icon, required this.label,
-      this.onTap});
+  const ShortcutTile(
+      {super.key, required this.icon, required this.label, this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback? onTap;
@@ -101,11 +116,13 @@ class ShortcutTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(SakinaRadius.md),
           child: SizedBox(
             height: 92,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child:
+                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(icon, color: SakinaColors.green, size: 28),
               const SizedBox(height: 8),
-              Text(label, style: SakinaType.caption.copyWith(
-                  color: SakinaColors.ink, fontWeight: FontWeight.w700)),
+              Text(label,
+                  style: SakinaType.caption.copyWith(
+                      color: SakinaColors.ink, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
