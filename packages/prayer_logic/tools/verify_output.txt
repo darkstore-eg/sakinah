@@ -1,0 +1,13 @@
+date=2026-12-30 tz=Africa/Cairo UTC+2 method=egyptian 19.5/17.5 asr_factor=1
+cairo القاهرة fajr=05:18 sunrise=06:50 dhuhr=11:58 asr=14:46 maghrib=17:05 isha=18:28 qibla=136.1
+alexandria الإسكندرية fajr=05:25 sunrise=06:58 dhuhr=12:03 asr=14:49 maghrib=17:07 isha=18:31 qibla=135.4
+beni_suef بني سويف fajr=05:17 sunrise=06:49 dhuhr=11:58 asr=14:49 maghrib=17:07 isha=18:30 qibla=132.1
+minya المنيا fajr=05:17 sunrise=06:48 dhuhr=11:59 asr=14:52 maghrib=17:11 isha=18:32 qibla=127.1
+aswan أسوان fajr=05:03 sunrise=06:31 dhuhr=11:51 asr=14:51 maghrib=17:11 isha=18:30 qibla=111.3
+cairo hanafi asr=15:28 (majority 14:46)
+cairo umm_al_qura fajr=05:23 isha=18:35 maghrib+90
+hijri 2026-12-30 = 1448-07-21 adjustment+1 -> (1448, 7, 22) adjustment-1 -> (1448, 7, 20)
+next prayer after 12:00 cairo = asr 14:46
+cairo summer 2026-07-15 UTC+3 fajr=04:21 sunrise=06:04 dhuhr=13:01 asr=16:37 maghrib=19:58 isha=21:29
+cairo summer 2026-07-15 fixed+2 (WRONG, shown for contrast) fajr=03:21 sunrise=05:04 dhuhr=12:01 asr=15:37 maghrib=18:58 isha=20:29
+ALL CHECKS PASS
