@@ -14,7 +14,7 @@ Run it by hand to check the output:
     python3 scripts/write_update_manifest.py \
         --version-name 1.1.0 --version-code 2 \
         --tag apk-run-6 --repository darkstore-eg/sakinah \
-        --changelog-file /tmp/changelog.txt --out /tmp/latest.json
+        --changelog-file /tmp/changelog.txt --size-bytes 89078805 --out /tmp/latest.json
 """
 
 import argparse
@@ -66,6 +66,7 @@ def main(argv):
     parser.add_argument("--tag", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--changelog-file", required=True)
+    parser.add_argument("--size-bytes", type=int, default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--minimum", default=None)
     parser.add_argument("--date", default=None)
@@ -89,6 +90,7 @@ def main(argv):
             f"https://github.com/{args.repository}"
             f"/releases/download/{args.tag}/app-release.apk"
         ),
+        "download_size_bytes": args.size_bytes,
         "changelog": read_changelog(args.changelog_file),
         "release_date": args.date or datetime.date.today().isoformat(),
     }
