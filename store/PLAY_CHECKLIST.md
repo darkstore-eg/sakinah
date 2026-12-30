@@ -44,17 +44,25 @@ Console Help pages (fetched 30 Dec 2026).
   app and the privacy policy: **collects no data, shares no data**, no data
   types selected, "data is not collected" for every category, no tracking, no
   ads.
-- The form must stay consistent with `docs/privacy/index.html`. The app now
-  makes one network call (an HTTPS GET of a public JSON manifest to check for
-  updates). That still collects nothing, so "collects no data / shares no data"
-  stays the honest answer; the policy names GitHub as the only host that sees
-  the request. Any call that sends something about the person changes this form
-  and the policy first.
+- The app's network use today is two things, both read-only and neither sending
+  anything about the person: one HTTPS GET of a public JSON manifest to check
+  for an update, and streaming Quran recitation audio from MP3Quran
+  (`mp3quran.net`, `cdn.mp3quran.net`). Those hosts see the request, as any web
+  request is seen, and nothing about the user is sent with it. So "collects no
+  data / shares no data" stays the honest answer, and the policy names both
+  hosts. Any call that sends something about the person changes this form and
+  the policy first.
+- The manifest check is what the INTERNET permission is for. The only other
+  permissions in the merged release manifest are `VIBRATE` and the standard
+  Flutter set; `POST_NOTIFICATIONS` arrives with the adhan section, and this
+  form still says "no data collected" then, because a local notification
+  collects nothing. Update the policy's permission line at that point, not this
+  form.
 
 ## 6. Store settings he must confirm
 
 - **Privacy policy URL**: `https://darkstore-eg.github.io/sakinah/privacy/`
-  (GitHub Pages, this repo).
+  (GitHub Pages, this repo, source `main` + `/docs`).
 - **Contact email**: sakina.app.su@gmail.com (support + privacy contact).
 - **App category**: Lifestyle (or "Books & Reference" if he prefers).
 - **Ads**: "No ads".
@@ -67,12 +75,21 @@ Console Help pages (fetched 30 Dec 2026).
 ## 7. First upload (this is what turns on Play App Signing)
 
 - Upload `app-release.aab` from the `aab` workflow (Actions -> aab -> the run's
-  release asset).
+  release asset). Build it from the commit that is actually `main` when he
+  uploads, and write down that commit next to the size and sha256 the run
+  printed.
 - The first upload enrols the app in **Play App Signing**: Google generates and
   holds the app signing key; our keystore is only the upload key.
 - Compare the upload certificate SHA-256 shown in Play Console -> App integrity
   with ours: `64:B6:EB:A4:10:D4:F3:78:E5:D7:F1:67:85:22:18:17:99:80:31:C2:3D:A3:B0:D6:E5:1B:F4:B0:77:73:90:B9`.
   If it does not match, stop and tell us before releasing anything.
+- The bundle is bigger than the download a phone gets: it carries native debug
+  symbols and a proguard map under `BUNDLE-METADATA`, which Play strips from the
+  delivered APKs. For reference, run 26 (commit `e8ded5a`) is 88,929,438 bytes,
+  sha256 `c6c4f3d622a969bf1fefe7e85059c3ca1d3ca6882523d2e2054c860857287ff6`,
+  of which about 72 MB is debug symbols, 18 MB the proguard map, 53 MB the three
+  ABIs' native libraries and 35 MB assets (the mushaf page images and the Quran
+  text). Play's own App Bundle Explorer shows the real per-device download size.
 
 ## 8. Closed test with 12 testers for 14 days (the long pole)
 
@@ -93,43 +110,60 @@ days.
   reviewed at the same time as the first build.
 - Later updates: usually reviewed in hours to a couple of days.
 
-## Merge steps - required, in this order
+## 10. The Play build must not send people to GitHub (policy, known fix)
 
-The Play work lives on `instinct2/play-prep`. It must not land before
-`fix/usable-app` (city picker, clock format, working navigation, qibla compass),
-and these steps are part of shipping, not cleanup:
+The app has an in-app update check that today reads
+`updates/latest.json` on `main` and, when a newer version exists, offers a
+download from **GitHub Releases**. That is fine for the APK we hand out, and it
+is not fine for a build distributed on Play: a Play app must not route people
+around Play for updates.
 
-1. Merge `fix/usable-app` into `main`.
-2. Merge `instinct2/play-prep` on top. No conflict is expected: that branch
-   touches `AndroidManifest.xml`, the launcher icons and `res/values/colors.xml`
-   under `apps/mobile/android/`, while this branch touches only
-   `apps/mobile/android/app/build.gradle.kts` and adds
-   `key.properties.example`; neither touches the other's files, and no other
-   branch changes `build.gradle.kts` at all.
-3. **Switch GitHub Pages to `main` + `/docs`** (Settings -> Pages). Until this
-   is done the policy URL is served from the branch and dies with it.
-4. **Add `main` to the `aab` workflow's push trigger** (`.github/workflows/aab.yml`).
-   Today it only runs on `instinct2/play-prep` and on manual dispatch, so
-   without this step a merged `main` never produces a bundle.
-5. **Rebuild the bundle from the merged `main` commit** and record which commit
-   it came from. The bundle verified during preparation was built from `main`
-   at `ece42b9`, before the city picker, clock format, navigation and compass:
-   it proves the signing pipeline, it is not the shipping bundle.
-6. **Regenerate the screenshots from the merged tree.** The ones in
-   `store/assets/` were captured from `main` before the clock format changed to
-   12-hour with Arabic-Indic digits, so they show a display the app no longer
-   produces. Do not put them in the listing until they are replaced.
-7. Then do steps 1-8 above in Play Console.
+The fix is known and needs no app-code change. The manifest URL is a build-time
+constant (`SAKINA_UPDATE_MANIFEST` in `apps/mobile/lib/src/update_source.dart`),
+so the Play build points it at a second manifest:
 
-## What is already done and does not need him
+1. Add `updates/play.json`: same schema, `latest_version` and
+   `latest_version_code` tracking what is live on Play, and `download_url` set
+   to `https://play.google.com/store/apps/details?id=com.sakina.sakina_mobile`.
+2. In `.github/workflows/aab.yml`, build with
+   `--dart-define=SAKINA_UPDATE_MANIFEST=https://raw.githubusercontent.com/darkstore-eg/sakinah/main/updates/play.json`.
+3. The APK workflow keeps publishing `updates/latest.json` for the GitHub
+   channel; the two manifests never overwrite each other.
 
-- Upload keystore generated; password in his Instinct vault; keystore in the
-  repo's Actions secrets (`UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`,
-  `UPLOAD_KEY_ALIAS`).
-- Gradle signs release builds with the upload key when `key.properties` exists.
-- `.github/workflows/aab.yml` builds and signs the bundle, prints size + sha256 +
-  signer, and attaches it to a release.
-- Icon 512x512 and feature graphic 1024x500 (the same crescent the launcher
-  icons now use). The two phone screenshots are provisional until step 6.
-- Arabic listing copy (title / short / full description).
-- Privacy policy page, hosted on GitHub Pages.
+Until that lands, do not upload an AAB that still points at
+`updates/latest.json` and a GitHub download.
+
+## State of the repo today
+
+Done, and no longer a step for him:
+
+- `fix/usable-app` and `instinct2/play-prep` are merged into `main`. GitHub Pages
+  serves `main` + `/docs`, so the policy URL is live.
+- `.github/workflows/aab.yml` runs on `main` and on manual dispatch, builds and
+  signs the bundle, prints size + sha256 + signer, checks the merged release
+  manifest's permissions, and attaches the bundle to an `aab-run-N` release.
+- Upload keystore generated (RSA 4096, PKCS12, alias `sakina-upload`, certificate
+  above); password in his Instinct vault; keystore in the repo's Actions secrets
+  (`UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`).
+  Gradle signs release builds with the upload key when `key.properties` exists.
+- Icon 512x512 and feature graphic 1024x500, both the same crescent the launcher
+  icons use.
+- Two phone screenshots recaptured from the merged tree
+  (`store/assets/01-home.png`, `02-qibla.png`), with the 12-hour clock and
+  Arabic-Indic digits the app actually draws.
+- Arabic listing copy (title 29/30, short 72/80, full 966/4000) in
+  `store/ar/listing.md`, describing only what ships today.
+
+Still to do before the upload:
+
+- Land the remaining sections (Quran palette port, settings, hadith, adhkar) and
+  then rebuild the bundle from the final `main`.
+- Implement section 10 (the Play manifest), so the uploaded bundle does not
+  point at GitHub.
+
+## Ideas, not work yet
+
+- The 604 mushaf page images under `packages/quran/assets/pages/` are about
+  33 MB, by far the largest piece of the bundle's assets. If the download size
+  ever needs to shrink, WebP for those pages is the first thing to look at.
+  Recorded as an idea; nothing is scheduled, and Play does not need it.
