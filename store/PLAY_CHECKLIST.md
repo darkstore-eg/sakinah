@@ -89,6 +89,34 @@ days.
   reviewed at the same time as the first build.
 - Later updates: usually reviewed in hours to a couple of days.
 
+## Merge steps - required, in this order
+
+The Play work lives on `instinct2/play-prep`. It must not land before
+`fix/usable-app` (city picker, clock format, working navigation, qibla compass),
+and these steps are part of shipping, not cleanup:
+
+1. Merge `fix/usable-app` into `main`.
+2. Merge `instinct2/play-prep` on top. No conflict is expected: that branch
+   touches `AndroidManifest.xml`, the launcher icons and `res/values/colors.xml`
+   under `apps/mobile/android/`, while this branch touches only
+   `apps/mobile/android/app/build.gradle.kts` and adds
+   `key.properties.example`; neither touches the other's files, and no other
+   branch changes `build.gradle.kts` at all.
+3. **Switch GitHub Pages to `main` + `/docs`** (Settings -> Pages). Until this
+   is done the policy URL is served from the branch and dies with it.
+4. **Add `main` to the `aab` workflow's push trigger** (`.github/workflows/aab.yml`).
+   Today it only runs on `instinct2/play-prep` and on manual dispatch, so
+   without this step a merged `main` never produces a bundle.
+5. **Rebuild the bundle from the merged `main` commit** and record which commit
+   it came from. The bundle verified during preparation was built from `main`
+   at `ece42b9`, before the city picker, clock format, navigation and compass:
+   it proves the signing pipeline, it is not the shipping bundle.
+6. **Regenerate the screenshots from the merged tree.** The ones in
+   `store/assets/` were captured from `main` before the clock format changed to
+   12-hour with Arabic-Indic digits, so they show a display the app no longer
+   produces. Do not put them in the listing until they are replaced.
+7. Then do steps 1-8 above in Play Console.
+
 ## What is already done and does not need him
 
 - Upload keystore generated; password in his Instinct vault; keystore in the
@@ -97,6 +125,7 @@ days.
 - Gradle signs release builds with the upload key when `key.properties` exists.
 - `.github/workflows/aab.yml` builds and signs the bundle, prints size + sha256 +
   signer, and attaches it to a release.
-- Icon 512x512, feature graphic 1024x500, phone screenshots from the running app.
+- Icon 512x512 and feature graphic 1024x500 (the same crescent the launcher
+  icons now use). The two phone screenshots are provisional until step 6.
 - Arabic listing copy (title / short / full description).
 - Privacy policy page, hosted on GitHub Pages.
