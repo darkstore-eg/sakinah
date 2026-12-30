@@ -103,7 +103,6 @@ flutter:
     # first run and searched on the device. CC BY-NC-SA 4.0; the licence file
     # ships beside it.
     - assets/books/core.db
-    - assets/books/core.db.json
     - assets/books/core.db.LICENCE.txt
 
   # To add assets to your application, add an assets section, like this:
