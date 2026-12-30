@@ -44,8 +44,12 @@ Console Help pages (fetched 30 Dec 2026).
   app and the privacy policy: **collects no data, shares no data**, no data
   types selected, "data is not collected" for every category, no tracking, no
   ads.
-- The form must stay consistent with `docs/privacy/index.html`; if the app ever
-  adds network calls, this form and the policy both change first.
+- The form must stay consistent with `docs/privacy/index.html`. The app now
+  makes one network call (an HTTPS GET of a public JSON manifest to check for
+  updates). That still collects nothing, so "collects no data / shares no data"
+  stays the honest answer; the policy names GitHub as the only host that sees
+  the request. Any call that sends something about the person changes this form
+  and the policy first.
 
 ## 6. Store settings he must confirm
 

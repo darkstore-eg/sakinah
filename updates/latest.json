@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "latest_version": "1.0.0",
+  "latest_version_code": 1,
+  "minimum_supported_version": "1.0.0",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-5/app-arm64-v8a-release.apk",
+  "changelog": "• أول نسخة منشورة: مواقيت الصلاة، القبلة، التاريخ الهجري، واختيار المدينة.",
+  "release_date": "2026-12-30"
+}
