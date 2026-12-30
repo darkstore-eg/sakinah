@@ -9,6 +9,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  sakina_qibla_compass:
+    path: ../qibla_compass
 dev_dependencies:
   flutter_test:
     sdk: flutter

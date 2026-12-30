@@ -32,7 +32,43 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: SakinaQiblaScreen(qiblaBearingDegrees: 136.1)),
     );
-    expect(find.text('136° من الشمال'), findsOneWidget);
+    expect(find.text('زاوية القبلة من الشمال: ١٣٦°'), findsOneWidget);
     expect(find.byType(SampleBadge), findsNothing);
+  });
+
+  testWidgets('qibla follows the live heading when the compass works', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SakinaQiblaScreen(
+          qiblaBearingDegrees: 136.1,
+          compassStatus: CompassStatus.ready,
+          headingDegrees: 136,
+        ),
+      ),
+    );
+    expect(find.textContaining('البوصلة شغّالة'), findsOneWidget);
+  });
+
+  testWidgets('qibla says the sensor is missing instead of freezing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SakinaQiblaScreen(qiblaBearingDegrees: 136.1),
+      ),
+    );
+    expect(find.textContaining('مفيش حساس بوصلة'), findsOneWidget);
+  });
+
+  testWidgets('settings marks the rows that are not built yet', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SakinaSettingsScreen(cityName: 'القاهرة', use24Hour: false),
+      ),
+    );
+    expect(find.text('المدينة'), findsOneWidget);
+    expect(find.byType(NotReadyBadge), findsWidgets);
   });
 }

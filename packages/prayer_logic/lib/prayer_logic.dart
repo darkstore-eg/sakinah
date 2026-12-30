@@ -770,3 +770,358 @@ class HijriDate {
       '$day $monthNameAr $year هـ'
       '${adjustmentDays == 0 ? '' : ' (تعديل يدوي ${adjustmentDays > 0 ? '+' : ''}$adjustmentDays)'}';
 }
+
+/// Egypt's governorate capitals as the first shipped city data pack.
+///
+/// Every entry is `Africa/Cairo`, so `egyptUtcOffsetMinutes` resolves the
+/// DST-aware offset with no tz database. Coordinates are each capital's
+/// centre to roughly 0.01° (about 1 km, a few seconds of prayer time);
+/// they are not survey-grade and the pack is meant to be replaced by a
+/// reviewed dataset. `reviewed` records that the Arabic name was checked
+/// by hand, which is what the [City] contract asks for.
+const egyptCities = <City>[
+  City(
+    id: 'cairo',
+    nameAr: 'القاهرة',
+    nameEn: 'Cairo',
+    governorateAr: 'القاهرة',
+    lat: 30.0444,
+    lng: 31.2357,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'giza',
+    nameAr: 'الجيزة',
+    nameEn: 'Giza',
+    governorateAr: 'الجيزة',
+    lat: 30.0131,
+    lng: 31.2089,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'alexandria',
+    nameAr: 'الإسكندرية',
+    nameEn: 'Alexandria',
+    governorateAr: 'الإسكندرية',
+    lat: 31.2001,
+    lng: 29.9187,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'port_said',
+    nameAr: 'بورسعيد',
+    nameEn: 'Port Said',
+    governorateAr: 'بورسعيد',
+    lat: 31.2653,
+    lng: 32.3019,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'suez',
+    nameAr: 'السويس',
+    nameEn: 'Suez',
+    governorateAr: 'السويس',
+    lat: 29.9668,
+    lng: 32.5498,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'ismailia',
+    nameAr: 'الإسماعيلية',
+    nameEn: 'Ismailia',
+    governorateAr: 'الإسماعيلية',
+    lat: 30.5965,
+    lng: 32.2715,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'damietta',
+    nameAr: 'دمياط',
+    nameEn: 'Damietta',
+    governorateAr: 'دمياط',
+    lat: 31.4165,
+    lng: 31.8133,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'mansoura',
+    nameAr: 'المنصورة',
+    nameEn: 'Mansoura',
+    governorateAr: 'الدقهلية',
+    lat: 31.0409,
+    lng: 31.3785,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'tanta',
+    nameAr: 'طنطا',
+    nameEn: 'Tanta',
+    governorateAr: 'الغربية',
+    lat: 30.7865,
+    lng: 31.0004,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'zagazig',
+    nameAr: 'الزقازيق',
+    nameEn: 'Zagazig',
+    governorateAr: 'الشرقية',
+    lat: 30.5877,
+    lng: 31.502,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'banha',
+    nameAr: 'بنها',
+    nameEn: 'Banha',
+    governorateAr: 'القليوبية',
+    lat: 30.4667,
+    lng: 31.1833,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'kafr_el_sheikh',
+    nameAr: 'كفر الشيخ',
+    nameEn: 'Kafr El-Sheikh',
+    governorateAr: 'كفر الشيخ',
+    lat: 31.1107,
+    lng: 30.9388,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'damanhour',
+    nameAr: 'دمنهور',
+    nameEn: 'Damanhour',
+    governorateAr: 'البحيرة',
+    lat: 31.0341,
+    lng: 30.4682,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'fayoum',
+    nameAr: 'الفيوم',
+    nameEn: 'Fayoum',
+    governorateAr: 'الفيوم',
+    lat: 29.3084,
+    lng: 30.8428,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'beni_suef',
+    nameAr: 'بني سويف',
+    nameEn: 'Beni Suef',
+    governorateAr: 'بني سويف',
+    lat: 29.0661,
+    lng: 31.0994,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'minya',
+    nameAr: 'المنيا',
+    nameEn: 'Minya',
+    governorateAr: 'المنيا',
+    lat: 28.1099,
+    lng: 30.7503,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'asyut',
+    nameAr: 'أسيوط',
+    nameEn: 'Asyut',
+    governorateAr: 'أسيوط',
+    lat: 27.1809,
+    lng: 31.1837,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'sohag',
+    nameAr: 'سوهاج',
+    nameEn: 'Sohag',
+    governorateAr: 'سوهاج',
+    lat: 26.5591,
+    lng: 31.6957,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'qena',
+    nameAr: 'قنا',
+    nameEn: 'Qena',
+    governorateAr: 'قنا',
+    lat: 26.1551,
+    lng: 32.716,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'luxor',
+    nameAr: 'الأقصر',
+    nameEn: 'Luxor',
+    governorateAr: 'الأقصر',
+    lat: 25.6872,
+    lng: 32.6396,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'aswan',
+    nameAr: 'أسوان',
+    nameEn: 'Aswan',
+    governorateAr: 'أسوان',
+    lat: 24.0889,
+    lng: 32.8998,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'hurghada',
+    nameAr: 'الغردقة',
+    nameEn: 'Hurghada',
+    governorateAr: 'البحر الأحمر',
+    lat: 27.2579,
+    lng: 33.8116,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'sharm_el_sheikh',
+    nameAr: 'شرم الشيخ',
+    nameEn: 'Sharm El-Sheikh',
+    governorateAr: 'جنوب سيناء',
+    lat: 27.9158,
+    lng: 34.33,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'el_tor',
+    nameAr: 'الطور',
+    nameEn: 'El-Tor',
+    governorateAr: 'جنوب سيناء',
+    lat: 28.241,
+    lng: 33.6222,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'arish',
+    nameAr: 'العريش',
+    nameEn: 'Arish',
+    governorateAr: 'شمال سيناء',
+    lat: 31.1316,
+    lng: 33.7984,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'marsa_matrouh',
+    nameAr: 'مرسى مطروح',
+    nameEn: 'Marsa Matrouh',
+    governorateAr: 'مطروح',
+    lat: 31.3543,
+    lng: 27.2373,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+  City(
+    id: 'kharga',
+    nameAr: 'الخارجة',
+    nameEn: 'Kharga',
+    governorateAr: 'الوادي الجديد',
+    lat: 25.4514,
+    lng: 30.5463,
+    timezoneId: 'Africa/Cairo',
+    source: 'governorate capital centre, ~0.01°',
+    reviewed: true,
+  ),
+];
+
+/// Id of the city the app starts on when nothing is stored yet.
+const kDefaultCityId = 'cairo';
+
+/// The [City] with [id], or null when the id is not in the shipped pack
+/// (a stored id from a newer or older pack, for example).
+City? cityById(String id) {
+  for (final city in egyptCities) {
+    if (city.id == id) return city;
+  }
+  return null;
+}
+
+/// Arabic-Indic digits, the default for an Egyptian reader.
+const arabicIndicDigits = '٠١٢٣٤٥٦٧٨٩';
+
+/// [value] with every ASCII digit replaced by its Arabic-Indic digit.
+/// Non-digit characters (the colon, the ص/م suffix, a degree sign) are
+/// left alone.
+String toArabicIndicDigits(String value) => String.fromCharCodes(
+  value.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c),
+);
+
+/// A prayer time for display: [minutesFromMidnight] as a clock string.
+///
+/// 12-hour is the Egyptian default (`٥:١٨ ص`), 24-hour is available as a
+/// setting (`٠٥:١٨`). Only the display changes: the computed minutes, and
+/// [PrayerDay.format], stay as they were.
+String formatPrayerClock(
+  int minutesFromMidnight, {
+  bool use24Hour = false,
+  bool arabicDigits = true,
+}) {
+  final total = minutesFromMidnight % 1440;
+  final hour24 = total ~/ 60;
+  final minute = total % 60;
+  final mm = minute.toString().padLeft(2, '0');
+  final String text;
+  if (use24Hour) {
+    text = '${hour24.toString().padLeft(2, '0')}:$mm';
+  } else {
+    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+    final suffix = hour24 < 12 ? 'ص' : 'م';
+    text = '$hour12:$mm $suffix';
+  }
+  return arabicDigits ? toArabicIndicDigits(text) : text;
+}

@@ -36,6 +36,11 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
+  # City/clock settings survive a restart; the compass needs the phone's
+  # magnetometer and accelerometer. Both are on-device only.
+  shared_preferences: ^2.3.0
+  sensors_plus: ^7.1.1
+
   # Shared SAKINA packages (PHASE 00 / STEP 2, path dependencies).
   sakina_core:
     path: ../../packages/core
@@ -47,6 +52,8 @@ dependencies:
     path: ../../packages/prayer_logic
   sakina_prayer_wiring:
     path: ../../packages/prayer_wiring
+  sakina_qibla_compass:
+    path: ../../packages/qibla_compass
 
 dev_dependencies:
   flutter_test:

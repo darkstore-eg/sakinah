@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
+import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_update/sakina_update.dart';
+
+import 'src/compass_source.dart';
+import 'src/settings_store.dart';
 
 /// Android/iOS (apps/mobile) entry point.
 ///
@@ -13,7 +19,14 @@ import 'package:sakina_update/sakina_update.dart';
 /// sakina_prayer_logic (computed on-device, no network); the update
 /// checker is still a placeholder that reports "unknown".
 void main() {
-  runApp(const SakinaApp(updateChecker: _PlaceholderUpdateChecker()));
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    SakinaApp(
+      updateChecker: const _PlaceholderUpdateChecker(),
+      settingsStore: SharedPreferencesSettingsStore(),
+      compassSource: SensorCompassSource(),
+    ),
+  );
 }
 
 final class _PlaceholderUpdateChecker implements UpdateChecker {
@@ -27,43 +40,96 @@ final class _PlaceholderUpdateChecker implements UpdateChecker {
   }) async => const Success(UpdateInfo.unknown());
 }
 
-/// Default city until a reviewed city data pack / location picker
-/// ships: Cairo, with the coordinates verified in prayer_logic's
-/// reference table. `Africa/Cairo` resolves its UTC offset (DST
-/// included) via `egyptUtcOffsetMinutes` in prayer_wiring.
-const defaultCity = City(
-  id: 'cairo',
-  nameAr: 'القاهرة',
-  nameEn: 'Cairo',
-  governorateAr: 'القاهرة',
-  lat: 30.0444,
-  lng: 31.2357,
-  timezoneId: 'Africa/Cairo',
-  source: 'prayer_logic verified reference coordinates',
-  reviewed: true,
-);
-
-class SakinaApp extends StatelessWidget {
+class SakinaApp extends StatefulWidget {
   const SakinaApp({
     super.key,
     required this.updateChecker,
-    this.city = defaultCity,
-    this.configKey = 'egyptian_general_authority_of_survey',
+    required this.settingsStore,
+    this.compassSource,
     this.now,
   });
 
   final UpdateChecker updateChecker;
-  final City city;
 
-  /// Calculation method key, mapped to a `PrayerConfig` by
-  /// prayer_wiring's `prayerConfigForKey`.
-  final String configKey;
+  /// Where the city and clock settings live between launches.
+  final SettingsStore settingsStore;
+
+  /// Device compass. Null means this build has none (tests, and any
+  /// platform where the sensor is not wired), and the qibla screen says
+  /// so instead of showing a needle that never moves.
+  final CompassSource? compassSource;
 
   /// Injectable clock for tests; defaults to the wall clock.
   final DateTime Function()? now;
 
   @override
+  State<SakinaApp> createState() => _SakinaAppState();
+}
+
+class _SakinaAppState extends State<SakinaApp> {
+  static const _noSensorAfter = Duration(seconds: 3);
+
+  AppSettings? _settings;
+  final _compass = QiblaCompass();
+  StreamSubscription<CompassSample>? _samples;
+  Timer? _noSensorTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+    _startCompass();
+  }
+
+  Future<void> _loadSettings() async {
+    final stored = await widget.settingsStore.load();
+    if (!mounted) return;
+    setState(() => _settings = stored ?? const AppSettings());
+  }
+
+  void _startCompass() {
+    final source = widget.compassSource;
+    if (source == null) {
+      _compass.markUnavailable();
+      return;
+    }
+    // A device with no magnetometer simply never emits: give it a few
+    // seconds, then say the compass is unavailable rather than "loading"
+    // forever.
+    _noSensorTimer = Timer(_noSensorAfter, () {
+      if (!mounted) return;
+      if (_compass.status == CompassStatus.waiting) {
+        setState(_compass.markUnavailable);
+      }
+    });
+    _samples = source.samples.listen(
+      (sample) {
+        if (!mounted) return;
+        setState(() => _compass.addSample(sample));
+      },
+      onError: (Object _) {
+        if (!mounted) return;
+        setState(_compass.markUnavailable);
+      },
+    );
+  }
+
+  void _update(AppSettings settings) {
+    setState(() => _settings = settings);
+    unawaited(widget.settingsStore.save(settings));
+  }
+
+  @override
+  void dispose() {
+    _noSensorTimer?.cancel();
+    _samples?.cancel();
+    widget.compassSource?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final settings = _settings;
     return MaterialApp(
       title: 'سَكينة',
       locale: const Locale('ar'),
@@ -72,25 +138,52 @@ class SakinaApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: .fromSeed(seedColor: const Color(0xFF1B5E4B)),
       ),
-      home: _PrayerShellHost(city: city, configKey: configKey, now: now),
+      home: settings == null
+          ? const _LoadingScreen()
+          : _PrayerShellHost(
+              settings: settings,
+              compassStatus: _compass.status,
+              headingDegrees: _compass.headingDegrees,
+              now: widget.now,
+              onCitySelected: (id) => _update(settings.copyWith(cityId: id)),
+              onClockFormatChanged: (use24Hour) =>
+                  _update(settings.copyWith(use24Hour: use24Hour)),
+            ),
     );
   }
 }
 
+class _LoadingScreen extends StatelessWidget {
+  const _LoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => const Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      body: Center(child: Text('سَكينة', style: SakinaType.display)),
+    ),
+  );
+}
+
 /// Holds the prayer controller and feeds its computed day into the
-/// design-system shell: home gets `prayers` + `nextPrayer`, qibla gets
-/// `qiblaBearingDegrees` for the current city. The other screens keep
-/// their badged sample data for now.
+/// design-system shell: home gets the day's times in the chosen clock
+/// format, qibla gets `qiblaBearingDegrees` plus the live heading.
 class _PrayerShellHost extends StatefulWidget {
   const _PrayerShellHost({
-    required this.city,
-    required this.configKey,
+    required this.settings,
+    required this.compassStatus,
+    required this.headingDegrees,
     this.now,
+    this.onCitySelected,
+    this.onClockFormatChanged,
   });
 
-  final City city;
-  final String configKey;
+  final AppSettings settings;
+  final CompassStatus compassStatus;
+  final double? headingDegrees;
   final DateTime Function()? now;
+  final void Function(String cityId)? onCitySelected;
+  final void Function(bool use24Hour)? onClockFormatChanged;
 
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
@@ -99,47 +192,103 @@ class _PrayerShellHost extends StatefulWidget {
 class _PrayerShellHostState extends State<_PrayerShellHost> {
   final _controller = createPrayerScheduleController();
 
+  String _clock(PrayerDay day, Prayer prayer) => formatPrayerClock(
+    day.minutes[prayer]!,
+    use24Hour: widget.settings.use24Hour,
+    arabicDigits: widget.settings.arabicDigits,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final city = cityForSettings(widget.settings);
     final now = widget.now?.call() ?? DateTime.now();
-    final day = _controller.refresh(
-      prayerInputsForCity(
-        city: widget.city,
-        date: now,
-        configKey: widget.configKey,
-      ),
+    final inputs = tryPrayerInputsForCity(
+      city: city,
+      date: now,
+      configKey: widget.settings.configKey,
     );
+    if (inputs == null) {
+      // No tz mechanism for this zone in this tree. Say so; never let it
+      // throw out of build and never show Cairo's times for another city.
+      return _UnsupportedTimezone(city: city);
+    }
+    final day = _controller.refresh(inputs);
     final next = day.nextPrayer(now.hour * 60 + now.minute);
     final String nextPrayer;
     final String nextPrayerTime;
     if (next != null) {
       nextPrayer = prayerNameAr(next);
-      nextPrayerTime = day.format(next);
+      nextPrayerTime = _clock(day, next);
     } else {
       // After Isha the next prayer is tomorrow's Fajr.
-      final tomorrow = _controller.refresh(
-        prayerInputsForCity(
-          city: widget.city,
-          date: DateTime(now.year, now.month, now.day + 1),
-          configKey: widget.configKey,
-        ),
+      final tomorrowInputs = tryPrayerInputsForCity(
+        city: city,
+        date: DateTime(now.year, now.month, now.day + 1),
+        configKey: widget.settings.configKey,
       );
+      if (tomorrowInputs == null) {
+        return _UnsupportedTimezone(city: city);
+      }
+      final tomorrow = _controller.refresh(tomorrowInputs);
       nextPrayer = '${prayerNameAr(Prayer.fajr)} (غدًا)';
-      nextPrayerTime = tomorrow.format(Prayer.fajr);
+      nextPrayerTime = _clock(tomorrow, Prayer.fajr);
     }
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
-          PrayerEntry(prayerNameAr(p), day.format(p), isNext: p == next),
+          PrayerEntry(prayerNameAr(p), _clock(day, p), isNext: p == next),
       ],
       nextPrayer: nextPrayer,
       nextPrayerTime: nextPrayerTime,
-      cityName: widget.city.nameAr,
+      cityName: city.nameAr,
       hijriLabel: HijriDate.fromGregorian(now).toString(),
-      qiblaBearingDegrees: qiblaBearingDegrees(
-        widget.city.lat,
-        widget.city.lng,
-      ),
+      qiblaBearingDegrees: qiblaBearingDegrees(city.lat, city.lng),
+      clockUse24Hour: widget.settings.use24Hour,
+      compassStatus: widget.compassStatus,
+      headingDegrees: widget.headingDegrees,
+      cities: [
+        for (final c in egyptCities)
+          CityOption(
+            id: c.id,
+            nameAr: c.nameAr,
+            governorateAr: c.governorateAr,
+          ),
+      ],
+      selectedCityId: city.id,
+      onCitySelected: widget.onCitySelected,
+      onClockFormatChanged: widget.onClockFormatChanged,
     );
   }
+}
+
+/// Honest dead end for a city whose timezone this build cannot resolve.
+class _UnsupportedTimezone extends StatelessWidget {
+  const _UnsupportedTimezone({required this.city});
+  final City city;
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(SakinaSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('سَكينة', style: SakinaType.display),
+              const SizedBox(height: SakinaSpacing.lg),
+              Text(
+                'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
+                'المنطقة الزمنية ${city.timezoneId} محتاجة قاعدة بيانات '
+                'توقيت مش موجودة في التطبيق لسه. مش بنعرض مواقيت مدينة '
+                'تانية بدالها.',
+                style: SakinaType.body,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

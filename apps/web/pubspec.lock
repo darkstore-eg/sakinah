@@ -204,6 +204,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_qibla_compass:
+    dependency: transitive
+    description:
+      path: "../../packages/qibla_compass"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_update:
     dependency: "direct main"
     description:
