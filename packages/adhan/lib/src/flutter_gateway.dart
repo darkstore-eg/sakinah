@@ -3,8 +3,16 @@
 ///
 /// Everything scheduled here is a local notification: no push service, no
 /// network, no audio download.
+///
+/// An adhan alert has to behave like an alarm, not like a chat message: it
+/// uses an alarm-usage channel with a bundled sound, it carries
+/// `CATEGORY_ALARM`, and it asks for a full-screen intent so the phone rings
+/// and lights up with the screen off. Android 14+ lets the user take the
+/// full-screen intent away; the notification then still arrives, just
+/// without the screen waking up.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -12,17 +20,6 @@ import 'package:timezone/timezone.dart' as tz;
 import 'gateway.dart';
 import 'plan.dart';
 import 'preferences.dart';
-
-/// ADHAN SOUND HOOK.
-///
-/// No adhan recording ships with this app: the licence for one is not
-/// decided yet, so every notification uses the system's default sound.
-/// When a recording is licensed, add it under `assets/audio/`, declare it
-/// in the app's pubspec, set this constant to its asset path, and pass
-/// `RawResourceAndroidNotificationSound` / `'@raw/...'` in
-/// [_AndroidDetails.sound] below. Nothing else has to change: the schedule
-/// itself is unaffected by which sound plays.
-const String? adhanSoundAsset = null;
 
 /// UTC offset, in minutes, in force on [date] in [timezoneId], from the
 /// IANA database that ships with the timezone package. This is what the
@@ -50,9 +47,54 @@ final class FlutterLocalNotificationsGateway
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
 
-  static const _channelId = 'sakina_adhan_v1';
-  static const _channelName = 'تنبيه الأذان';
+  /// The settings screens are opened by the app's own platform channel: no
+  /// plugin in this app can open "app notification settings" or "battery
+  /// optimisation", and a user on a Xiaomi or an Oppo needs exactly those
+  /// two screens to keep the alert alive.
+  static const _settings =
+      MethodChannel('com.sakina.sakina_mobile/open_settings');
+
   static const _channelDescription = 'تنبيه بموعد الصلاة، محسوب على الجهاز';
+
+  static String channelIdFor(AdhanSound sound) => 'sakina_adhan_${sound.id}_v2';
+
+  static AndroidNotificationChannel channelFor(AdhanSound sound) =>
+      AndroidNotificationChannel(
+        channelIdFor(sound),
+        'تنبيه الأذان — ${sound.labelAr}',
+        description: _channelDescription,
+        importance: Importance.max,
+        playSound: sound.playsSound,
+        sound: sound.rawResource == null
+            ? null
+            : RawResourceAndroidNotificationSound(sound.rawResource!),
+        enableVibration: true,
+        enableLights: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+      );
+
+  static AndroidNotificationDetails _androidDetails(
+    AdhanSound sound, {
+    required String ticker,
+  }) =>
+      AndroidNotificationDetails(
+        channelIdFor(sound),
+        'تنبيه الأذان — ${sound.labelAr}',
+        channelDescription: _channelDescription,
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        fullScreenIntent: true,
+        visibility: NotificationVisibility.public,
+        playSound: sound.playsSound,
+        sound: sound.rawResource == null
+            ? null
+            : RawResourceAndroidNotificationSound(sound.rawResource!),
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        ticker: ticker,
+        autoCancel: true,
+      );
 
   @override
   Future<void> initialize() async {
@@ -75,15 +117,9 @@ final class FlutterLocalNotificationsGateway
     );
     final android = _android;
     if (android != null) {
-      await android.createNotificationChannel(
-        const AndroidNotificationChannel(
-          _channelId,
-          _channelName,
-          description: _channelDescription,
-          importance: Importance.max,
-          playSound: true,
-        ),
-      );
+      for (final sound in AdhanSound.values) {
+        await android.createNotificationChannel(channelFor(sound));
+      }
     }
     _initialized = true;
   }
@@ -144,7 +180,26 @@ final class FlutterLocalNotificationsGateway
   }
 
   @override
-  Future<void> schedule(AdhanOccurrence occurrence, {required bool exact}) =>
+  Future<void> openNotificationSettings() =>
+      _invokeSettings('notification_settings');
+
+  @override
+  Future<void> openBatterySettings() => _invokeSettings('battery_settings');
+
+  Future<void> _invokeSettings(String method) async {
+    try {
+      await _settings.invokeMethod<bool>(method);
+    } on MissingPluginException {
+      // iOS and tests: there is nothing to open.
+    } on PlatformException {
+      // The screen is not on this device; the status row still tells the
+      // user what is wrong.
+    }
+  }
+
+  @override
+  Future<void> schedule(AdhanOccurrence occurrence,
+          {required bool exact, required AdhanSound sound}) =>
       _plugin.zonedSchedule(
         id: occurrence.id,
         title: 'حان وقت صلاة ${prayerLabelAr(occurrence.prayer)}',
@@ -153,24 +208,27 @@ final class FlutterLocalNotificationsGateway
           occurrence.when,
           tz.getLocation(occurrence.timezoneId),
         ),
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            _channelName,
-            channelDescription: _channelDescription,
-            importance: Importance.max,
-            priority: Priority.high,
-            // Default system sound: no bundled adhan audio (see the hook
-            // at the top of this file).
-            playSound: true,
-            sound: null,
-          ),
-          iOS: DarwinNotificationDetails(presentSound: true),
+        notificationDetails: NotificationDetails(
+          android: _androidDetails(sound, ticker: 'حان وقت الصلاة'),
+          iOS: const DarwinNotificationDetails(presentSound: true),
         ),
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,
         payload: occurrence.key,
+      );
+
+  @override
+  Future<void> showTest(AdhanSound sound) => _plugin.show(
+        id: testNotificationId,
+        title: 'تجربة التنبيه',
+        body: 'كده هيبان تنبيه الأذان بالظبط. لو مش سامع حاجة، افتح '
+            'صلاحيات الإشعارات من نفس الشاشة.',
+        notificationDetails: NotificationDetails(
+          android: _androidDetails(sound, ticker: 'تجربة التنبيه'),
+          iOS: const DarwinNotificationDetails(presentSound: true),
+        ),
+        payload: 'test',
       );
 
   @override
