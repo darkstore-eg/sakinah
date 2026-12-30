@@ -52,6 +52,35 @@ void main() {
     });
   });
 
+  group('DisplayFormat: one digit setting for every number on screen', () {
+    final hijri = HijriDate.fromGregorian(DateTime(2026, 12, 30));
+    bool hasAsciiDigit(String value) => RegExp('[0-9]').hasMatch(value);
+
+    test('Arabic-Indic by default, for the clock and the Hijri line both', () {
+      final format = DisplayFormat.fromSettings(const AppSettings());
+      expect(format.clock(318), '٥:١٨ ص');
+      expect(format.hijri(hijri), '٢١ رجب ١٤٤٨ هـ');
+      expect(hasAsciiDigit(format.clock(318)), isFalse);
+      expect(hasAsciiDigit(format.hijri(hijri)), isFalse);
+    });
+
+    test('one setting flips both to Latin digits', () {
+      final format = DisplayFormat.fromSettings(
+        const AppSettings(arabicDigits: false),
+      );
+      expect(format.clock(318), '5:18 ص');
+      expect(format.hijri(hijri), '21 رجب 1448 هـ');
+    });
+
+    test('the clock format and the digits are independent settings', () {
+      final format = DisplayFormat.fromSettings(
+        const AppSettings(use24Hour: true, arabicDigits: false),
+      );
+      expect(format.clock(886), '14:46');
+      expect(format.hijri(hijri), '21 رجب 1448 هـ');
+    });
+  });
+
   group('cities resolve to computed times', () {
     test('every shipped city computes a full day', () {
       final controller = createPrayerScheduleController();

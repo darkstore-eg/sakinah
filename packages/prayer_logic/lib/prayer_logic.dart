@@ -765,10 +765,24 @@ class HijriDate {
     );
   }
 
+  /// The date as one display line. Delegates to [formatHijriLabel] so the
+  /// digits are formatted in exactly one place.
   @override
-  String toString() =>
-      '$day $monthNameAr $year هـ'
-      '${adjustmentDays == 0 ? '' : ' (تعديل يدوي ${adjustmentDays > 0 ? '+' : ''}$adjustmentDays)'}';
+  String toString() => formatHijriLabel(this, arabicDigits: false);
+}
+
+/// The Hijri date as the single line the home screen shows, with the digits
+/// following [arabicDigits] the same way [formatPrayerClock] does.
+///
+/// The two formatters are the only places a display number is turned into
+/// text; both take the same flag, and the app passes it from one settings
+/// record, so the clock and the Hijri line cannot disagree.
+String formatHijriLabel(HijriDate date, {bool arabicDigits = true}) {
+  final sign = date.adjustmentDays > 0 ? '+' : '';
+  final text =
+      '${date.day} ${date.monthNameAr} ${date.year} هـ'
+      '${date.adjustmentDays == 0 ? '' : ' (تعديل يدوي $sign${date.adjustmentDays})'}';
+  return arabicDigits ? toArabicIndicDigits(text) : text;
 }
 
 /// Egypt's governorate capitals as the first shipped city data pack.

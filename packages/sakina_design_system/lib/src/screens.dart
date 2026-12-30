@@ -450,14 +450,18 @@ class SakinaSettingsScreen extends StatelessWidget {
     super.key,
     required this.cityName,
     required this.use24Hour,
+    this.arabicDigits = true,
     this.onCityTap,
     this.onClockToggle,
+    this.onDigitsToggle,
     this.onNotReady,
   });
   final String cityName;
   final bool use24Hour;
+  final bool arabicDigits;
   final VoidCallback? onCityTap;
   final VoidCallback? onClockToggle;
+  final VoidCallback? onDigitsToggle;
   final void Function(String label)? onNotReady;
 
   @override
@@ -480,6 +484,12 @@ class SakinaSettingsScreen extends StatelessWidget {
                   'صيغة الوقت',
                   use24Hour ? '٢٤ ساعة' : '١٢ ساعة (ص/م)',
                   onTap: onClockToggle,
+                ),
+                _row(
+                  Icons.pin_outlined,
+                  'الأرقام',
+                  arabicDigits ? 'عربي ٠١٢٣' : 'لاتيني 0123',
+                  onTap: onDigitsToggle,
                 ),
                 _row(
                   Icons.calculate_outlined,
@@ -633,12 +643,14 @@ class SakinaShell extends StatefulWidget {
     required this.hijriLabel,
     required this.qiblaBearingDegrees,
     this.clockUse24Hour = false,
+    this.arabicDigits = true,
     this.compassStatus = CompassStatus.unavailable,
     this.headingDegrees,
     this.cities = const <CityOption>[],
     this.selectedCityId = '',
     this.onCitySelected,
     this.onClockFormatChanged,
+    this.onDigitsChanged,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -653,6 +665,8 @@ class SakinaShell extends StatefulWidget {
   final String selectedCityId;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
+  final bool arabicDigits;
+  final void Function(bool arabicDigits)? onDigitsChanged;
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
@@ -694,15 +708,20 @@ class _SakinaShellState extends State<SakinaShell> {
         qiblaBearingDegrees: widget.qiblaBearingDegrees,
         compassStatus: widget.compassStatus,
         headingDegrees: widget.headingDegrees,
+        arabicDigits: widget.arabicDigits,
       ),
       const SakinaAdhkarScreen(),
       SakinaSettingsScreen(
         cityName: widget.cityName,
         use24Hour: widget.clockUse24Hour,
+        arabicDigits: widget.arabicDigits,
         onCityTap: widget.onCitySelected == null ? null : _pickCity,
         onClockToggle: widget.onClockFormatChanged == null
             ? null
             : () => widget.onClockFormatChanged!(!widget.clockUse24Hour),
+        onDigitsToggle: widget.onDigitsChanged == null
+            ? null
+            : () => widget.onDigitsChanged!(!widget.arabicDigits),
         onNotReady: _notReady,
       ),
     ];

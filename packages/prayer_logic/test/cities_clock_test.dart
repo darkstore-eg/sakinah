@@ -28,6 +28,29 @@ void main() {
     });
   });
 
+  group('hijri label display', () {
+    // 2026-12-30 is 21 Rajab 1448 in the pinned Umm al-Qura table.
+    final date = HijriDate.fromGregorian(DateTime(2026, 12, 30));
+
+    test('Arabic-Indic digits are the default, like the clock', () {
+      expect(formatHijriLabel(date), '٢١ رجب ١٤٤٨ هـ');
+    });
+
+    test('Latin digits on request', () {
+      expect(formatHijriLabel(date, arabicDigits: false), '21 رجب 1448 هـ');
+      expect(date.toString(), '21 رجب 1448 هـ');
+    });
+
+    test('a manual adjustment keeps its sign and follows the same digits', () {
+      final adjusted = HijriDate.fromGregorian(
+        DateTime(2026, 12, 30),
+        adjustmentDays: 1,
+      );
+      expect(formatHijriLabel(adjusted), contains('+١'));
+      expect(formatHijriLabel(adjusted, arabicDigits: false), contains('+1'));
+    });
+  });
+
   group('Egypt city pack', () {
     test('ids are unique and every city is in Africa/Cairo', () {
       final ids = egyptCities.map((c) => c.id).toList();
