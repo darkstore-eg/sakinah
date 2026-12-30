@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
+import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
@@ -10,6 +12,8 @@ import 'package:sakina_update/sakina_update.dart';
 
 import 'src/app_version.dart';
 import 'src/compass_source.dart';
+import 'src/hadith_actions.dart';
+import 'src/hadith_saved_store.dart';
 import 'src/quran_host.dart';
 import 'src/settings_store.dart';
 import 'src/settings_view.dart';
@@ -28,6 +32,17 @@ import 'src/url_opener.dart';
 /// The update check reads one static JSON manifest over HTTPS and can never
 /// hold the app up: offline, a timeout, or anything unreadable simply means
 /// "no update known".
+/// Reads one bundled hadith asset, or nothing when the build has no dataset.
+Future<String?> _loadHadithAsset(String path) async {
+  try {
+    return await rootBundle
+        .loadString(path)
+        .timeout(const Duration(seconds: 5));
+  } on Object {
+    return null;
+  }
+}
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
@@ -56,6 +71,7 @@ class SakinaApp extends StatefulWidget {
     this.versionCode = appVersionCode,
     this.supportActions = const SupportActions(),
     this.now,
+    this.hadithLibrary,
   });
 
   final UpdateChecker updateChecker;
@@ -86,6 +102,9 @@ class SakinaApp extends StatefulWidget {
 
   /// Injectable clock for tests; defaults to the wall clock.
   final DateTime Function()? now;
+
+  /// The hadith library. Defaults to the bundled one; tests pass their own.
+  final BundledHadithLibrary? hadithLibrary;
 
   @override
   State<SakinaApp> createState() => _SakinaAppState();
@@ -244,6 +263,9 @@ class _SakinaAppState extends State<SakinaApp> {
                 children: [
                   _PrayerShellHost(
                     settings: settings,
+                    hadithLibrary:
+                        widget.hadithLibrary ??
+                        BundledHadithLibrary(load: _loadHadithAsset),
                     compassStatus: _compass.status,
                     headingDegrees: _compass.headingDegrees,
                     now: widget.now,
@@ -315,9 +337,11 @@ class _PrayerShellHost extends StatefulWidget {
     required this.supportActions,
     required this.versionName,
     this.now,
+    required this.hadithLibrary,
   });
 
   final AppSettings settings;
+  final BundledHadithLibrary hadithLibrary;
   final CompassStatus compassStatus;
   final double? headingDegrees;
   final DateTime Function()? now;
@@ -334,6 +358,56 @@ class _PrayerShellHost extends StatefulWidget {
 
 class _PrayerShellHostState extends State<_PrayerShellHost> {
   final _controller = createPrayerScheduleController();
+
+  /// The hadith library this shell was given: the bundled one in the app,
+  /// the test's own in tests. The collections load one book at a time from
+  /// the package's assets.
+  late final BundledHadithLibrary _hadithLibrary = widget.hadithLibrary;
+
+  /// True once the bundled catalog is readable. The hadith tab is offered
+  /// only then: a build without the dataset does not show an empty section,
+  /// and a build with it shows the tab without any change here.
+  bool _hadithAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _probeHadithCatalog();
+  }
+
+  Future<void> _probeHadithCatalog() async {
+    try {
+      await _hadithLibrary.loadIndex();
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _hadithAvailable = true);
+  }
+
+  /// Shares the hadith and its source through the system share sheet. When no
+  /// sheet can be shown the text goes to the clipboard, so the tap still ends
+  /// with something the user can paste.
+  Future<void> _shareHadith(String text) async {
+    if (await shareHadithText(text)) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('اتنسخ نص الحديث مع مصدره — الصقه في أي تطبيق'),
+      ),
+    );
+  }
+
+  /// Opens the hadith's source link. When the device has nothing to open it
+  /// with, says so instead of leaving the tap without an answer.
+  Future<void> _openHadithSource(String url) async {
+    if (await openHadithSource(url)) return;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('مش لاقي تطبيق يفتح الرابط ده')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +482,14 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       ],
       selectedCityId: city.id,
       quranScreen: const QuranHost(),
+      hadithScreen: _hadithAvailable
+          ? SakinaHadithSection(
+              library: _hadithLibrary,
+              savedStore: const SharedPreferencesHadithSavedStore(),
+              onOpenSource: _openHadithSource,
+              onShare: _shareHadith,
+            )
+          : null,
       onCitySelected: (id) =>
           widget.onSettingsChanged(settings.copyWith(cityId: id)),
       onClockFormatChanged: (use24Hour) =>

@@ -562,6 +562,7 @@ class SakinaShell extends StatefulWidget {
     this.cities = const <CityOption>[],
     this.selectedCityId = '',
     this.quranScreen,
+    this.hadithScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -585,6 +586,11 @@ class SakinaShell extends StatefulWidget {
   /// The Quran section, supplied by the app so this package stays free of
   /// the mushaf assets. Null keeps the placeholder screen.
   final Widget? quranScreen;
+
+  /// The hadith section, supplied by the app so this package stays free of
+  /// the dataset and its rules. Null means the build has no hadith section
+  /// and the navigation bar does not offer one.
+  final Widget? hadithScreen;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -611,9 +617,15 @@ class _SakinaShellState extends State<SakinaShell> {
   /// times. Until then the tab holds an empty box.
   bool _quranVisited = false;
 
+  /// The hadith section is built on first visit too: it reads its asset
+  /// index and a book on demand, and nothing should be parsed before the
+  /// reader asks for it.
+  bool _hadithVisited = false;
+
   void _select(int i) => setState(() {
         _index = i;
         if (i == 1) _quranVisited = true;
+        if (widget.hadithScreen != null && i == 2) _hadithVisited = true;
       });
 
   /// Rows a build without a settings store can honour: the values it
@@ -644,6 +656,12 @@ class _SakinaShellState extends State<SakinaShell> {
 
   @override
   Widget build(BuildContext context) {
+    final hadith = widget.hadithScreen;
+    // The home shortcuts use the original five-screen numbering; when the
+    // hadith section is present it sits at index 2 and everything after it
+    // shifts by one.
+    int pageFor(int shortcut) =>
+        hadith != null && shortcut >= 2 ? shortcut + 1 : shortcut;
     final pages = <Widget>[
       SakinaHomeScreen(
         prayers: widget.prayers,
@@ -651,11 +669,12 @@ class _SakinaShellState extends State<SakinaShell> {
         nextPrayerTime: widget.nextPrayerTime,
         cityName: widget.cityName,
         hijriLabel: widget.hijriLabel,
-        onShortcut: _select,
+        onShortcut: (i) => _select(pageFor(i)),
       ),
       _quranVisited
           ? (widget.quranScreen ?? const SakinaQuranScreen())
           : const SizedBox.shrink(),
+      if (hadith != null) _hadithVisited ? hadith : const SizedBox.shrink(),
       SakinaQiblaScreen(
         qiblaBearingDegrees: widget.qiblaBearingDegrees,
         compassStatus: widget.compassStatus,
@@ -691,20 +710,25 @@ class _SakinaShellState extends State<SakinaShell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: _select,
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.home_outlined),
               label: 'الرئيسية',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.menu_book_outlined),
               label: 'القرآن',
             ),
-            NavigationDestination(
+            if (hadith != null)
+              const NavigationDestination(
+                icon: Icon(Icons.auto_stories_outlined),
+                label: 'الحديث',
+              ),
+            const NavigationDestination(
               icon: Icon(Icons.explore_outlined),
               label: 'القبلة',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.favorite_outline),
               label: 'الأذكار',
             ),
