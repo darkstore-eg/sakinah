@@ -1,0 +1,991 @@
+{
+  "schema_version": 1,
+  "checked_at": "2026-12-30T17:17:00Z",
+  "method": "كل رقم في العيّنة اتفتحت صفحته على sunnah.com مرة واحدة، واتقارن النص العربي المنقوص التشكيل والمسافات بين الصفحة والحديث في المجموعة المفتوحة. matched=true معناه إن الرقم بيفتح نفس الحديث.",
+  "samples_per_collection": 15,
+  "collections": {
+    "bukhari": {
+      "sampled": 15,
+      "matched": 15,
+      "deep_links": true
+    },
+    "muslim": {
+      "sampled": 15,
+      "matched": 0,
+      "deep_links": false
+    },
+    "abudawud": {
+      "sampled": 15,
+      "matched": 15,
+      "deep_links": true
+    },
+    "tirmidhi": {
+      "sampled": 15,
+      "matched": 15,
+      "deep_links": true
+    },
+    "nasai": {
+      "sampled": 15,
+      "matched": 15,
+      "deep_links": true
+    },
+    "ibnmajah": {
+      "sampled": 15,
+      "matched": 15,
+      "deep_links": true
+    },
+    "malik": {
+      "sampled": 15,
+      "matched": 0,
+      "deep_links": false
+    }
+  },
+  "checked": [
+    {
+      "collection": "bukhari",
+      "number": 1,
+      "url": "https://sunnah.com/bukhari:1",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 541,
+      "url": "https://sunnah.com/bukhari:541",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 1080,
+      "url": "https://sunnah.com/bukhari:1080",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 1619,
+      "url": "https://sunnah.com/bukhari:1619",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 2159,
+      "url": "https://sunnah.com/bukhari:2159",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 2699,
+      "url": "https://sunnah.com/bukhari:2699",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 3238,
+      "url": "https://sunnah.com/bukhari:3238",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 3777,
+      "url": "https://sunnah.com/bukhari:3777",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 4317,
+      "url": "https://sunnah.com/bukhari:4317",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 4857,
+      "url": "https://sunnah.com/bukhari:4857",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 5396,
+      "url": "https://sunnah.com/bukhari:5396",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 5940,
+      "url": "https://sunnah.com/bukhari:5940",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 6484,
+      "url": "https://sunnah.com/bukhari:6484",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 7024,
+      "url": "https://sunnah.com/bukhari:7024",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "bukhari",
+      "number": 7563,
+      "url": "https://sunnah.com/bukhari:7563",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "muslim",
+      "number": 3,
+      "url": "https://sunnah.com/muslim:3",
+      "matched": false,
+      "word_overlap": 0.3,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 621,
+      "url": "https://sunnah.com/muslim:621",
+      "matched": false,
+      "word_overlap": 0.182,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 1152,
+      "url": "https://sunnah.com/muslim:1152",
+      "matched": false,
+      "word_overlap": 0.176,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 1688,
+      "url": "https://sunnah.com/muslim:1688",
+      "matched": false,
+      "word_overlap": 0.267,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 2216,
+      "url": "https://sunnah.com/muslim:2216",
+      "matched": false,
+      "word_overlap": 0.115,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 2744,
+      "url": "https://sunnah.com/muslim:2744",
+      "matched": false,
+      "word_overlap": 0.13,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة موجودة لكن النص مختلف: الترقيم مش متحقق"
+    },
+    {
+      "collection": "muslim",
+      "number": 3274,
+      "url": "https://sunnah.com/muslim:3274",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 3802,
+      "url": "https://sunnah.com/muslim:3802",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 4330,
+      "url": "https://sunnah.com/muslim:4330",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 4857,
+      "url": "https://sunnah.com/muslim:4857",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 5386,
+      "url": "https://sunnah.com/muslim:5386",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 5919,
+      "url": "https://sunnah.com/muslim:5919",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 6455,
+      "url": "https://sunnah.com/muslim:6455",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 6988,
+      "url": "https://sunnah.com/muslim:6988",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "muslim",
+      "number": 7563,
+      "url": "https://sunnah.com/muslim:7563",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "abudawud",
+      "number": 1,
+      "url": "https://sunnah.com/abudawud:1",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 377,
+      "url": "https://sunnah.com/abudawud:377",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 754,
+      "url": "https://sunnah.com/abudawud:754",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 1132,
+      "url": "https://sunnah.com/abudawud:1132",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 1508,
+      "url": "https://sunnah.com/abudawud:1508",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 1884,
+      "url": "https://sunnah.com/abudawud:1884",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 2261,
+      "url": "https://sunnah.com/abudawud:2261",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 2638,
+      "url": "https://sunnah.com/abudawud:2638",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 3014,
+      "url": "https://sunnah.com/abudawud:3014",
+      "matched": true,
+      "word_overlap": 0.98,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 3390,
+      "url": "https://sunnah.com/abudawud:3390",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 3767,
+      "url": "https://sunnah.com/abudawud:3767",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 4144,
+      "url": "https://sunnah.com/abudawud:4144",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 4521,
+      "url": "https://sunnah.com/abudawud:4521",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 4897,
+      "url": "https://sunnah.com/abudawud:4897",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "abudawud",
+      "number": 5274,
+      "url": "https://sunnah.com/abudawud:5274",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 1,
+      "url": "https://sunnah.com/tirmidhi:1",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 279,
+      "url": "https://sunnah.com/tirmidhi:279",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 560,
+      "url": "https://sunnah.com/tirmidhi:560",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 838,
+      "url": "https://sunnah.com/tirmidhi:838",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 1117,
+      "url": "https://sunnah.com/tirmidhi:1117",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 1406,
+      "url": "https://sunnah.com/tirmidhi:1406",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 1714,
+      "url": "https://sunnah.com/tirmidhi:1714",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 2003,
+      "url": "https://sunnah.com/tirmidhi:2003",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 2283,
+      "url": "https://sunnah.com/tirmidhi:2283",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 2561,
+      "url": "https://sunnah.com/tirmidhi:2561",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 2839,
+      "url": "https://sunnah.com/tirmidhi:2839",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 3117,
+      "url": "https://sunnah.com/tirmidhi:3117",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 3397,
+      "url": "https://sunnah.com/tirmidhi:3397",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 3674,
+      "url": "https://sunnah.com/tirmidhi:3674",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "tirmidhi",
+      "number": 3956,
+      "url": "https://sunnah.com/tirmidhi:3956",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 1,
+      "url": "https://sunnah.com/nasai:1",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 407,
+      "url": "https://sunnah.com/nasai:407",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 812,
+      "url": "https://sunnah.com/nasai:812",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 1217,
+      "url": "https://sunnah.com/nasai:1217",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 1625,
+      "url": "https://sunnah.com/nasai:1625",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 2030,
+      "url": "https://sunnah.com/nasai:2030",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 2435,
+      "url": "https://sunnah.com/nasai:2435",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 2841,
+      "url": "https://sunnah.com/nasai:2841",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 3246,
+      "url": "https://sunnah.com/nasai:3246",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 3651,
+      "url": "https://sunnah.com/nasai:3651",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 4138,
+      "url": "https://sunnah.com/nasai:4138",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 4543,
+      "url": "https://sunnah.com/nasai:4543",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 4948,
+      "url": "https://sunnah.com/nasai:4948",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 5353,
+      "url": "https://sunnah.com/nasai:5353",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "nasai",
+      "number": 5758,
+      "url": "https://sunnah.com/nasai:5758",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 1,
+      "url": "https://sunnah.com/ibnmajah:1",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 311,
+      "url": "https://sunnah.com/ibnmajah:311",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 620,
+      "url": "https://sunnah.com/ibnmajah:620",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 930,
+      "url": "https://sunnah.com/ibnmajah:930",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 1240,
+      "url": "https://sunnah.com/ibnmajah:1240",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 1549,
+      "url": "https://sunnah.com/ibnmajah:1549",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 1859,
+      "url": "https://sunnah.com/ibnmajah:1859",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 2172,
+      "url": "https://sunnah.com/ibnmajah:2172",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 2481,
+      "url": "https://sunnah.com/ibnmajah:2481",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 2793,
+      "url": "https://sunnah.com/ibnmajah:2793",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 3102,
+      "url": "https://sunnah.com/ibnmajah:3102",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 3412,
+      "url": "https://sunnah.com/ibnmajah:3412",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 3722,
+      "url": "https://sunnah.com/ibnmajah:3722",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 4031,
+      "url": "https://sunnah.com/ibnmajah:4031",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "ibnmajah",
+      "number": 4341,
+      "url": "https://sunnah.com/ibnmajah:4341",
+      "matched": true,
+      "word_overlap": 1.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "النص العربي مطابق للصفحة"
+    },
+    {
+      "collection": "malik",
+      "number": 1,
+      "url": "https://sunnah.com/malik:1",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 132,
+      "url": "https://sunnah.com/malik:132",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 263,
+      "url": "https://sunnah.com/malik:263",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 394,
+      "url": "https://sunnah.com/malik:394",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 527,
+      "url": "https://sunnah.com/malik:527",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 658,
+      "url": "https://sunnah.com/malik:658",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 791,
+      "url": "https://sunnah.com/malik:791",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 922,
+      "url": "https://sunnah.com/malik:922",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1061,
+      "url": "https://sunnah.com/malik:1061",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1195,
+      "url": "https://sunnah.com/malik:1195",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1327,
+      "url": "https://sunnah.com/malik:1327",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1459,
+      "url": "https://sunnah.com/malik:1459",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1594,
+      "url": "https://sunnah.com/malik:1594",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1725,
+      "url": "https://sunnah.com/malik:1725",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    },
+    {
+      "collection": "malik",
+      "number": 1858,
+      "url": "https://sunnah.com/malik:1858",
+      "matched": false,
+      "word_overlap": 0.0,
+      "checked_at": "2026-12-30T17:17:00Z",
+      "note": "الصفحة مش موجودة على sunnah.com بالرقم ده"
+    }
+  ],
+  "word_overlap_note": "النسبة الجزئية (word_overlap) بتتأثر بنسخة صفحة sunnah.com اللي اتقارنت وقت الفحص: النص اللي بيتعرض على الصفحة بيتغير، فالرقم بيتغير معاه. الحكم matched مش بيتأثر — ده اللي بيعتمد عليه الرابط."
+}
