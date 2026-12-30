@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نزّل سَكِينَة — تطبيق إسلامي مجاني</title>
+<meta name="description" content="سَكِينَة: مصحف ومواقيت صلاة وأذكار. تطبيق مجاني بلا إعلانات، لأندرويد.">
+<meta property="og:title" content="نزّل سَكِينَة">
+<meta property="og:description" content="مصحف ومواقيت صلاة وأذكار. مجاني بلا إعلانات.">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #f4efe6; color: #14201b;
+         font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, sans-serif;
+         line-height: 1.85; display: flex; align-items: center; justify-content: center;
+         padding: 1.5rem 1.1rem 2.5rem; }
+  main { width: 100%; max-width: 27rem; }
+  .mark { width: 4.5rem; height: 4.5rem; border-radius: 1.25rem; background: #173f34;
+          display: grid; place-items: center; margin: 0 auto 1.1rem; }
+  .mark span { color: #d9c08a; font-size: 2.1rem; line-height: 1; }
+  h1 { font-size: 2.1rem; margin: 0 0 .35rem; color: #0e3b2e; text-align: center; letter-spacing: 0; }
+  .tagline { text-align: center; color: #44574d; margin: 0 0 1.6rem; font-size: 1.02rem; }
+  .card { background: #fff; border: 1px solid #e3dccb; border-radius: 18px; padding: 1.35rem 1.25rem; }
+  .btn { display: block; text-align: center; text-decoration: none; background: #173f34; color: #fdfaf3;
+         font-size: 1.16rem; font-weight: 700; padding: .95rem 1rem; border-radius: 14px; }
+  .btn:active { background: #0e2c25; }
+  .btn[aria-disabled="true"] { background: #8a9a92; }
+  .facts { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap;
+           margin: 1rem 0 0; padding: 0; list-style: none; color: #5c6b63; font-size: .93rem; }
+  .facts li { background: #f4efe6; border-radius: 999px; padding: .18rem .7rem; }
+  .note { margin: 1.1rem 0 0; font-size: .93rem; color: #44574d; }
+  .alt { text-align: center; margin: 1.2rem 0 0; font-size: .9rem; color: #5c6b63; }
+  .alt a { color: #173f34; }
+  footer { text-align: center; margin-top: 1.6rem; font-size: .82rem; color: #6d7b73; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark" aria-hidden="true"><span>﷽</span></div>
+  <h1>سَكِينَة</h1>
+  <p class="tagline">مصحف، ومواقيت صلاة، وأذكار — مجاني، بلا إعلانات، بلا حساب.</p>
+
+  <div class="card">
+    <a class="btn" id="download" href="https://github.com/darkstore-eg/sakinah/releases" aria-disabled="true">
+      نزّل التطبيق
+    </a>
+    <ul class="facts">
+      <li>لأندرويد</li>
+      <li id="version">أحدث نسخة</li>
+      <li id="size" hidden></li>
+    </ul>
+    <p class="note">
+      بعد التنزيل، أندرويد هيطلب منك السماح بتثبيت التطبيقات من خارج المتجر — اسمح مرة واحدة،
+      وبعدها التطبيق بيتثبّت عادي.
+    </p>
+  </div>
+
+  <p class="alt">
+    <a href="https://github.com/darkstore-eg/sakinah/releases" id="all-releases">كل النسخ السابقة</a>
+    ·
+    <a href="https://darkstore-eg.github.io/sakinah/privacy/">سياسة الخصوصية</a>
+  </p>
+  <footer>سَكِينَة لا يجمع أي بيانات. التفاصيل في سياسة الخصوصية.</footer>
+</main>
+
+<script>
+// The download button points at whatever the release workflow last published:
+// updates/latest.json is rewritten by build-apk.yml in the same run that
+// uploads the APK, so this page cannot go stale and the link never changes.
+(function () {
+  var MANIFEST = 'https://raw.githubusercontent.com/darkstore-eg/sakinah/main/updates/latest.json';
+  var btn = document.getElementById('download');
+  var version = document.getElementById('version');
+  var size = document.getElementById('size');
+
+  function humanSize(bytes) {
+    if (!bytes || bytes < 0) return '';
+    var mb = bytes / (1024 * 1024);
+    return (mb >= 10 ? Math.round(mb) : mb.toFixed(1)) + ' ميجا';
+  }
+
+  fetch(MANIFEST, { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('manifest ' + r.status); return r.json(); })
+    .then(function (m) {
+      if (!m || !m.download_url) throw new Error('manifest has no download_url');
+      btn.href = m.download_url;
+      btn.removeAttribute('aria-disabled');
+      if (m.latest_version) version.textContent = 'الإصدار ' + m.latest_version;
+      var text = humanSize(m.download_size_bytes);
+      if (text) { size.textContent = text; size.hidden = false; }
+    })
+    .catch(function () {
+      // No manifest (offline, or the file moved): the releases page still has
+      // every build, so the button goes there instead of failing silently.
+      btn.href = 'https://github.com/darkstore-eg/sakinah/releases';
+      btn.removeAttribute('aria-disabled');
+      version.textContent = 'كل النسخ';
+    });
+})();
+</script>
+</body>
+</html>
