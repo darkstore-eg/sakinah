@@ -1,0 +1,17 @@
+name: sakina_prayer_logic
+description: "SAKINA prayer, qibla and hijri logic: pure local computation, no network, no Flutter widgets."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.25.0
