@@ -167,14 +167,25 @@ An adhan alert is built to behave like an alarm, not like a message:
 
 ### Sound
 
-A short chime ships with the app: `apps/mobile/android/app/src/main/res/raw/
-adhan_chime.mp3`, synthesised inside the project (four bell tones, exponential
-decay) so it carries no third-party licence. The settings screen offers
-«تنبيه قصير» and «صامت», and the choice is stored with the switches.
+Three sounds ship, and the choice is stored with the switches:
 
-A recorded adhan (a real muezzin) is **not** bundled: the licence for a
-recording is not settled. Adding one is a data change, not a code change: drop
-the file into `res/raw/`, add a value to `AdhanSound` in
+* **أذان كامل** — a real recording, `apps/mobile/android/app/src/main/res/raw/
+  adhan_full.mp3` (1:26). Aaqib Azeez, CC0 (public domain dedication),
+  Wikimedia Commons. CC0 asks for no attribution; the app credits it anyway
+  under the version on the settings screen.
+* **تنبيه قصير** — `res/raw/adhan_chime.mp3`, synthesised inside the project
+  (four bell tones, exponential decay), so it carries no third-party licence.
+  This is the default.
+* **صامت** — vibration and the full-screen alert, no sound.
+
+`apps/mobile/assets/audio/adhan_28s.wav` is the same recording cut to 28
+seconds: iOS refuses a notification sound longer than 30 seconds. It is kept
+in the repository but **not** bundled or declared in the pubspec, because this
+build has no iOS target; when one exists, declare it and pass it as the Darwin
+sound.
+
+Adding another recording is a data change, not a code change: drop the file
+into `res/raw/`, add a value to `AdhanSound` in
 `packages/adhan/lib/src/preferences.dart` whose `rawResource` is that file
 name, and the channel, the schedule and the settings list pick it up.
 
