@@ -1,0 +1,24 @@
+Source: GeoNames
+Resource: GeoNames geographical database extract, Egypt (country file EG.zip in the dump; XX.zip pattern per readme)
+Accessed: 2026-12-30
+Official readme: https://download.geonames.org/export/dump/readme.txt
+Official about page: https://www.geonames.org/about.html
+License: Creative Commons Attribution 4.0 License
+License URL: https://creativecommons.org/licenses/by/4.0/
+
+Terms stated in the official readme:
+- "This work is licensed under a Creative Commons Attribution 4.0 License"
+- "The Data is provided 'as is' without warranty or any representation of accuracy, timeliness or completeness."
+- Data format: tab-delimited text, UTF-8. Coordinates are WGS84. Timezone is the IANA timezone id.
+
+Attribution to show in-app:
+GeoNames geographical database (https://www.geonames.org), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Egypt extract, snapshot date and file hash recorded in the source manifest. Changes: filtered to Egypt and reviewed place names (indicate changes per CC BY 4.0).
+
+Operational conditions for SAKINA:
+- Attribute GeoNames with a link to the license, and indicate if changes were made (filtering/renaming).
+- Data is "as is": Arabic names and coordinates for Egyptian governorates/cities must be reviewed before release; do not present unreviewed rows as verified.
+- Alternate names (alternateNamesV2) are a separate file; if Arabic names come from there, that file needs its own pinned snapshot/hash in the manifest.
+
+BLOCKED:
+- No Egypt snapshot is pinned in the repo yet, so the EG data-file SHA-256, snapshot date, and row count are BLOCKED until EG.zip (and alternateNamesV2 if used) is downloaded once, stored, filtered reproducibly, and hashed.
+- Manual review of Egyptian Arabic place names is NOT DONE.
