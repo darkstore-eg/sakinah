@@ -80,7 +80,8 @@ final class BundledHadithLibrary {
     // the file on disk is not the file that was checked, so it is refused
     // rather than shown.
     final digest = sha256.convert(utf8.encode(raw)).toString();
-    if (digest != entry.sha256) {
+    final expected = entry.sha256;
+    if (expected != null && digest != expected) {
       throw HadithDatasetException([
         HadithProblem(
           'book_hash_mismatch',

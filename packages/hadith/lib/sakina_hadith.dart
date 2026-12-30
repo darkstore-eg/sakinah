@@ -24,6 +24,7 @@ export 'src/licence.dart';
 export 'src/hadith_section.dart';
 export 'src/loader.dart';
 export 'src/problem.dart';
+export 'src/remote.dart';
 export 'src/search_index.dart';
 export 'src/share_text.dart';
 export 'src/store.dart';

@@ -15,7 +15,7 @@ final class HadithBookEntry {
     required this.hadiths,
     required this.graded,
     required this.bytes,
-    required this.sha256,
+    this.sha256,
   });
 
   final String id;
@@ -33,7 +33,11 @@ final class HadithBookEntry {
   final int hadiths;
   final int graded;
   final int bytes;
-  final String sha256;
+
+  /// The book file's hash, when the build ships one file per book. A build
+  /// that ships one file per collection leaves this null and the collection's
+  /// own hash is the check.
+  final String? sha256;
 
   bool covers(int number) => number >= first && number <= last;
 }
@@ -47,6 +51,9 @@ final class HadithCollectionEntry {
     required this.hadiths,
     required this.graded,
     required this.books,
+    this.file,
+    this.bytes,
+    this.sha256,
   });
 
   final String id;
@@ -61,6 +68,14 @@ final class HadithCollectionEntry {
   final int hadiths;
   final int graded;
   final List<HadithBookEntry> books;
+
+  /// The file this collection is downloaded from, when the dataset is served
+  /// rather than bundled. Null in a build that carries its books.
+  final String? file;
+
+  /// That file's size and hash, checked before any record is read.
+  final int? bytes;
+  final String? sha256;
 
   HadithBookEntry? bookForHadith(int number) {
     for (final book in books) {
@@ -92,6 +107,10 @@ final class HadithIndex {
     'generated_at',
     'licences',
     'collections',
+    // Where the files are served from, and how the dataset is split. Both are
+    // provenance for a reader of the manifest; neither is read as data.
+    'storage',
+    'split',
   };
 
   final String datasetId;
@@ -214,6 +233,8 @@ final class HadithIndex {
       'graded',
       'bytes',
       'books',
+      'file',
+      'sha256',
     };
     rejectUnknownKeys(json, keys, 'المجموعة');
     final booksJson = readList(json['books'], 'المجموعة.books');
@@ -223,6 +244,9 @@ final class HadithIndex {
       nameSource: readOptionalString(json, 'name_source'),
       hadiths: readInt(json, 'hadiths', 'المجموعة'),
       graded: readInt(json, 'graded', 'المجموعة'),
+      file: readOptionalString(json, 'file'),
+      bytes: readOptionalInt(json, 'bytes'),
+      sha256: readOptionalString(json, 'sha256'),
       books: List<HadithBookEntry>.unmodifiable([
         for (var i = 0; i < booksJson.length; i++)
           _book(readObject(booksJson[i], 'المجموعة.books[$i]')),
@@ -252,7 +276,7 @@ final class HadithIndex {
       hadiths: readInt(json, 'hadiths', 'الكتاب'),
       graded: readInt(json, 'graded', 'الكتاب'),
       bytes: readInt(json, 'bytes', 'الكتاب'),
-      sha256: readText(json, 'sha256', 'الكتاب'),
+      sha256: readOptionalString(json, 'sha256'),
     );
   }
 }

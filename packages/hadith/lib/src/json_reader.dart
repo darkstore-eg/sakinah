@@ -48,6 +48,15 @@ String readText(Map<String, Object?> json, String key, String where) {
   return value;
 }
 
+int? readOptionalInt(Map<String, Object?> json, String key) {
+  final value = json[key];
+  if (value == null) return null;
+  if (value is! int) {
+    throw FormatException('$key: متوقع عدد صحيح أو null');
+  }
+  return value;
+}
+
 String? readOptionalString(Map<String, Object?> json, String key) {
   final value = json[key];
   if (value == null) return null;
