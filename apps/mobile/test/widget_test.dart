@@ -229,7 +229,7 @@ void main() {
     // One switch per prayer, read from packages/adhan's preferences: the
     // settings model keeps no second copy of them. Sunrise is shown in the
     // prayer list but is not a prayer, so it never gets a switch.
-    expect(find.text('تنبيه الأذان'), findsWidgets);
+    expect(find.text('الإشعارات'), findsWidgets);
     expect(find.byType(SwitchListTile), findsNWidgets(5));
     for (final label in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
       expect(find.text(label), findsWidgets, reason: label);
