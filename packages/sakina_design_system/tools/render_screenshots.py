@@ -66,7 +66,7 @@ def base():
 
 # ---- Home ----
 img,d=base()
-text(d,(340,26),"سَكينة",KUFI_B(30),INK)
+text(d,(340,26),"سَكِينَة",KUFI_B(30),INK)
 badge(d,150,36)
 text(d,(340,74),"القاهرة - ١١ رجب ١٤٤٨هـ",SANS(13),MUTED)
 rr(d,(20,104,340,204),26,fill=DEEP)

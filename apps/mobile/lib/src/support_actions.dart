@@ -1,3 +1,4 @@
+import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,7 +14,7 @@ const kPlayStoreUrl =
 
 /// The share message: what the app is, and where to get it.
 const kShareText =
-    'سَكينة — مواقيت الصلاة والقبلة والتقويم الهجري، مجاني بالكامل '
+    '$kAppNameAr — مواقيت الصلاة والقبلة والتقويم الهجري، مجاني بالكامل '
     'وبدون إعلانات.\n$kPlayStoreUrl';
 
 /// Opening things outside the app: the mail composer, the share sheet,
@@ -29,7 +30,7 @@ class SupportActions {
     final uri = Uri(
       scheme: 'mailto',
       path: address,
-      query: 'subject=${Uri.encodeComponent('سَكينة')}',
+      query: 'subject=${Uri.encodeComponent(kAppNameAr)}',
     );
     return _launch(uri);
   }

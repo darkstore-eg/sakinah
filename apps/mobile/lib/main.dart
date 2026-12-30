@@ -218,7 +218,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
-      title: 'سَكينة',
+      title: kAppNameAr,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -298,7 +298,7 @@ class _LoadingScreen extends StatelessWidget {
   Widget build(BuildContext context) => const Directionality(
     textDirection: TextDirection.rtl,
     child: Scaffold(
-      body: Center(child: Text('سَكينة', style: SakinaType.display)),
+      body: Center(child: Text(kAppNameAr, style: SakinaType.display)),
     ),
   );
 }
@@ -508,7 +508,7 @@ class _UnsupportedTimezone extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('سَكينة', style: SakinaType.display),
+              const Text(kAppNameAr, style: SakinaType.display),
               const SizedBox(height: SakinaSpacing.lg),
               Text(
                 'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
