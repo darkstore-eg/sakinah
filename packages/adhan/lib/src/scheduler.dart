@@ -125,7 +125,8 @@ final class AdhanScheduler {
 
     await gateway.cancel(state.ids);
     for (final occurrence in occurrences) {
-      await gateway.schedule(occurrence, exact: exact);
+      await gateway.schedule(occurrence,
+          exact: exact, sound: preferences.sound);
     }
     final ids = [for (final occurrence in occurrences) occurrence.id];
     await _saveState(_PlanState(signature: signature, ids: ids));
@@ -144,6 +145,36 @@ final class AdhanScheduler {
   Future<bool> requestExactAlarms() async {
     await gateway.initialize();
     return gateway.requestExactAlarms();
+  }
+
+  /// Posts one adhan notification right now, with the sound the user picked,
+  /// so they can prove to themselves that the alert works on their phone
+  /// before it matters at Fajr.
+  Future<void> testNotification() async {
+    await gateway.initialize();
+    final preferences = await preferencesStore.load();
+    await gateway.showTest(preferences.sound);
+  }
+
+  /// What the settings screen shows next to each permission row.
+  Future<bool> notificationsAllowed() async {
+    await gateway.initialize();
+    return gateway.notificationsAllowed();
+  }
+
+  Future<bool> canScheduleExactAlarms() async {
+    await gateway.initialize();
+    return gateway.canScheduleExactAlarms();
+  }
+
+  Future<void> openNotificationSettings() async {
+    await gateway.initialize();
+    await gateway.openNotificationSettings();
+  }
+
+  Future<void> openBatterySettings() async {
+    await gateway.initialize();
+    await gateway.openBatterySettings();
   }
 
   String _signatureFor({
