@@ -20,6 +20,20 @@ class QuranHost extends StatefulWidget {
 class _QuranHostState extends State<QuranHost> {
   Future<QuranText>? _text;
 
+  /// One recitation controller for the section: the player lives as long as
+  /// the tab does, and the reader stops it when it is left.
+  late final RecitationController _recitation = RecitationController(
+    client: HttpMp3QuranClient(),
+    player: JustAudioRecitationPlayer(),
+    reciter: HttpMp3QuranClient.shipped.first,
+  );
+
+  @override
+  void dispose() {
+    _recitation.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -37,6 +51,7 @@ class _QuranHostState extends State<QuranHost> {
           text: text,
           pages: widget.pages,
           initialPage: page,
+          recitation: _recitation,
         ),
       ),
     );

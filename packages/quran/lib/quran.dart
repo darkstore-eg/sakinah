@@ -5,6 +5,8 @@
 /// JSON file from the KFGQPC 3.0 data set keyed by page, line and ayah.
 library;
 
+export 'src/audio/just_audio_player.dart';
+export 'src/audio/recitation.dart';
 export 'src/model.dart';
 export 'src/pages.dart';
 export 'src/screens.dart';

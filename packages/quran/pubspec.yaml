@@ -10,6 +10,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  just_audio: ^0.10.6
   material_ui: ^1.1.0
   sakina_design_system:
     path: ../sakina_design_system
