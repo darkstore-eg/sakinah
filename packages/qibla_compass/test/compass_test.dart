@@ -214,8 +214,9 @@ void main() {
     });
 
     test('an upright phone points with the back of the phone', () {
-      final frame =
-          frameFromSample(sampleFor(yawDegrees: 137, pitchDegrees: 90))!;
+      final frame = frameFromSample(
+        sampleFor(yawDegrees: 137, pitchDegrees: 90),
+      )!;
       // The top of the screen is vertical: no horizontal direction left.
       expect(frame.horizontalityTopOfScreen, closeTo(0, 0.001));
       expect(frame.horizontalityBackOfScreen, closeTo(1, 0.001));
@@ -364,10 +365,16 @@ void main() {
         compass: compass,
       );
       expect(headings, isNotEmpty);
-      expect(spread(headings), lessThan(6),
-          reason: 'smoothed heading should stay put, got ${spread(headings)}°');
-      expect(travel(headings), lessThan(20),
-          reason: 'the needle should not travel, got ${travel(headings)}°');
+      expect(
+        spread(headings),
+        lessThan(6),
+        reason: 'smoothed heading should stay put, got ${spread(headings)}°',
+      );
+      expect(
+        travel(headings),
+        lessThan(20),
+        reason: 'the needle should not travel, got ${travel(headings)}°',
+      );
       expect(compass.status, CompassStatus.ready);
       expect(compass.quality, CompassQuality.good);
       expect(compass.headingDegrees!, closeTo(137, 6));
@@ -404,13 +411,12 @@ void main() {
 
   group('noise and jitter', () {
     test('a deadband hides noise that is too small to see', () {
-      final headings = rest(
-        yawDegrees: 137,
-        pitchDegrees: 0,
-        magNoise: 0.2,
+      final headings = rest(yawDegrees: 137, pitchDegrees: 0, magNoise: 0.2);
+      expect(
+        travel(headings),
+        lessThan(1),
+        reason: 'tiny noise must not move the needle at all',
       );
-      expect(travel(headings), lessThan(1),
-          reason: 'tiny noise must not move the needle at all');
     });
 
     test('a real turn still comes through the deadband', () {
@@ -551,10 +557,7 @@ void main() {
       final random = math.Random(9);
       for (var i = 0; i < 40; i++) {
         compass.addSample(
-          withNoise(
-            sampleFor(yawDegrees: 137, hardIron: offset),
-            random,
-          ),
+          withNoise(sampleFor(yawDegrees: 137, hardIron: offset), random),
           at: Duration(milliseconds: 200 * (t + i)),
         );
       }
