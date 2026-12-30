@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
 import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
+import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
@@ -13,6 +14,7 @@ import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_update/sakina_update.dart';
 
 import 'src/app_version.dart';
+import 'src/books_service.dart';
 import 'src/compass_source.dart';
 import 'src/hadith_actions.dart';
 import 'src/hadith_saved_store.dart';
@@ -605,6 +607,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       nextPrayerTime = clock(tomorrow, Prayer.fajr);
     }
     final settings = widget.settings;
+    // Empty means this build has no books service, and the shell offers no
+    // tab for it. Read on every build, so an address set in settings shows
+    // the tab immediately instead of after a restart.
+    final booksUrl = resolveBooksServiceUrl(settings);
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
@@ -634,6 +640,15 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       ],
       selectedCityId: city.id,
       quranScreen: const QuranHost(),
+      booksScreen: booksUrl.isEmpty
+          ? null
+          : SakinaBooksSearchScreen(
+              onSearch: BooksSearchClient(
+                baseUrl: booksUrl,
+                httpGet: const HttpBooksGetter().call,
+                networkProbe: const DnsNetworkProbe().call,
+              ).search,
+            ),
       hadithScreen: _hadithAvailable
           ? SakinaHadithSection(
               library: _hadithLibrary,
@@ -663,6 +678,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
             ),
         ],
         adhanNote: _adhanNote,
+        booksServiceLabel: booksServiceHostLabel(booksUrl),
       ),
       onAdhanToggle: _toggleAdhan,
       onSettingsFieldTap: _openChoice,
@@ -705,6 +721,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   }
 
   Future<void> _openChoice(SettingsField field) async {
+    if (field == SettingsField.booksService) {
+      await _openBooksService();
+      return;
+    }
     final options = choicesFor(field);
     if (options.isEmpty) return;
     await Navigator.of(context).push(
@@ -720,6 +740,26 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     );
   }
 
+  /// The advanced row: the books search address. Saving it stores the value
+  /// and the shell rebuilds with the tab, without a restart.
+  Future<void> _openBooksService() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaTextEntryScreen(
+          title: 'خدمة البحث في الكتب',
+          initialValue: widget.settings.booksServiceUrl,
+          hint: 'https://…',
+          help:
+              'عنوان خدمة البحث في الكتب. سيبه فاضي لو مش عايز '
+              'قسم البحث في الكتب يظهر خالص.',
+          onSave: (value) => widget.onSettingsChanged(
+            widget.settings.copyWith(booksServiceUrl: value),
+          ),
+        ),
+      ),
+    );
+  }
+
   static String _fieldTitle(SettingsField field) => switch (field) {
     SettingsField.city => 'اختيار المدينة',
     SettingsField.method => 'طريقة الحساب',
@@ -727,6 +767,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     SettingsField.theme => 'المظهر',
     SettingsField.textSize => 'حجم الخط',
     SettingsField.hijriAdjustment => 'التاريخ الهجري',
+    SettingsField.booksService => 'خدمة البحث في الكتب',
   };
 
   static String _selectedId(SettingsField field, AppSettings settings) =>
@@ -737,6 +778,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         SettingsField.theme => settings.theme.name,
         SettingsField.textSize => settings.textSize.name,
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
+        SettingsField.booksService => settings.booksServiceUrl,
       };
 
   Future<void> _openSupport() async {

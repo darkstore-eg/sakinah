@@ -523,6 +523,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_books_search:
+    dependency: "direct main"
+    description:
+      path: "../../packages/books_search"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_core:
     dependency: "direct main"
     description:

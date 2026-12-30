@@ -1,0 +1,23 @@
+name: sakina_books_search
+description: "SAKINA books search: the client for the text-search service, the result model, and the «دوّر في الكتب» screen. Search over digitised heritage books, never an answer and never a fatwa. No cache, no model, no formatting."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  sakina_design_system:
+    path: ../sakina_design_system
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

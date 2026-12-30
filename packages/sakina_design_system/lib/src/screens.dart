@@ -118,7 +118,11 @@ class SakinaHomeScreen extends StatelessWidget {
   final String nextPrayerTime;
   final String cityName;
   final String hijriLabel;
-  final void Function(int index)? onShortcut;
+
+  /// A home shortcut. It names the section, not a position in the bar:
+  /// the bar gains and loses optional sections, and a number written here
+  /// would point at the wrong one the day a tab is added.
+  final void Function(SakinaTab tab)? onShortcut;
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -212,7 +216,7 @@ class SakinaHomeScreen extends StatelessWidget {
                   child: ShortcutTile(
                     icon: Icons.menu_book_outlined,
                     label: 'القرآن',
-                    onTap: () => onShortcut?.call(1),
+                    onTap: () => onShortcut?.call(SakinaTab.quran),
                   ),
                 ),
                 const SizedBox(width: SakinaSpacing.sm),
@@ -220,7 +224,7 @@ class SakinaHomeScreen extends StatelessWidget {
                   child: ShortcutTile(
                     icon: Icons.explore_outlined,
                     label: 'القبلة',
-                    onTap: () => onShortcut?.call(2),
+                    onTap: () => onShortcut?.call(SakinaTab.qibla),
                   ),
                 ),
                 const SizedBox(width: SakinaSpacing.sm),
@@ -228,7 +232,7 @@ class SakinaHomeScreen extends StatelessWidget {
                   child: ShortcutTile(
                     icon: Icons.favorite_outline,
                     label: 'الأذكار',
-                    onTap: () => onShortcut?.call(3),
+                    onTap: () => onShortcut?.call(SakinaTab.adhkar),
                   ),
                 ),
                 const SizedBox(width: SakinaSpacing.sm),
@@ -236,7 +240,7 @@ class SakinaHomeScreen extends StatelessWidget {
                   child: ShortcutTile(
                     icon: Icons.settings_outlined,
                     label: 'الإعدادات',
-                    onTap: () => onShortcut?.call(4),
+                    onTap: () => onShortcut?.call(SakinaTab.settings),
                   ),
                 ),
               ],
@@ -551,6 +555,19 @@ class SakinaCityPickerScreen extends StatelessWidget {
       );
 }
 
+/// The sections the shell can show, in bar order.
+///
+/// The bar is built from the sections a build actually has, so a missing
+/// one leaves no gap and no number to renumber: every section is looked up
+/// by name, never by position. That is what lets the hadith dataset, the
+/// books service and the adhkar corpus arrive or leave without touching a
+/// single index.
+enum SakinaTab { home, quran, hadith, books, qibla, adhkar, settings }
+
+/// What the books section is called in the bar and on its screen. It says
+/// what the screen does — searching books — and not what it does not do.
+const String kBooksTabLabel = 'دوّر في الكتب';
+
 /// Bottom navigation shell wiring the five screens (RTL order).
 ///
 /// Home, qibla and settings take real values from the app; the Quran and
@@ -574,6 +591,7 @@ class SakinaShell extends StatefulWidget {
     this.quranScreen,
     this.hadithScreen,
     this.adhkarScreen,
+    this.booksScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -606,6 +624,12 @@ class SakinaShell extends StatefulWidget {
   /// The adhkar section, supplied by the app so this package stays free of
   /// the corpus asset. Null keeps the placeholder screen.
   final Widget? adhkarScreen;
+
+  /// The books search section, supplied by the app because it needs a
+  /// service address this package knows nothing about. Null means the
+  /// build has no books service and the bar does not offer the tab: a tab
+  /// that opens a service which is not there is worse than no tab.
+  final Widget? booksScreen;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -625,32 +649,34 @@ class SakinaShell extends StatefulWidget {
 }
 
 class _SakinaShellState extends State<SakinaShell> {
-  int _index = 0;
+  /// Which section is showing, by name. A section can appear or disappear
+  /// between builds (the books service set in settings, the hadith dataset
+  /// finishing its load), and a stored number would then point at a
+  /// neighbour.
+  SakinaTab _selected = SakinaTab.home;
 
-  /// The Quran section is built on first visit, not at app start: its text
-  /// asset is 1.6 MB and nobody needs it parsed while looking at prayer
-  /// times. Until then the tab holds an empty box.
-  bool _quranVisited = false;
+  /// The sections whose content has been built. A section is built on its
+  /// first visit and then stays alive in the [IndexedStack]: the Quran's
+  /// 1.6 MB text, the adhkar corpus and the hadith index are parsed once,
+  /// and coming back to a tab never re-parses them or rebuilds a
+  /// controller. Nothing heavy is parsed at app start either, because an
+  /// unvisited section holds an empty box.
+  final Set<SakinaTab> _visited = <SakinaTab>{SakinaTab.home};
 
-  /// The hadith section is built on first visit too: it reads its asset
-  /// index and a book on demand, and nothing should be parsed before the
-  /// reader asks for it.
-  bool _hadithVisited = false;
+  /// The sections this build offers, in bar order.
+  List<SakinaTab> get _tabs => <SakinaTab>[
+        SakinaTab.home,
+        SakinaTab.quran,
+        if (widget.hadithScreen != null) SakinaTab.hadith,
+        if (widget.booksScreen != null) SakinaTab.books,
+        SakinaTab.qibla,
+        SakinaTab.adhkar,
+        SakinaTab.settings,
+      ];
 
-  /// The adhkar section is built on first visit too: its corpus is a
-  /// 184 KB asset, and nothing should be parsed while the user is looking
-  /// at prayer times.
-  bool _adhkarVisited = false;
-
-  /// Where the adhkar tab sits: the hadith tab is optional and shifts
-  /// everything after it.
-  int get _adhkarIndex => widget.hadithScreen != null ? 4 : 3;
-
-  void _select(int i) => setState(() {
-        _index = i;
-        if (i == 1) _quranVisited = true;
-        if (widget.hadithScreen != null && i == 2) _hadithVisited = true;
-        if (i == _adhkarIndex) _adhkarVisited = true;
+  void _select(SakinaTab tab) => setState(() {
+        _selected = tab;
+        _visited.add(tab);
       });
 
   /// Rows a build without a settings store can honour: the values it
@@ -681,93 +707,115 @@ class _SakinaShellState extends State<SakinaShell> {
 
   @override
   Widget build(BuildContext context) {
-    final hadith = widget.hadithScreen;
-    // The home shortcuts use the original five-screen numbering; when the
-    // hadith section is present it sits at index 2 and everything after it
-    // shifts by one.
-    int pageFor(int shortcut) =>
-        hadith != null && shortcut >= 2 ? shortcut + 1 : shortcut;
-    final pages = <Widget>[
-      SakinaHomeScreen(
-        prayers: widget.prayers,
-        nextPrayer: widget.nextPrayer,
-        nextPrayerTime: widget.nextPrayerTime,
-        cityName: widget.cityName,
-        hijriLabel: widget.hijriLabel,
-        onShortcut: (i) => _select(pageFor(i)),
-      ),
-      _quranVisited
-          ? (widget.quranScreen ?? const SakinaQuranScreen())
-          : const SizedBox.shrink(),
-      if (hadith != null) _hadithVisited ? hadith : const SizedBox.shrink(),
-      SakinaQiblaScreen(
-        qiblaBearingDegrees: widget.qiblaBearingDegrees,
-        compassStatus: widget.compassStatus,
-        headingDegrees: widget.headingDegrees,
-        arabicDigits: widget.arabicDigits,
-      ),
-      _adhkarVisited
-          ? (widget.adhkarScreen ?? const SakinaAdhkarScreen())
-          : const SizedBox.shrink(),
-      SakinaSettingsScreen(
-        values: widget.settingsValues ?? _valuesWithoutStore,
-        onFieldTap: widget.onSettingsFieldTap == null
-            ? null
-            : (field) {
-                if (field == SettingsField.city) {
-                  if (widget.onCitySelected != null) _pickCity();
-                  return;
-                }
-                widget.onSettingsFieldTap!(field);
-              },
-        onClockToggle: widget.onClockFormatChanged == null
-            ? null
-            : () => widget.onClockFormatChanged!(!widget.clockUse24Hour),
-        onDigitsToggle: widget.onDigitsChanged == null
-            ? null
-            : () => widget.onDigitsChanged!(!widget.arabicDigits),
-        onAdhanToggle: widget.onAdhanToggle,
-        onOpenSupport: widget.onOpenSupport,
-      ),
-    ];
+    final tabs = _tabs;
+    // A section that left the bar (the books service cleared) cannot stay
+    // selected; the shell shows home until the reader picks again.
+    final selected = tabs.contains(_selected) ? _selected : SakinaTab.home;
+    final index = tabs.indexOf(selected);
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        body: IndexedStack(index: _index, children: pages),
+        // Every visited section stays in the tree: switching tabs must not
+        // throw away the Quran's parsed text or a reading controller.
+        body: IndexedStack(
+          index: index,
+          children: <Widget>[for (final tab in tabs) _pageFor(tab)],
+        ),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _select,
-          destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              label: 'الرئيسية',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              label: 'القرآن',
-            ),
-            if (hadith != null)
-              const NavigationDestination(
-                icon: Icon(Icons.auto_stories_outlined),
-                label: 'الحديث',
-              ),
-            const NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              label: 'القبلة',
-            ),
-            const NavigationDestination(
-              icon: Icon(Icons.favorite_outline),
-              label: 'الأذكار',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              label: 'الإعدادات',
-            ),
-          ],
+          selectedIndex: index,
+          onDestinationSelected: (i) => _select(tabs[i]),
+          destinations: <Widget>[for (final tab in tabs) _destination(tab)],
         ),
       ),
     );
   }
+
+  /// The content of one section. An unvisited section is an empty box: it
+  /// is built the first time it is shown, never at app start.
+  Widget _pageFor(SakinaTab tab) {
+    final built = _visited.contains(tab);
+    return switch (tab) {
+      SakinaTab.home => SakinaHomeScreen(
+          prayers: widget.prayers,
+          nextPrayer: widget.nextPrayer,
+          nextPrayerTime: widget.nextPrayerTime,
+          cityName: widget.cityName,
+          hijriLabel: widget.hijriLabel,
+          onShortcut: _select,
+        ),
+      SakinaTab.quran => built
+          ? (widget.quranScreen ?? const SakinaQuranScreen())
+          : const SizedBox.shrink(),
+      SakinaTab.hadith => built
+          ? (widget.hadithScreen ?? const SizedBox.shrink())
+          : const SizedBox.shrink(),
+      SakinaTab.books => built
+          ? (widget.booksScreen ?? const SizedBox.shrink())
+          : const SizedBox.shrink(),
+      SakinaTab.qibla => SakinaQiblaScreen(
+          qiblaBearingDegrees: widget.qiblaBearingDegrees,
+          compassStatus: widget.compassStatus,
+          headingDegrees: widget.headingDegrees,
+          arabicDigits: widget.arabicDigits,
+        ),
+      SakinaTab.adhkar => built
+          ? (widget.adhkarScreen ?? const SakinaAdhkarScreen())
+          : const SizedBox.shrink(),
+      SakinaTab.settings => SakinaSettingsScreen(
+          values: widget.settingsValues ?? _valuesWithoutStore,
+          onFieldTap: widget.onSettingsFieldTap == null
+              ? null
+              : (field) {
+                  if (field == SettingsField.city) {
+                    if (widget.onCitySelected != null) _pickCity();
+                    return;
+                  }
+                  widget.onSettingsFieldTap!(field);
+                },
+          onClockToggle: widget.onClockFormatChanged == null
+              ? null
+              : () => widget.onClockFormatChanged!(!widget.clockUse24Hour),
+          onDigitsToggle: widget.onDigitsChanged == null
+              ? null
+              : () => widget.onDigitsChanged!(!widget.arabicDigits),
+          onAdhanToggle: widget.onAdhanToggle,
+          onOpenSupport: widget.onOpenSupport,
+        ),
+    };
+  }
+
+  /// One entry in the bar. The label lives next to the section it names, so
+  /// a section that is not in the bar has no label to drift.
+  NavigationDestination _destination(SakinaTab tab) => switch (tab) {
+        SakinaTab.home => const NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'الرئيسية',
+          ),
+        SakinaTab.quran => const NavigationDestination(
+            icon: Icon(Icons.menu_book_outlined),
+            label: 'القرآن',
+          ),
+        SakinaTab.hadith => const NavigationDestination(
+            icon: Icon(Icons.auto_stories_outlined),
+            label: 'الحديث',
+          ),
+        SakinaTab.books => const NavigationDestination(
+            icon: Icon(Icons.search),
+            label: kBooksTabLabel,
+          ),
+        SakinaTab.qibla => const NavigationDestination(
+            icon: Icon(Icons.explore_outlined),
+            label: 'القبلة',
+          ),
+        SakinaTab.adhkar => const NavigationDestination(
+            icon: Icon(Icons.favorite_outline),
+            label: 'الأذكار',
+          ),
+        SakinaTab.settings => const NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            label: 'الإعدادات',
+          ),
+      };
 }
 
 /// The update surface: shown when the release manifest names a newer build
