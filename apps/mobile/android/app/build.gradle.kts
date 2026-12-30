@@ -37,6 +37,10 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications 23 relies on Java 8+ library
+        // desugaring for scheduled notifications on older Android
+        // versions. Without this the Android build fails to link.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -45,7 +49,8 @@ android {
         // The application id Play will register. It cannot change after the
         // first upload, so it is spelled out here instead of being derived.
         applicationId = "com.sakina.sakina_mobile"
-        minSdk = flutter.minSdkVersion
+        // flutter_local_notifications 23 needs API 24 or newer.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Version code and name come from pubspec.yaml (version: 1.0.0+1).
         versionCode = flutter.versionCode
@@ -75,6 +80,10 @@ android {
                 }
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {
