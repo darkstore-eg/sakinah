@@ -15,7 +15,7 @@ name: aab
 
 on:
   push:
-    branches: [main, 'instinct2/play-prep']
+    branches: ['instinct2/play-prep']
   workflow_dispatch:
 
 permissions:
@@ -47,6 +47,20 @@ jobs:
 
       - name: pub get
         run: cd apps/mobile && flutter pub get
+
+      - name: size the Gradle JVM for the runner
+        # apps/mobile/android/gradle.properties is sized for a 1 CPU / 1.9 GiB
+        # build box (Xmx1024m, MaxMetaspaceSize=384m). A release bundle with R8
+        # and the current plugin set dies there with "Metaspace" and "Could not
+        # receive a message from the daemon". The runner has 16 GiB, so give
+        # Gradle room here rather than changing the small-box defaults.
+        run: |
+          {
+            echo 'org.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g'
+            echo 'org.gradle.parallel=true'
+            echo 'org.gradle.workers.max=4'
+          } >> apps/mobile/android/gradle.properties
+          tail -4 apps/mobile/android/gradle.properties
 
       - name: write the upload key
         env:
