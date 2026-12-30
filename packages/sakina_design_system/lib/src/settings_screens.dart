@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_name.dart';
+import 'bixel_credit.dart';
 import 'components.dart';
 import 'tokens.dart';
 
@@ -88,6 +89,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onDigitsToggle,
     this.onAdhanToggle,
     this.onOpenSupport,
+    this.onOpenBixel,
   });
 
   final SettingsValues values;
@@ -96,6 +98,10 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onDigitsToggle;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final VoidCallback? onOpenSupport;
+
+  /// Opens the studio's site. Null leaves the row badged instead of doing
+  /// nothing when tapped.
+  final VoidCallback? onOpenBixel;
 
   @override
   Widget build(BuildContext context) {
@@ -277,6 +283,8 @@ class SakinaSettingsScreen extends StatelessWidget {
                 style: SakinaType.body,
               ),
             ),
+            const SizedBox(height: SakinaSpacing.lg),
+            BixelCredit(onOpenSite: onOpenBixel),
             if (values.booksServiceLabel != null) ...[
               const SizedBox(height: SakinaSpacing.lg),
               // The last group on the screen, under everything a reader

@@ -5,6 +5,7 @@
 library sakina_design_system;
 
 export 'src/app_name.dart';
+export 'src/bixel_credit.dart';
 export 'src/tokens.dart';
 export 'src/theme.dart';
 export 'src/components.dart';
