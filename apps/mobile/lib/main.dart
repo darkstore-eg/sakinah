@@ -608,13 +608,17 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       MaterialPageRoute<void>(
         builder: (routeContext) => SakinaSupportScreen(
           email: kSupportEmail,
-          onContact: () => _run(routeContext, actions.email, 'مفيش تطبيق بريد'),
-          onShare: () =>
-              _run(routeContext, actions.share, 'مفيش تطبيق للمشاركة'),
-          onRate: () => _run(
+          onContact: () =>
+              _run(routeContext, actions.email, failure: 'مفيش تطبيق بريد'),
+          onShare: () => _run(
             routeContext,
-            actions.rate,
-            'مش قادرين نفتح المتجر على الجهاز ده',
+            actions.share,
+            // The share sheet is missing: put the text on the clipboard so
+            // the tap still leaves the person with something to paste.
+            onFailure: () async {
+              await Clipboard.setData(const ClipboardData(text: kShareText));
+              return 'مفيش تطبيق للمشاركة، والنص اتنسخ. الصقه في أي مكان.';
+            },
           ),
         ),
       ),
@@ -625,13 +629,16 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// open it with, instead of a tap that does nothing.
   Future<void> _run(
     BuildContext routeContext,
-    Future<bool> Function() action,
-    String failure,
-  ) async {
+    Future<bool> Function() action, {
+    String? failure,
+    Future<String> Function()? onFailure,
+  }) async {
     final ok = await action();
     if (ok || !routeContext.mounted) return;
+    final message = onFailure == null ? (failure ?? '') : await onFailure();
+    if (message.isEmpty || !routeContext.mounted) return;
     ScaffoldMessenger.of(routeContext)
-        .showSnackBar(SnackBar(content: Text(failure)));
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
