@@ -48,4 +48,34 @@ void main() {
       base.withPrayer(Prayer.fajr, true).signature,
     );
   });
+
+  test('the sound starts on the short chime, and silent really is silent', () {
+    expect(const AdhanPreferences().sound, AdhanSound.chime);
+    expect(AdhanSound.chime.playsSound, isTrue);
+    expect(AdhanSound.silent.playsSound, isFalse);
+  });
+
+  test('the chosen sound survives storage', () async {
+    final store = InMemoryKeyValueStore();
+    final preferencesStore = AdhanPreferencesStore(store: store);
+    await preferencesStore.save(
+      const AdhanPreferences().withSound(AdhanSound.silent),
+    );
+    expect((await preferencesStore.load()).sound, AdhanSound.silent);
+  });
+
+  test('an unknown stored sound falls back instead of breaking', () async {
+    final store = InMemoryKeyValueStore({
+      'sakina.adhan.preferences.v1': '{"sound":"trumpet"}',
+    });
+    expect(
+      (await AdhanPreferencesStore(store: store).load()).sound,
+      AdhanSound.chime,
+    );
+  });
+
+  test('the signature changes when the sound changes', () {
+    const base = AdhanPreferences();
+    expect(base.withSound(AdhanSound.silent).signature, isNot(base.signature));
+  });
 }
