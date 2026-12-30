@@ -47,7 +47,7 @@ void main() {
     WidgetTester tester, {
     required UpdateChecker checker,
     UpdateNoticeStore? noticeStore,
-    Future<bool> Function(Uri url)? opener,
+    UrlOpener? opener,
   }) async {
     // Tall enough that the whole surface builds: a short viewport would
     // leave the download button unbuilt and the test would pass by luck.
