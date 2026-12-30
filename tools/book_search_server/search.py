@@ -106,13 +106,19 @@ STOPWORDS = {normalize(w) for w in _STOPWORDS_RAW.split()}
 
 
 def query_terms(query):
+    """Terms to search for.
+
+    The dialect map is applied *before* the stopword filter: words like "ازاي"
+    are both a stopword and a dialect form of "كيف", and dropping them first
+    loses the mapping. The stopword form is still not searched on its own.
+    """
     terms = []
     for tok in normalize(query).split():
-        if tok in STOPWORDS or len(tok) < 2:
+        if len(tok) < 2:
             continue
-        if tok not in terms:
-            terms.append(tok)
         mapped = DIALECT.get(tok)
+        if tok not in STOPWORDS and tok not in terms:
+            terms.append(tok)
         if mapped and mapped not in terms:
             terms.append(mapped)
     return terms[:MAX_TERMS]

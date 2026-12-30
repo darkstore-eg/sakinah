@@ -94,12 +94,17 @@ String normalize(String text) {
 final Set<String> _stopwords =
     _stopwordsRaw.split(' ').map(normalize).where((w) => w.isNotEmpty).toSet();
 
+/// Terms to search for.
+///
+/// The dialect map is applied before the stopword filter: a word like "ازاي" is
+/// both a stopword and a dialect form of "كيف", and filtering first loses the
+/// mapping. Must stay identical to query_terms() in search.py.
 List<String> queryTerms(String query) {
   final terms = <String>[];
   for (final tok in normalize(query).split(' ')) {
-    if (tok.isEmpty || tok.length < 2 || _stopwords.contains(tok)) continue;
-    if (!terms.contains(tok)) terms.add(tok);
+    if (tok.length < 2) continue;
     final mapped = kDialect[tok];
+    if (!_stopwords.contains(tok) && !terms.contains(tok)) terms.add(tok);
     if (mapped != null && !terms.contains(mapped)) terms.add(mapped);
   }
   return terms.take(kMaxTerms).toList();
@@ -135,7 +140,7 @@ String makeSnippet(String text, List<String> terms, [int width = kSnippetChars])
 }
 
 class BookSearch {
-  BookSearch(String dbPath) : _db = sqlite3.open(dbPath, readOnly: true) {
+  BookSearch(String dbPath) : _db = sqlite3.open(dbPath, mode: OpenMode.readOnly) {
     _nDocs = _db.select('select count(*) as n from p').first['n'] as int;
     try {
       for (final row in _db.select('select term, doc from df')) {

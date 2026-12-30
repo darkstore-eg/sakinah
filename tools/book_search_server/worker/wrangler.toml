@@ -1,0 +1,20 @@
+name = "sakinah-answer"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Workers AI: no API key, no extra account. Billed as daily Neurons on this
+# Cloudflare account.
+[ai]
+binding = "AI"
+
+[vars]
+AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8"
+DAILY_LIMIT = "200"
+
+# Only secret needed:
+#   npx wrangler secret put APP_TOKEN
+#
+# Optional: bind KV so the per-token daily counter survives isolate restarts.
+# [[kv_namespaces]]
+# binding = "RATE_KV"
+# id = "<id from: npx wrangler kv namespace create RATE_KV>"

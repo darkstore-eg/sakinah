@@ -2,12 +2,21 @@
 // same questions on the same index. scripts/parity.sh builds the index, records
 // the Python answers, then runs this file.
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
-import 'package:sakinah_book_search/book_search.dart';
+import 'package:sqlite3/open.dart';
+
+import '../book_search.dart';
 import 'package:test/test.dart';
 
 void main() {
+  // Some machines have only libsqlite3.so.0 (no -dev package). CI installs the
+  // dev package; locally SAKINA_SQLITE_LIB can point at the versioned file.
+  final libPath = Platform.environment['SAKINA_SQLITE_LIB'];
+  if (libPath != null && libPath.isNotEmpty) {
+    open.overrideFor(OperatingSystem.linux, () => DynamicLibrary.open(libPath));
+  }
   final dbPath = Platform.environment['SAKINA_DB'];
   final expectedPath = Platform.environment['SAKINA_EXPECTED'];
 
