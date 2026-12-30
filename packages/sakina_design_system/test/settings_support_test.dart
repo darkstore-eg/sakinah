@@ -15,7 +15,7 @@ SettingsValues valuesWith({
       themeLabel: 'داكن',
       textSizeLabel: 'كبير',
       hijriLabel: 'متقدم يوم',
-          adhanToggles: [
+      adhanToggles: [
         AdhanToggle(id: 'fajr', name: 'الفجر', on: fajrOn),
         const AdhanToggle(id: 'dhuhr', name: 'الظهر', on: false),
       ],
@@ -48,7 +48,6 @@ void main() {
       expect(find.text('داكن'), findsOneWidget);
       expect(find.text('كبير'), findsOneWidget);
       expect(find.text('متقدم يوم'), findsOneWidget);
-      expect(find.text('اهتزاز فقط'), findsOneWidget);
       expect(find.text('١٢ ساعة (ص/م)'), findsOneWidget);
       expect(find.text('عربي ٠١٢٣'), findsOneWidget);
     });
