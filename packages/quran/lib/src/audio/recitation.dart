@@ -305,6 +305,10 @@ SurahAudio parseSurahAudio(Map<String, dynamic> json, int surah) {
     final start = entry[1];
     final end = entry[2];
     if (ayah is! int || start is! int || end is! int) continue;
+    // Some recitations carry a leading entry numbered 0 for the basmala that
+    // plays before ayah 1. It is audio, not a verse: keeping it would put the
+    // highlight on "ayah 0" for the opening seconds.
+    if (ayah < 1) continue;
     timings.add(AyahTiming(ayah: ayah, start: start, end: end));
   }
   return (timings: timings, complete: data['complete'] == true);

@@ -175,6 +175,26 @@ class QuranText {
   /// Every ayah on [page], in mushaf order.
   List<Ayah> ayatOnPage(int page) => _byPage[page] ?? const <Ayah>[];
 
+  /// The sura that *begins* on [page], or null when the page starts inside a
+  /// sura. Most sura openings share their page with the end of the previous
+  /// one (al-Kahf begins on the page that still holds al-Isra 105-111), so
+  /// "the sura of the first ayah on the page" is the wrong answer for them.
+  Surah? surahStartingOnPage(int page) {
+    for (final sura in suras) {
+      if (sura.firstPage == page) return sura;
+    }
+    return null;
+  }
+
+  /// The sura to play for [page]: the one that begins there when one does,
+  /// otherwise the sura of the page's first ayah.
+  int surahAtPage(int page) {
+    final starting = surahStartingOnPage(page);
+    if (starting != null) return starting.number;
+    final ayat = ayatOnPage(page);
+    return ayat.isEmpty ? 1 : ayat.first.sura;
+  }
+
   /// Every ayah of sura [sura], in order.
   List<Ayah> ayatOfSura(int sura) => _bySura[sura] ?? const <Ayah>[];
 

@@ -22,7 +22,7 @@ class QuranCredit extends StatelessWidget {
       Text(
         'المصحف: $complexName',
         style: compact
-            ? SakinaType.caption.copyWith(color: SakinaColors.muted)
+            ? SakinaType.caption.copyWith(color: context.palette.muted)
             : SakinaType.body.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: SakinaSpacing.xs),
@@ -31,7 +31,7 @@ class QuranCredit extends StatelessWidget {
         '${source.ayahCount} آية، ${source.suraCount} سورة. '
         'النص المعتمد والخط من إصدارات المجمع، والاستخدام مسموح به '
         'مجانًا بما في ذلك البرمجيات والنشر.',
-        style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+        style: SakinaType.caption.copyWith(color: context.palette.muted),
       ),
     ],
   );
@@ -51,7 +51,9 @@ class QuranIndexScreen extends StatefulWidget {
   final QuranText text;
 
   /// Open the reader at this mushaf page.
-  final void Function(int page) onOpenPage;
+  /// Open the reader. [sura] is set when the tap was on a sura, so the reader
+  /// knows which sura to play even when several start on the same page.
+  final void Function(int page, {int? sura}) onOpenPage;
 
   @override
   State<QuranIndexScreen> createState() => _QuranIndexScreenState();
@@ -131,13 +133,13 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
       final sura = widget.text.suras[index];
       return ListTile(
         minTileHeight: SakinaSpacing.minTouch,
-        onTap: () => widget.onOpenPage(sura.firstPage),
+        onTap: () => widget.onOpenPage(sura.firstPage, sura: sura.number),
         leading: Container(
           width: 40,
           height: 40,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: SakinaColors.mint,
+          decoration: BoxDecoration(
+            color: context.palette.mint,
             shape: BoxShape.circle,
           ),
           child: Text('${sura.number}', style: SakinaType.caption),
@@ -148,11 +150,11 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
         ),
         subtitle: Text(
           '${sura.ayahCount} آية • الجزء ${sura.juz}',
-          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+          style: SakinaType.caption.copyWith(color: context.palette.muted),
         ),
         trailing: Text(
           'صفحة ${sura.firstPage}',
-          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+          style: SakinaType.caption.copyWith(color: context.palette.muted),
         ),
       );
     },
@@ -164,7 +166,7 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
         padding: const EdgeInsets.all(SakinaSpacing.page),
         child: Text(
           'مفيش نتائج لـ«${_term.trim()}».',
-          style: SakinaType.body.copyWith(color: SakinaColors.muted),
+          style: SakinaType.body.copyWith(color: context.palette.muted),
         ),
       );
     }
@@ -185,7 +187,7 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
           ),
           subtitle: Text(
             '${sura?.nameAr ?? ''} • آية ${ayah.number} • صفحة ${ayah.page}',
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         );
       },
@@ -200,12 +202,18 @@ class QuranReaderScreen extends StatefulWidget {
     required this.text,
     this.pages = const AssetMushafPages(),
     this.initialPage = 1,
+    this.initialSurah,
     this.recitation,
   });
 
   final QuranText text;
   final MushafPageSource pages;
   final int initialPage;
+
+  /// The sura the reader was opened for, when it was opened from the index.
+  /// A page can hold the start of more than one sura (page 604 holds 112, 113
+  /// and 114), so the page alone cannot say which one the reader meant.
+  final int? initialSurah;
 
   /// Recitation audio. Null keeps the reader text-only (tests, and any build
   /// without an audio player); the page, the text and search are unaffected.
@@ -220,6 +228,8 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     initialPage: widget.initialPage - 1,
   );
   late int _page = widget.initialPage;
+  late int _surah =
+      widget.initialSurah ?? widget.text.surahAtPage(widget.initialPage);
 
   @override
   void dispose() {
@@ -230,19 +240,22 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
     super.dispose();
   }
 
-  void _goToPage(int page) {
+  void _goToPage(int page, {int? surah}) {
     final target = page.clamp(1, widget.pages.pageCount);
     _controller.jumpToPage(target - 1);
-    setState(() => _page = target);
+    setState(() {
+      _page = target;
+      _surah = surah ?? widget.text.surahAtPage(target);
+    });
   }
 
   Future<void> _pickSura() async {
-    final chosen = await showModalBottomSheet<int>(
+    final chosen = await showModalBottomSheet<Surah>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _SuraPicker(text: widget.text, currentPage: _page),
     );
-    if (chosen != null) _goToPage(chosen);
+    if (chosen != null) _goToPage(chosen.firstPage, surah: chosen.number);
   }
 
   Future<void> _toggleAudio(RecitationState audio) async {
@@ -251,14 +264,19 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       await recitation.pause();
       return;
     }
-    final ayah = audio.ayah;
-    await recitation.play(surah: _surahOfPage(_page), ayah: ayah);
+    final surah = _surahOfPage(_page);
+    // A leftover ayah belongs to the sura it was read in; carrying its number
+    // into another sura would seek to a different verse with the same number.
+    final ayah = audio.surah == surah ? audio.ayah : null;
+    await recitation.play(surah: surah, ayah: ayah);
   }
 
-  int _surahOfPage(int page) {
-    final ayat = widget.text.ayatOnPage(page);
-    return ayat.isEmpty ? 1 : ayat.first.sura;
-  }
+  /// The sura the play button starts: the one the reader was opened for or
+  /// last moved to, never "whatever the first ayah of the page belongs to".
+  /// A page can hold the end of one sura and the start of the next — page 293
+  /// opens with al-Isra 105 and al-Kahf begins on it — which is exactly how
+  /// pressing play on al-Kahf used to recite al-Isra.
+  int _surahOfPage(int page) => _surah;
 
   Future<void> _pickReciter() async {
     final recitation = widget.recitation!;
@@ -288,7 +306,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 Text(
                   '${widget.text.surah(ayah.sura)?.nameAr ?? ''} • '
                   'آية ${ayah.number}',
-                  style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                  style: SakinaType.caption.copyWith(
+                    color: context.palette.muted,
+                  ),
                 ),
                 const SizedBox(height: SakinaSpacing.sm),
                 SelectableText(ayah.text, style: SakinaType.title),
@@ -311,7 +331,9 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ],
               Text(
                 'صفحة $_page • سطر $line',
-                style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                style: SakinaType.caption.copyWith(
+                  color: context.palette.muted,
+                ),
               ),
             ],
           ),
@@ -382,7 +404,10 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               child: PageView.builder(
                 controller: _controller,
                 itemCount: widget.pages.pageCount,
-                onPageChanged: (index) => setState(() => _page = index + 1),
+                onPageChanged: (index) => setState(() {
+                  _page = index + 1;
+                  _surah = widget.text.surahAtPage(index + 1);
+                }),
                 itemBuilder: (context, index) => _MushafPage(
                   asset: widget.pages.assetFor(index + 1),
                   centers: widget.text.lineCenters.isEmpty
@@ -459,11 +484,19 @@ class _MushafPage extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 if (highlight != null && centers.length == linesPerPage)
-                  _AyahBand(
-                    topFraction:
-                        _bandTop(highlight!, centers) / mushafPageHeightPx,
-                    bottomFraction:
-                        _bandBottom(highlight!, centers) / mushafPageHeightPx,
+                  Positioned(
+                    top:
+                        _bandTop(highlight!, centers) /
+                        mushafPageHeightPx *
+                        height,
+                    left: 0,
+                    right: 0,
+                    height:
+                        (_bandBottom(highlight!, centers) -
+                            _bandTop(highlight!, centers)) /
+                        mushafPageHeightPx *
+                        height,
+                    child: const _AyahBand(),
                   ),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -504,7 +537,7 @@ class _PageBar extends StatelessWidget {
       horizontal: SakinaSpacing.page,
       vertical: SakinaSpacing.sm,
     ),
-    color: SakinaColors.sand,
+    color: context.palette.sand,
     child: Row(
       children: [
         IconButton(
@@ -516,7 +549,7 @@ class _PageBar extends StatelessWidget {
           child: Text(
             'صفحة $page من $pageCount',
             textAlign: TextAlign.center,
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         ),
         IconButton(
@@ -554,7 +587,9 @@ class _SuraPicker extends StatelessWidget {
                 title: Text(sura.nameAr, style: SakinaType.body),
                 subtitle: Text(
                   '${sura.ayahCount} آية • صفحة ${sura.firstPage}',
-                  style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                  style: SakinaType.caption.copyWith(
+                    color: context.palette.muted,
+                  ),
                 ),
               );
             },
@@ -565,36 +600,18 @@ class _SuraPicker extends StatelessWidget {
   );
 }
 
-/// A translucent band over the lines an ayah occupies, using the line centres
-/// measured from the page itself.
+/// A translucent band over the lines an ayah occupies. It is positioned by
+/// its caller, from the line centres measured on the page itself.
 class _AyahBand extends StatelessWidget {
-  const _AyahBand({required this.topFraction, required this.bottomFraction});
-  final double topFraction;
-  final double bottomFraction;
+  const _AyahBand();
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: FractionallySizedBox(
-      alignment: Alignment.topCenter,
-      heightFactor: (bottomFraction - topFraction).clamp(0.01, 1.0),
-      child: FractionallySizedBox(
-        alignment: Alignment.topCenter,
-        heightFactor: 1,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-            padding: EdgeInsets.only(top: topFraction * 0),
-            child: Container(
-              decoration: BoxDecoration(
-                color: SakinaColors.gold.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(SakinaRadius.sm),
-                border: Border.all(
-                  color: SakinaColors.gold.withValues(alpha: 0.5),
-                ),
-              ),
-            ),
-          ),
-        ),
+    child: Container(
+      decoration: BoxDecoration(
+        color: context.palette.gold.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(SakinaRadius.sm),
+        border: Border.all(color: context.palette.gold.withValues(alpha: 0.5)),
       ),
     ),
   );
@@ -650,7 +667,7 @@ class _RecitationBar extends StatelessWidget {
       horizontal: SakinaSpacing.sm,
       vertical: SakinaSpacing.xs,
     ),
-    color: SakinaColors.mint,
+    color: context.palette.mint,
     child: Row(
       children: [
         IconButton(
@@ -658,7 +675,7 @@ class _RecitationBar extends StatelessWidget {
           onPressed: state.isBusy ? null : onPlayPause,
           icon: Icon(
             state.isPlaying ? Icons.pause_circle : Icons.play_circle,
-            color: SakinaColors.deepGreen,
+            color: context.palette.deepGreen,
             size: 32,
           ),
         ),
@@ -673,7 +690,7 @@ class _RecitationBar extends StatelessWidget {
                   Text(
                     state.reciter?.label ?? 'اختار قارئ',
                     style: SakinaType.caption.copyWith(
-                      color: SakinaColors.ink,
+                      color: context.palette.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -683,8 +700,8 @@ class _RecitationBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: SakinaType.caption.copyWith(
                       color: state.status == RecitationStatus.error
-                          ? SakinaColors.danger
-                          : SakinaColors.muted,
+                          ? context.palette.danger
+                          : context.palette.muted,
                     ),
                   ),
                 ],
@@ -696,7 +713,7 @@ class _RecitationBar extends StatelessWidget {
           IconButton(
             tooltip: 'إنهاء',
             onPressed: onStop,
-            icon: const Icon(Icons.close, color: SakinaColors.muted),
+            icon: Icon(Icons.close, color: context.palette.muted),
           ),
       ],
     ),
@@ -723,10 +740,10 @@ class _ReciterPicker extends StatelessWidget {
             title: Text(reciter.label, style: SakinaType.body),
             subtitle: Text(
               'مرتل • حفص عن عاصم',
-              style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+              style: SakinaType.caption.copyWith(color: context.palette.muted),
             ),
             trailing: reciter.code == selected?.code
-                ? const Icon(Icons.check, color: SakinaColors.green)
+                ? Icon(Icons.check, color: context.palette.green)
                 : null,
             onTap: () => Navigator.of(context).pop(reciter),
           ),
@@ -734,7 +751,7 @@ class _ReciterPicker extends StatelessWidget {
           padding: const EdgeInsets.all(SakinaSpacing.md),
           child: Text(
             'الصوت من mp3quran.net',
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         ),
       ],
@@ -760,7 +777,7 @@ class RecitationCredit extends StatelessWidget {
       Text(
         'الصوت من mp3quran.net، ويُبثّ من خوادمهم مباشرة؛ التطبيق مش بيحتفظ '
         'بنسخة من التسجيل.',
-        style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+        style: SakinaType.caption.copyWith(color: context.palette.muted),
       ),
     ],
   );

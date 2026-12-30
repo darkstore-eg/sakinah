@@ -44,13 +44,14 @@ class _QuranHostState extends State<QuranHost> {
     await rootBundle.loadString('packages/sakina_quran/assets/data/quran.json'),
   );
 
-  Future<void> _openPage(QuranText text, int page) async {
+  Future<void> _openPage(QuranText text, int page, {int? surah}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => QuranReaderScreen(
           text: text,
           pages: widget.pages,
           initialPage: page,
+          initialSurah: surah,
           recitation: _recitation,
         ),
       ),
@@ -76,11 +77,15 @@ class _QuranHostState extends State<QuranHost> {
       }
       final text = snapshot.data;
       if (text == null) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        // A still line, not a spinner: a spinner never lets a widget test
+        // settle, and this wait is a couple of frames anyway.
+        return const Scaffold(
+          body: Center(child: Text('بنفتح المصحف…', style: SakinaType.body)),
+        );
       }
       return QuranIndexScreen(
         text: text,
-        onOpenPage: (page) => _openPage(text, page),
+        onOpenPage: (page, {int? sura}) => _openPage(text, page, surah: sura),
       );
     },
   );
