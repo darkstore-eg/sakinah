@@ -193,7 +193,7 @@ void main() {
   });
 
   group('support screen', () {
-    testWidgets('shows the support address, share, rate and the empty slot', (
+    testWidgets('shows the support address, share and the empty slot', (
       tester,
     ) async {
       await pumpTall(
@@ -204,7 +204,6 @@ void main() {
             email: 'sakina.app.su@gmail.com',
             onContact: () {},
             onShare: () {},
-            onRate: () {},
           ),
         ),
       );
@@ -212,14 +211,15 @@ void main() {
       expect(find.text('تواصل مع المطور'), findsOneWidget);
       expect(find.text('sakina.app.su@gmail.com'), findsOneWidget);
       expect(find.text('شارك التطبيق'), findsOneWidget);
-      expect(find.text('قيّم التطبيق'), findsOneWidget);
+      expect(find.text('قيّم التطبيق'), findsNothing,
+          reason: 'the app is not on Play, so there is nothing to rate');
       // The money slot is present and clearly marked as empty.
       expect(find.byKey(SakinaSupportScreen.emptySlotKey), findsOneWidget);
       expect(find.byType(NotReadyBadge), findsWidgets);
     });
 
     testWidgets('the three actions call back', (tester) async {
-      var contact = 0, share = 0, rate = 0;
+      var contact = 0, share = 0;
       await pumpTall(
         tester,
         MaterialApp(
@@ -228,14 +228,12 @@ void main() {
             email: 'sakina.app.su@gmail.com',
             onContact: () => contact++,
             onShare: () => share++,
-            onRate: () => rate++,
           ),
         ),
       );
       await tester.tap(find.text('sakina.app.su@gmail.com'));
       await tester.tap(find.text('شارك التطبيق'));
-      await tester.tap(find.text('قيّم التطبيق'));
-      expect((contact, share, rate), (1, 1, 1));
+      expect((contact, share), (1, 1));
     });
 
     testWidgets('no phone number is shown anywhere on the screen', (

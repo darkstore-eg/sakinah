@@ -6,19 +6,16 @@ import 'package:url_launcher/url_launcher.dart';
 /// offers. No phone number: this is the address the developer chose.
 const kSupportEmail = 'sakina.app.su@gmail.com';
 
-/// Where the app can be found once it is listed. Play opens this URL for
-/// an installed app's listing; the same link is what the share sheet
-/// sends.
-const kPlayStoreUrl =
-    'https://play.google.com/store/apps/details?id=com.sakina.sakina_mobile';
+/// Where to get the app. A permanent page, not a version's APK: it reads
+/// the release manifest when it opens, so a link sent today still points at
+/// the newest build next month.
+const kDownloadUrl = 'https://darkstore-eg.github.io/sakinah/download/';
 
 /// The share message: what the app is, and where to get it.
 const kShareText =
-    '$kAppNameAr — مواقيت الصلاة والقبلة والتقويم الهجري، مجاني بالكامل '
-    'وبدون إعلانات.\n$kPlayStoreUrl';
+    '$kAppNameAr — مصحف ومواقيت صلاة وأذكار. نزّلها من هنا:\n$kDownloadUrl';
 
-/// Opening things outside the app: the mail composer, the share sheet,
-/// the store listing.
+/// Opening things outside the app: the mail composer and the share sheet.
 ///
 /// Every method reports whether the phone had something to open the
 /// request with, so the screen can say "مفيش تطبيق بريد" instead of
@@ -43,8 +40,6 @@ class SupportActions {
       return false;
     }
   }
-
-  Future<bool> rate({String url = kPlayStoreUrl}) => _launch(Uri.parse(url));
 
   Future<bool> _launch(Uri uri) async {
     try {

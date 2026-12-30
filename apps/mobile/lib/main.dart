@@ -112,6 +112,13 @@ class SakinaApp extends StatefulWidget {
   State<SakinaApp> createState() => _SakinaAppState();
 }
 
+/// Shortest angular distance between two headings, 0..180.
+double _angleBetween(double a, double b) {
+  final delta = (a - b) % 360;
+  final wrapped = delta > 180 ? delta - 360 : delta;
+  return wrapped.abs();
+}
+
 class _SakinaAppState extends State<SakinaApp> {
   static const _noSensorAfter = Duration(seconds: 3);
 
@@ -121,8 +128,22 @@ class _SakinaAppState extends State<SakinaApp> {
   UpdateInfo? _pendingUpdate;
 
   final _compass = QiblaCompass();
+
+  /// When the first sample arrived: the compass smooths by real time, so
+  /// every sample is stamped from here rather than counted.
+  final _clock = Stopwatch()..start();
   StreamSubscription<CompassSample>? _samples;
   Timer? _noSensorTimer;
+
+  /// What the screen was last built with. A sample that would not move the
+  /// needle is dropped instead of rebuilding the whole app for it.
+  double? _paintedHeading;
+  CompassStatus? _paintedStatus;
+
+  /// Smallest change worth a rebuild. The compass' own deadband is the same
+  /// order of magnitude; this only stops a rebuild when the heading moved
+  /// but the screen cannot show it.
+  static const _repaintDegrees = 0.3;
 
   /// The adhkar section's text and today's counter. The corpus is read
   /// lazily, the first time the tab is opened, so app start never touches
@@ -164,6 +185,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Future<void> _loadSettings() async {
     final stored = await widget.settingsStore.load();
     if (!mounted) return;
+    _applyDeclination(stored ?? const AppSettings());
     setState(() => _settings = stored ?? const AppSettings());
     // After the first frame, never during it: the adhan schedule is rebuilt
     // in the background so a slow notification plugin cannot delay the app
@@ -200,6 +222,19 @@ class _SakinaAppState extends State<SakinaApp> {
     }
   }
 
+  /// The qibla bearing is measured from true north, the magnetometer reads
+  /// magnetic north, and the gap between them depends on where the person is
+  /// and on the date. The World Magnetic Model is computed on the device, so
+  /// the needle points at the qibla rather than a few degrees off it.
+  void _applyDeclination(AppSettings settings) {
+    final city = cityForSettings(settings);
+    _compass.declinationDegrees = magneticDeclinationDegrees(
+      latitudeDegrees: city.lat,
+      longitudeDegrees: city.lng,
+      decimalYear: decimalYearOf(DateTime.now()),
+    );
+  }
+
   void _startCompass() {
     final source = widget.compassSource;
     if (source == null) {
@@ -212,22 +247,47 @@ class _SakinaAppState extends State<SakinaApp> {
     _noSensorTimer = Timer(_noSensorAfter, () {
       if (!mounted) return;
       if (_compass.status == CompassStatus.waiting) {
-        setState(_compass.markUnavailable);
+        _compass.markUnavailable();
+        _repaintIfMoved();
       }
     });
     _samples = source.samples.listen(
       (sample) {
         if (!mounted) return;
-        setState(() => _compass.addSample(sample));
+        _compass.addSample(sample, at: _clock.elapsed);
+        _repaintIfMoved();
       },
       onError: (Object _) {
         if (!mounted) return;
-        setState(_compass.markUnavailable);
+        _compass.markUnavailable();
+        _repaintIfMoved();
       },
     );
   }
 
+  /// Rebuilds the app only when the compass has something new to show.
+  ///
+  /// A magnetometer sample arrives several times a second, and every one of
+  /// them used to rebuild the whole shell: the prayer times, the Hijri date
+  /// and the city lookup all over again. That work is what makes a needle
+  /// stutter, so a sample that does not move the needle by a visible amount
+  /// never reaches the widget tree.
+  void _repaintIfMoved() {
+    final heading = _compass.headingDegrees;
+    final status = _compass.status;
+    final moved =
+        heading == null ||
+        _paintedHeading == null ||
+        _angleBetween(heading, _paintedHeading!) >= _repaintDegrees;
+    if (!moved && status == _paintedStatus) return;
+    setState(() {
+      _paintedHeading = heading;
+      _paintedStatus = status;
+    });
+  }
+
   void _update(AppSettings settings) {
+    _applyDeclination(settings);
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
     // A new city, calculation method or madhab means the scheduled adhan is
@@ -685,13 +745,17 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       MaterialPageRoute<void>(
         builder: (routeContext) => SakinaSupportScreen(
           email: kSupportEmail,
-          onContact: () => _run(routeContext, actions.email, 'مفيش تطبيق بريد'),
-          onShare: () =>
-              _run(routeContext, actions.share, 'مفيش تطبيق للمشاركة'),
-          onRate: () => _run(
+          onContact: () =>
+              _run(routeContext, actions.email, failure: 'مفيش تطبيق بريد'),
+          onShare: () => _run(
             routeContext,
-            actions.rate,
-            'مش قادرين نفتح المتجر على الجهاز ده',
+            actions.share,
+            // The share sheet is missing: put the text on the clipboard so
+            // the tap still leaves the person with something to paste.
+            onFailure: () async {
+              await Clipboard.setData(const ClipboardData(text: kShareText));
+              return 'مفيش تطبيق للمشاركة، والنص اتنسخ. الصقه في أي مكان.';
+            },
           ),
         ),
       ),
@@ -702,13 +766,16 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// open it with, instead of a tap that does nothing.
   Future<void> _run(
     BuildContext routeContext,
-    Future<bool> Function() action,
-    String failure,
-  ) async {
+    Future<bool> Function() action, {
+    String? failure,
+    Future<String> Function()? onFailure,
+  }) async {
     final ok = await action();
     if (ok || !routeContext.mounted) return;
+    final message = onFailure == null ? (failure ?? '') : await onFailure();
+    if (message.isEmpty || !routeContext.mounted) return;
     ScaffoldMessenger.of(routeContext)
-        .showSnackBar(SnackBar(content: Text(failure)));
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

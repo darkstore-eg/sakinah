@@ -295,8 +295,9 @@ class SakinaQuranScreen extends StatelessWidget {
 ///
 /// With a heading from the device's magnetometer the needle follows the
 /// qibla as the phone turns and the dial rotates with it. Without one
-/// ([CompassStatus.unavailable]) the dial stays north-up and the screen
-/// says so: the bearing is still correct, the needle is just not live.
+/// ([CompassStatus.unavailable]), or with one the compass reports as
+/// [CompassStatus.unreliable], the dial stays north-up and the screen says
+/// so: the bearing is still correct, the needle is just not live.
 class SakinaQiblaScreen extends StatelessWidget {
   const SakinaQiblaScreen({
     super.key,
@@ -320,6 +321,10 @@ class SakinaQiblaScreen extends StatelessWidget {
           'البوصلة شغّالة. لفّ الموبايل ببطء حتى يطلع السهم الذهبي لفوق.',
         CompassStatus.calibrating =>
           'بنجهّز البوصلة… حرّك الموبايل شوية على شكل رقم ٨.',
+        CompassStatus.unreliable =>
+          'قراءة البوصلة مش موثوقة دلوقتي (تشويش أو حساس مش معاير)، '
+              'فالسهم مش بيتحرك. ابعد عن أي معدن أو مغناطيس وحرّك الموبايل '
+              'على شكل رقم ٨. الزاوية فوق محسوبة صح من الشمال الحقيقي.',
         CompassStatus.waiting => 'بنستنى قراءة حساس البوصلة…',
         CompassStatus.unavailable =>
           'مفيش حساس بوصلة متاح على الجهاز، فالسهم مش متحرك. '
@@ -329,10 +334,14 @@ class SakinaQiblaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final heading = compassStatus == CompassStatus.unavailable ||
-            compassStatus == CompassStatus.waiting
-        ? null
-        : headingDegrees;
+    // The needle is drawn live only when the reading can be trusted. A
+    // heading that is still settling, that no sensor produced, or that the
+    // compass itself calls unreliable stays out of the dial: the bearing is
+    // still correct, a needle following a bad reading is not.
+    final heading = compassStatus == CompassStatus.ready ||
+            compassStatus == CompassStatus.calibrating
+        ? headingDegrees
+        : null;
     final needle = heading == null
         ? qiblaBearingDegrees
         : needleRotationDegrees(

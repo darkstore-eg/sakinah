@@ -404,7 +404,6 @@ class SakinaSupportScreen extends StatelessWidget {
     required this.email,
     this.onContact,
     this.onShare,
-    this.onRate,
     this.supportSlotNote,
   });
 
@@ -415,7 +414,6 @@ class SakinaSupportScreen extends StatelessWidget {
 
   final VoidCallback? onContact;
   final VoidCallback? onShare;
-  final VoidCallback? onRate;
 
   /// Why the support slot is empty. Defaults to the honest sentence
   /// below; the app may pass its own.
@@ -503,26 +501,6 @@ class SakinaSupportScreen extends StatelessWidget {
                         color: palette.muted,
                       ),
                       onTap: onShare,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      minTileHeight: SakinaSpacing.minTouch,
-                      leading: Icon(
-                        Icons.star_outline,
-                        color: palette.green,
-                      ),
-                      title: Text('قيّم التطبيق', style: SakinaType.body),
-                      subtitle: Text(
-                        'التقييم بيساعد غيره يلاقيه',
-                        style: SakinaType.caption.copyWith(
-                          color: palette.muted,
-                        ),
-                      ),
-                      trailing: Icon(
-                        Icons.chevron_left,
-                        color: palette.muted,
-                      ),
-                      onTap: onRate,
                     ),
                   ],
                 ),
