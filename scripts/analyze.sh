@@ -6,7 +6,7 @@ source "$(dirname "$0")/_env.sh"
 
 # لا قياس بلا pub get: من غير .dart_tool/package_config.json الفورميتر بيرجع
 # لأحدث لغة عند الـSDK والنتيجة تبقى مش حقيقية.
-"$(dirname "$0")/require_pub_get.sh" || exit 1
+bash "$(dirname "$0")/require_pub_get.sh" || exit 1
 fail=0; checked=0
 for dir in "$REPO_ROOT"/apps/*/ "$REPO_ROOT"/packages/*/; do
   [ -f "$dir/pubspec.yaml" ] || continue
