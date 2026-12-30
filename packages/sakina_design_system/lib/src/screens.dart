@@ -110,7 +110,9 @@ class SakinaHomeScreen extends StatelessWidget {
               SakinaSpacing.page,
               SakinaSpacing.lg,
               SakinaSpacing.page,
-              SakinaSpacing.xl,
+              // Extra room under the shortcuts row: it sits right above the
+              // bottom navigation bar and reads crowded at the base padding.
+              SakinaSpacing.xl + SakinaSpacing.md,
             ),
             children: [
               const Row(
