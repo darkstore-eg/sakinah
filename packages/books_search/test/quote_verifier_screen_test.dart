@@ -111,7 +111,10 @@ void main() {
         ),
       ),
     );
-    await tester.enterText(find.byType(TextField), 'خيركم من تعلم القرآن وعلمه');
+    await tester.enterText(
+      find.byType(TextField),
+      'خيركم من تعلم القرآن وعلمه',
+    );
     await tester.tap(find.text('تحقق'));
     await tester.pump();
     expect(find.text('افتح الموضع'), findsNothing);
@@ -129,7 +132,10 @@ void main() {
         onOpenSource: (v) => opened = v,
       ),
     );
-    await tester.enterText(find.byType(TextField), 'خيركم من تعلم القرآن وعلمه');
+    await tester.enterText(
+      find.byType(TextField),
+      'خيركم من تعلم القرآن وعلمه',
+    );
     await tester.tap(find.text('تحقق'));
     await tester.pump();
     await tester.tap(find.text('افتح الموضع'));
@@ -148,12 +154,10 @@ void main() {
         home: SakinaQuoteVerifierScreen(
           onCheck: (_) => verdict(
             kind: QuoteKind.hadith,
-            label:
-                'حديث — رواه الشافعي وغيره في مسنده — الروض المربع شرح زاد المستقنع ص473',
+            label: 'حديث — رواه الشافعي وغيره في مسنده — الروض المربع شرح زاد المستقنع ص473',
             book: 'الروض المربع شرح زاد المستقنع',
             page: '473',
-            matched:
-                'وَلَا تَقْرَبُوا۟ ٱلزَّنَىٰٓ إِنَّهُۥ كَانَ فَٰحِشَةً وَسَآءَ سَبِيلًا',
+            matched: 'وَلَا تَقْرَبُوا۟ ٱلزَّنَىٰٓ إِنَّهُۥ كَانَ فَٰحِشَةً وَسَآءَ سَبِيلًا',
           ),
           onOpenSource: (_) {},
         ),
