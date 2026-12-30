@@ -154,7 +154,11 @@ jobs:
             exit 1
           fi
           "$APKSIGNER" --version || true
+          echo "--- upload key on the runner ---"
+          ls -l apps/mobile/android/key.properties apps/mobile/android/sakina-upload.jks 2>&1 || true
           D=apps/mobile/build/app/outputs/flutter-apk
+          echo "--- v1 signature files in the universal apk ---"
+          unzip -l "$D/app-release.apk" | grep -E 'META-INF/.*\.(RSA|DSA|EC|SF)$' || echo "none"
           STATUS=0
           CODES=""
           CERTS=""
@@ -218,6 +222,9 @@ jobs:
           done
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        # Always: when the signing check fails, the APKs it rejected are the
+        # only way to see what was wrong with them.
+        if: always()
         with:
           name: sakina-apks
           path: apps/mobile/build/app/outputs/flutter-apk/*.apk
