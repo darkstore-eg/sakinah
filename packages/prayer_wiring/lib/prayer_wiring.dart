@@ -17,7 +17,6 @@ library;
 
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 
-export 'src/adhan_plan.dart';
 export 'src/settings.dart';
 
 /// Everything that can change a computed prayer day. Two inputs with
