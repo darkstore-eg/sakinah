@@ -119,8 +119,10 @@ MagneticField magneticFieldAt({
   var bp = 0.0;
   var bpp = 0.0;
 
-  final p =
-      List.generate(maxord + 1, (_) => List<double>.filled(maxord + 1, 0));
+  final p = List.generate(
+    maxord + 1,
+    (_) => List<double>.filled(maxord + 1, 0),
+  );
   final dp = List.generate(
     maxord + 1,
     (_) => List<double>.filled(maxord + 1, 0),
@@ -195,13 +197,12 @@ double magneticDeclinationDegrees({
   required double longitudeDegrees,
   required double decimalYear,
   double heightKm = 0,
-}) =>
-    magneticFieldAt(
-      latitudeDegrees: latitudeDegrees,
-      longitudeDegrees: longitudeDegrees,
-      decimalYear: decimalYear,
-      heightKm: heightKm,
-    ).declinationDegrees;
+}) => magneticFieldAt(
+  latitudeDegrees: latitudeDegrees,
+  longitudeDegrees: longitudeDegrees,
+  decimalYear: decimalYear,
+  heightKm: heightKm,
+).declinationDegrees;
 
 /// The decimal year of an instant, which is what the model is defined in.
 double decimalYearOf(DateTime time) {
