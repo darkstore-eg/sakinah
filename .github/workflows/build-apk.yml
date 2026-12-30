@@ -46,32 +46,42 @@ jobs:
       - name: build debug apk
         run: cd apps/mobile && flutter build apk --debug
 
-      - name: inspect apk
+      - name: build release apks (split per abi)
+        # apps/mobile/android/app/build.gradle.kts points the release buildType
+        # at the debug keystore, so these install without a store key. Splitting
+        # per ABI keeps each file small enough to send around.
+        run: cd apps/mobile && flutter build apk --release --split-per-abi
+
+      - name: inspect apks
         run: |
-          APK="$(find apps/mobile/build -name 'app-debug.apk' | head -1)"
-          echo "APK=$APK"
-          ls -l "$APK"
-          sha256sum "$APK"
           AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1)"
-          echo "aapt2=$AAPT"
-          if [ -n "$AAPT" ]; then
-            "$AAPT" dump badging "$APK" | grep -E '^package:|sdkVersion|targetSdkVersion|launchable-activity' || true
-          fi
+          for APK in $(find apps/mobile/build -name '*.apk' | sort); do
+            echo "== $APK"
+            ls -l "$APK"
+            sha256sum "$APK"
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging "$APK" | grep -E '^package:|sdkVersion|targetSdkVersion|native-code|launchable-activity' || true
+            fi
+          done
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: sakina-debug-apk
-          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          name: sakina-apks
+          path: apps/mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: attach apk to a release
-        # The repo is public, so a release asset gives a plain download link with
+      - name: attach apks to a release
+        # The repo is public, so release assets give plain download links with
         # no token and no login.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK=apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
-          gh release create "apk-run-${GITHUB_RUN_NUMBER}" "$APK" \
-            --title "SAKINA debug APK (build ${GITHUB_RUN_NUMBER})" \
-            --notes "app-debug.apk built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. Debug-signed, so install with 'install unknown apps' allowed."
+          D=apps/mobile/build/app/outputs/flutter-apk
+          gh release create "apk-run-${GITHUB_RUN_NUMBER}" \
+            "$D/app-debug.apk" \
+            "$D/app-arm64-v8a-release.apk" \
+            "$D/app-armeabi-v7a-release.apk" \
+            "$D/app-x86_64-release.apk" \
+            --title "SAKINA APKs (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Built from ${GITHUB_SHA} on ${GITHUB_REF_NAME}. app-debug.apk is a debug build; the app-*-release.apk files are release builds split per ABI, signed with the debug keystore (the repo's release buildType), so they install with 'install unknown apps' allowed but are not store-signed."
