@@ -15,7 +15,7 @@ name: aab
 
 on:
   push:
-    branches: ['instinct2/play-prep']
+    branches: [main, 'instinct2/play-prep']
   workflow_dispatch:
 
 permissions:
