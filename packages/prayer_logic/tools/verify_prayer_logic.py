@@ -200,6 +200,10 @@ def main():
     assert egypt_utc_offset_minutes(date(2026, 4, 24)) == 180
     assert egypt_utc_offset_minutes(date(2026, 10, 29)) == 180
     assert egypt_utc_offset_minutes(date(2026, 10, 30)) == 120
+    assert egypt_utc_offset_minutes(date(2027, 4, 29)) == 120
+    assert egypt_utc_offset_minutes(date(2027, 4, 30)) == 180
+    assert egypt_utc_offset_minutes(date(2027, 10, 28)) == 180
+    assert egypt_utc_offset_minutes(date(2027, 10, 29)) == 120
     summer = date(2026, 7, 15)
     with_dst = calculate(30.0444, 31.2357, summer, egypt_utc_offset_minutes(summer))
     fixed = calculate(30.0444, 31.2357, summer, 120)

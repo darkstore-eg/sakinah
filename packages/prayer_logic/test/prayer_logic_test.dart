@@ -34,19 +34,24 @@ void main() {
       ];
       for (final (lat, lng) in cities) {
         final day = calculatePrayerTimes(
-            lat: lat, lng: lng, date: date, utcOffsetMinutes: 120);
-        final ordered = [
-          for (final p in Prayer.values) day.minutes[p]!,
-        ];
+          lat: lat,
+          lng: lng,
+          date: date,
+          utcOffsetMinutes: 120,
+        );
+        final ordered = [for (final p in Prayer.values) day.minutes[p]!];
         expect(ordered, ordered.toList()..sort());
       }
     });
 
     test('Hanafi Asr (factor 2) is later than majority (factor 1)', () {
       final hanafi = cairo(
-          config: PrayerConfig.egyptian.copyWith(asrFactor: 2));
-      expect(hanafi.minutes[Prayer.asr],
-          greaterThan(cairo().minutes[Prayer.asr]!));
+        config: PrayerConfig.egyptian.copyWith(asrFactor: 2),
+      );
+      expect(
+        hanafi.minutes[Prayer.asr],
+        greaterThan(cairo().minutes[Prayer.asr]!),
+      );
     });
 
     test('Umm al-Qura Isha is Maghrib + 90 (120 in Ramadan)', () {
@@ -54,14 +59,15 @@ void main() {
       expect(day.minutes[Prayer.isha]! - day.minutes[Prayer.maghrib]!, 90);
       final ramadan = cairo(config: PrayerConfig.ummAlQura(isRamadan: true));
       expect(
-          ramadan.minutes[Prayer.isha]! - ramadan.minutes[Prayer.maghrib]!,
-          120);
+        ramadan.minutes[Prayer.isha]! - ramadan.minutes[Prayer.maghrib]!,
+        120,
+      );
     });
 
     test('tune_minutes shifts only the tuned prayer', () {
       final tuned = cairo(
-          config: PrayerConfig.egyptian
-              .copyWith(tuneMinutes: {Prayer.fajr: 2}));
+        config: PrayerConfig.egyptian.copyWith(tuneMinutes: {Prayer.fajr: 2}),
+      );
       expect(tuned.minutes[Prayer.fajr]! - cairo().minutes[Prayer.fajr]!, 2);
       expect(tuned.minutes[Prayer.isha], cairo().minutes[Prayer.isha]);
     });
@@ -74,8 +80,10 @@ void main() {
     });
 
     test('notification key is date+prayer+city_id', () {
-      expect(cairo().notificationKey(Prayer.fajr, 'cairo'),
-          '2026-12-30+fajr+cairo');
+      expect(
+        cairo().notificationKey(Prayer.fajr, 'cairo'),
+        '2026-12-30+fajr+cairo',
+      );
     });
   });
 
@@ -87,10 +95,14 @@ void main() {
       expect(egyptUtcOffsetMinutes(DateTime(2026, 4, 24)), 180);
       expect(egyptUtcOffsetMinutes(DateTime(2026, 10, 29)), 180);
       expect(egyptUtcOffsetMinutes(DateTime(2026, 10, 30)), 120);
+      // 2027 boundaries; must hold under TZ=Africa/Cairo and TZ=UTC.
+      expect(egyptUtcOffsetMinutes(DateTime(2027, 4, 29)), 120);
+      expect(egyptUtcOffsetMinutes(DateTime(2027, 4, 30)), 180);
+      expect(egyptUtcOffsetMinutes(DateTime(2027, 10, 28)), 180);
+      expect(egyptUtcOffsetMinutes(DateTime(2027, 10, 29)), 120);
     });
 
-    test('same city and date: summer offset shifts every prayer by 1h',
-        () {
+    test('same city and date: summer offset shifts every prayer by 1h', () {
       final summerDate = DateTime(2026, 7, 15);
       final withDst = calculatePrayerTimes(
         lat: 30.0444,
@@ -105,21 +117,22 @@ void main() {
         utcOffsetMinutes: 120,
       );
       for (final p in Prayer.values) {
-        expect(withDst.minutes[p]! - fixedPlus2.minutes[p]!, 60,
-            reason: '$p must move exactly one hour under DST');
+        expect(
+          withDst.minutes[p]! - fixedPlus2.minutes[p]!,
+          60,
+          reason: '$p must move exactly one hour under DST',
+        );
       }
     });
   });
 
   group('qibla', () {
     test('Cairo bearing is about 136 degrees', () {
-      expect(qiblaBearingDegrees(30.0444, 31.2357),
-          inInclusiveRange(135, 137));
+      expect(qiblaBearingDegrees(30.0444, 31.2357), inInclusiveRange(135, 137));
     });
 
     test('Aswan bearing is about 111 degrees', () {
-      expect(qiblaBearingDegrees(24.0889, 32.8998),
-          inInclusiveRange(110, 112));
+      expect(qiblaBearingDegrees(24.0889, 32.8998), inInclusiveRange(110, 112));
     });
   });
 
@@ -141,8 +154,10 @@ void main() {
     });
 
     test('outside the table throws instead of approximating', () {
-      expect(() => HijriDate.fromGregorian(DateTime(2010, 1, 1)),
-          throwsRangeError);
+      expect(
+        () => HijriDate.fromGregorian(DateTime(2010, 1, 1)),
+        throwsRangeError,
+      );
     });
   });
 }
