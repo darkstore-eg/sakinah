@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
@@ -83,6 +84,53 @@ void main() {
     );
     expect(find.textContaining('الإسكندرية'), findsWidgets);
     expect(find.textContaining('القاهرة'), findsNothing);
+  });
+
+  /// The Hijri line sits in the same Text as the city name, so read the
+  /// whole string and look at its digits.
+  String hijriLine(WidgetTester tester) => tester
+      .widgetList<Text>(find.textContaining('هـ'))
+      .map((w) => w.data)
+      .whereType<String>()
+      .firstWhere((data) => data.contains('هـ'));
+
+  bool hasAsciiDigit(String value) => RegExp('[0-9]').hasMatch(value);
+
+  testWidgets('the Hijri line uses the same digits as the times', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // Default: Arabic-Indic everywhere, no Latin digits on the home screen.
+    expect(find.text('٥:١٨ ص'), findsOneWidget);
+    expect(hasAsciiDigit(hijriLine(tester)), isFalse);
+    expect(hijriLine(tester), contains('هـ'));
+  });
+
+  testWidgets('picking Latin digits moves the times and the Hijri line', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      store: MemorySettingsStore(const AppSettings(arabicDigits: false)),
+    );
+    expect(find.text('5:18 ص'), findsOneWidget);
+    expect(hasAsciiDigit(hijriLine(tester)), isTrue);
+    expect(hijriLine(tester), contains('هـ'));
+  });
+
+  testWidgets('the digits row toggles both together', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    expect(find.text('عربي ٠١٢٣'), findsOneWidget);
+    await tester.tap(find.text('الأرقام'));
+    await tester.pumpAndSettle();
+    expect(find.text('لاتيني 0123'), findsOneWidget);
+    await tester.tap(find.text('الرئيسية').last);
+    await tester.pumpAndSettle();
+    expect(find.text('5:18 ص'), findsOneWidget);
+    expect(find.text('٥:١٨ ص'), findsNothing);
+    expect(hasAsciiDigit(hijriLine(tester)), isTrue);
   });
 
   testWidgets('a control with no destination says it is not ready', (

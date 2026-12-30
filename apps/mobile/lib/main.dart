@@ -148,6 +148,8 @@ class _SakinaAppState extends State<SakinaApp> {
               onCitySelected: (id) => _update(settings.copyWith(cityId: id)),
               onClockFormatChanged: (use24Hour) =>
                   _update(settings.copyWith(use24Hour: use24Hour)),
+              onDigitsChanged: (arabicDigits) =>
+                  _update(settings.copyWith(arabicDigits: arabicDigits)),
             ),
     );
   }
@@ -176,6 +178,7 @@ class _PrayerShellHost extends StatefulWidget {
     this.now,
     this.onCitySelected,
     this.onClockFormatChanged,
+    this.onDigitsChanged,
   });
 
   final AppSettings settings;
@@ -184,6 +187,7 @@ class _PrayerShellHost extends StatefulWidget {
   final DateTime Function()? now;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
+  final void Function(bool arabicDigits)? onDigitsChanged;
 
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
@@ -192,15 +196,15 @@ class _PrayerShellHost extends StatefulWidget {
 class _PrayerShellHostState extends State<_PrayerShellHost> {
   final _controller = createPrayerScheduleController();
 
-  String _clock(PrayerDay day, Prayer prayer) => formatPrayerClock(
-    day.minutes[prayer]!,
-    use24Hour: widget.settings.use24Hour,
-    arabicDigits: widget.settings.arabicDigits,
-  );
-
   @override
   Widget build(BuildContext context) {
     final city = cityForSettings(widget.settings);
+    // One formatter for every number on the screen: the times and the Hijri
+    // line read the same digit setting from here, never from the settings
+    // record separately.
+    final format = DisplayFormat.fromSettings(widget.settings);
+    String clock(PrayerDay day, Prayer prayer) =>
+        format.clock(day.minutes[prayer]!);
     final now = widget.now?.call() ?? DateTime.now();
     final inputs = tryPrayerInputsForCity(
       city: city,
@@ -218,7 +222,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     final String nextPrayerTime;
     if (next != null) {
       nextPrayer = prayerNameAr(next);
-      nextPrayerTime = _clock(day, next);
+      nextPrayerTime = clock(day, next);
     } else {
       // After Isha the next prayer is tomorrow's Fajr.
       final tomorrowInputs = tryPrayerInputsForCity(
@@ -231,19 +235,20 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       }
       final tomorrow = _controller.refresh(tomorrowInputs);
       nextPrayer = '${prayerNameAr(Prayer.fajr)} (غدًا)';
-      nextPrayerTime = _clock(tomorrow, Prayer.fajr);
+      nextPrayerTime = clock(tomorrow, Prayer.fajr);
     }
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
-          PrayerEntry(prayerNameAr(p), _clock(day, p), isNext: p == next),
+          PrayerEntry(prayerNameAr(p), clock(day, p), isNext: p == next),
       ],
       nextPrayer: nextPrayer,
       nextPrayerTime: nextPrayerTime,
       cityName: city.nameAr,
-      hijriLabel: HijriDate.fromGregorian(now).toString(),
+      hijriLabel: format.hijri(HijriDate.fromGregorian(now)),
       qiblaBearingDegrees: qiblaBearingDegrees(city.lat, city.lng),
       clockUse24Hour: widget.settings.use24Hour,
+      arabicDigits: widget.settings.arabicDigits,
       compassStatus: widget.compassStatus,
       headingDegrees: widget.headingDegrees,
       cities: [
@@ -257,6 +262,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       selectedCityId: city.id,
       onCitySelected: widget.onCitySelected,
       onClockFormatChanged: widget.onClockFormatChanged,
+      onDigitsChanged: widget.onDigitsChanged,
     );
   }
 }

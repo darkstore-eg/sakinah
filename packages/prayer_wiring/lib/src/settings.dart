@@ -101,3 +101,35 @@ final class MemorySettingsStore implements SettingsStore {
 /// when the stored id is not in the shipped pack.
 City cityForSettings(AppSettings settings) =>
     cityById(settings.cityId) ?? cityById(kDefaultCityId)!;
+
+/// Turns a settings record into the strings the screens show.
+///
+/// One object, built once from [AppSettings], is what the clock and the
+/// Hijri line are both formatted through: the digit setting is read here
+/// and nowhere else, so the two cannot drift apart.
+final class DisplayFormat {
+  const DisplayFormat({this.use24Hour = false, this.arabicDigits = true});
+
+  factory DisplayFormat.fromSettings(AppSettings settings) => DisplayFormat(
+    use24Hour: settings.use24Hour,
+    arabicDigits: settings.arabicDigits,
+  );
+
+  final bool use24Hour;
+  final bool arabicDigits;
+
+  /// Any number shown to the user: same digit setting as the times.
+  String digits(String value) =>
+      arabicDigits ? toArabicIndicDigits(value) : value;
+
+  /// A prayer time, e.g. `٥:١٨ ص` or `٠٥:١٨`.
+  String clock(int minutesFromMidnight) => formatPrayerClock(
+    minutesFromMidnight,
+    use24Hour: use24Hour,
+    arabicDigits: arabicDigits,
+  );
+
+  /// The Hijri line under the app title, e.g. `٢١ رجب ١٤٤٨ هـ`.
+  String hijri(HijriDate date) =>
+      formatHijriLabel(date, arabicDigits: arabicDigits);
+}
