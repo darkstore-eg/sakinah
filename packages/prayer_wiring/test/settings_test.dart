@@ -29,6 +29,74 @@ void main() {
       expect(AppSettings.fromJson({'cityId': 'luxor'}).cityId, 'luxor');
     });
 
+    test('the display and prayer settings default honestly', () {
+      const settings = AppSettings();
+      expect(settings.madhab, AsrMadhab.majority);
+      expect(settings.theme, ThemePreference.system);
+      expect(settings.textSize, TextSizePreference.normal);
+      expect(settings.hijriAdjustmentDays, 0);
+    });
+
+    test('every setting survives a JSON round trip', () {
+      const settings = AppSettings(
+        cityId: 'aswan',
+        use24Hour: true,
+        arabicDigits: false,
+        configKey: 'umm_al_qura',
+        madhab: AsrMadhab.hanafi,
+        theme: ThemePreference.dark,
+        textSize: TextSizePreference.extraLarge,
+        hijriAdjustmentDays: -1,
+      );
+      expect(AppSettings.fromJson(settings.toJson()), settings);
+    });
+
+    test('a record saved by the previous build keeps its values', () {
+      final older = AppSettings.fromJson({
+        'cityId': 'alexandria',
+        'use24Hour': true,
+        'arabicDigits': false,
+        'configKey': 'karachi',
+      });
+      expect(older.cityId, 'alexandria');
+      expect(older.use24Hour, isTrue);
+      expect(older.arabicDigits, isFalse);
+      expect(older.configKey, 'karachi');
+      expect(older.madhab, AsrMadhab.majority);
+    });
+
+    test('garbage in the new fields falls back instead of throwing', () {
+      final settings = AppSettings.fromJson({
+        'madhab': 'hanbali',
+        'theme': 7,
+        'textSize': null,
+        'hijriAdjustmentDays': 'plus one',
+      });
+      expect(settings.madhab, AsrMadhab.majority);
+      expect(settings.theme, ThemePreference.system);
+      expect(settings.textSize, TextSizePreference.normal);
+      expect(settings.hijriAdjustmentDays, 0);
+    });
+
+    test('the Hijri correction stays inside what the model accepts', () {
+      expect(
+        const AppSettings()
+            .copyWith(hijriAdjustmentDays: 5)
+            .hijriAdjustmentDays,
+        1,
+      );
+      expect(
+        const AppSettings()
+            .copyWith(hijriAdjustmentDays: -9)
+            .hijriAdjustmentDays,
+        -1,
+      );
+      expect(
+        AppSettings.fromJson({'hijriAdjustmentDays': 3}).hijriAdjustmentDays,
+        1,
+      );
+    });
+
     test('copyWith changes one field and keeps the rest', () {
       const settings = AppSettings(cityId: 'aswan');
       final changed = settings.copyWith(use24Hour: true);

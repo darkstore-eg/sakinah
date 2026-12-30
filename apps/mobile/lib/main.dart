@@ -12,6 +12,8 @@ import 'src/app_version.dart';
 import 'src/compass_source.dart';
 import 'src/quran_host.dart';
 import 'src/settings_store.dart';
+import 'src/settings_view.dart';
+import 'src/support_actions.dart';
 import 'src/update_notice_store.dart';
 import 'src/update_source.dart';
 import 'src/url_opener.dart';
@@ -52,6 +54,7 @@ class SakinaApp extends StatefulWidget {
     this.urlOpener,
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
+    this.supportActions = const SupportActions(),
     this.now,
   });
 
@@ -64,9 +67,14 @@ class SakinaApp extends StatefulWidget {
   /// Opens the APK download link. Null means this build cannot open one.
   final UrlOpener? urlOpener;
 
-  /// The version this build reports to the update check.
+  /// The version this build reports to the update check. It is also what
+  /// the settings screen shows: one source, not a second constant.
   final String versionName;
   final int versionCode;
+
+  /// The mail composer, the share sheet and the store listing behind the
+  /// support section. Faked in tests so a tap never leaves the test.
+  final SupportActions supportActions;
 
   /// Where the city and clock settings live between launches.
   final SettingsStore settingsStore;
@@ -214,8 +222,19 @@ class _SakinaAppState extends State<SakinaApp> {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: const Color(0xFF1B5E4B)),
+      // Both themes come from the stored setting, built before the first
+      // frame, so the app never flashes light and then turns dark.
+      theme: sakinaTheme(),
+      darkTheme: sakinaTheme(brightness: Brightness.dark),
+      themeMode: switch (settings?.theme ?? const AppSettings().theme) {
+        ThemePreference.system => ThemeMode.system,
+        ThemePreference.light => ThemeMode.light,
+        ThemePreference.dark => ThemeMode.dark,
+      },
+      builder: (context, child) => _textSize(
+        context,
+        settings?.textSize ?? const AppSettings().textSize,
+        child,
       ),
       home: settings == null
           ? const _LoadingScreen()
@@ -228,12 +247,9 @@ class _SakinaAppState extends State<SakinaApp> {
                     compassStatus: _compass.status,
                     headingDegrees: _compass.headingDegrees,
                     now: widget.now,
-                    onCitySelected: (id) =>
-                        _update(settings.copyWith(cityId: id)),
-                    onClockFormatChanged: (use24Hour) =>
-                        _update(settings.copyWith(use24Hour: use24Hour)),
-                    onDigitsChanged: (arabicDigits) =>
-                        _update(settings.copyWith(arabicDigits: arabicDigits)),
+                    supportActions: widget.supportActions,
+                    versionName: widget.versionName,
+                    onSettingsChanged: _update,
                   ),
                   // The update surface sits on top of the running app and
                   // covers it without replacing it: dismissing it puts the
@@ -256,6 +272,25 @@ class _SakinaAppState extends State<SakinaApp> {
   }
 }
 
+/// The app's own text size on top of the phone's font scale: a user who
+/// already enlarged text in system settings keeps that, and the app's
+/// setting multiplies it. Clamped so a large setting on top of a large
+/// system scale cannot break the prayer list layout.
+Widget _textSize(
+  BuildContext context,
+  TextSizePreference preference,
+  Widget? child,
+) {
+  if (child == null) return const SizedBox.shrink();
+  final media = MediaQuery.of(context);
+  final system = media.textScaler.scale(14) / 14;
+  final scale = (system * preference.scale).clamp(0.8, 2.0);
+  return MediaQuery(
+    data: media.copyWith(textScaler: TextScaler.linear(scale)),
+    child: child,
+  );
+}
+
 class _LoadingScreen extends StatelessWidget {
   const _LoadingScreen();
 
@@ -276,19 +311,22 @@ class _PrayerShellHost extends StatefulWidget {
     required this.settings,
     required this.compassStatus,
     required this.headingDegrees,
+    required this.onSettingsChanged,
+    required this.supportActions,
+    required this.versionName,
     this.now,
-    this.onCitySelected,
-    this.onClockFormatChanged,
-    this.onDigitsChanged,
   });
 
   final AppSettings settings;
   final CompassStatus compassStatus;
   final double? headingDegrees;
   final DateTime Function()? now;
-  final void Function(String cityId)? onCitySelected;
-  final void Function(bool use24Hour)? onClockFormatChanged;
-  final void Function(bool arabicDigits)? onDigitsChanged;
+
+  /// One way in for every setting the screens change.
+  final void Function(AppSettings settings) onSettingsChanged;
+
+  final SupportActions supportActions;
+  final String versionName;
 
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
@@ -311,6 +349,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       city: city,
       date: now,
       configKey: widget.settings.configKey,
+      asrFactor: widget.settings.madhab.asrFactor,
     );
     if (inputs == null) {
       // No tz mechanism for this zone in this tree. Say so; never let it
@@ -330,6 +369,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         city: city,
         date: DateTime(now.year, now.month, now.day + 1),
         configKey: widget.settings.configKey,
+        asrFactor: widget.settings.madhab.asrFactor,
       );
       if (tomorrowInputs == null) {
         return _UnsupportedTimezone(city: city);
@@ -338,6 +378,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       nextPrayer = '${prayerNameAr(Prayer.fajr)} (غدًا)';
       nextPrayerTime = clock(tomorrow, Prayer.fajr);
     }
+    final settings = widget.settings;
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
@@ -346,7 +387,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       nextPrayer: nextPrayer,
       nextPrayerTime: nextPrayerTime,
       cityName: city.nameAr,
-      hijriLabel: format.hijri(HijriDate.fromGregorian(now)),
+      hijriLabel: format.hijri(
+        HijriDate.fromGregorian(
+          now,
+          adjustmentDays: settings.hijriAdjustmentDays,
+        ),
+      ),
       qiblaBearingDegrees: qiblaBearingDegrees(city.lat, city.lng),
       clockUse24Hour: widget.settings.use24Hour,
       arabicDigits: widget.settings.arabicDigits,
@@ -362,10 +408,88 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       ],
       selectedCityId: city.id,
       quranScreen: const QuranHost(),
-      onCitySelected: widget.onCitySelected,
-      onClockFormatChanged: widget.onClockFormatChanged,
-      onDigitsChanged: widget.onDigitsChanged,
+      onCitySelected: (id) =>
+          widget.onSettingsChanged(settings.copyWith(cityId: id)),
+      onClockFormatChanged: (use24Hour) =>
+          widget.onSettingsChanged(settings.copyWith(use24Hour: use24Hour)),
+      onDigitsChanged: (arabicDigits) => widget.onSettingsChanged(
+        settings.copyWith(arabicDigits: arabicDigits),
+      ),
+      settingsValues: settingsValuesFor(
+        settings: settings,
+        city: city,
+        appVersion: widget.versionName,
+      ),
+      onSettingsFieldTap: _openChoice,
+      onOpenSupport: _openSupport,
     );
+  }
+
+  Future<void> _openChoice(SettingsField field) async {
+    final options = choicesFor(field);
+    if (options.isEmpty) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaChoiceScreen(
+          title: _fieldTitle(field),
+          options: options,
+          selectedId: _selectedId(field, widget.settings),
+          onSelect: (id) =>
+              widget.onSettingsChanged(applyChoice(field, id, widget.settings)),
+        ),
+      ),
+    );
+  }
+
+  static String _fieldTitle(SettingsField field) => switch (field) {
+    SettingsField.city => 'اختيار المدينة',
+    SettingsField.method => 'طريقة الحساب',
+    SettingsField.madhab => 'المذهب (العصر)',
+    SettingsField.theme => 'المظهر',
+    SettingsField.textSize => 'حجم الخط',
+    SettingsField.hijriAdjustment => 'التاريخ الهجري',
+  };
+
+  static String _selectedId(SettingsField field, AppSettings settings) =>
+      switch (field) {
+        SettingsField.city => settings.cityId,
+        SettingsField.method => settings.configKey,
+        SettingsField.madhab => settings.madhab.name,
+        SettingsField.theme => settings.theme.name,
+        SettingsField.textSize => settings.textSize.name,
+        SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
+      };
+
+  Future<void> _openSupport() async {
+    final actions = widget.supportActions;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => SakinaSupportScreen(
+          email: kSupportEmail,
+          onContact: () => _run(routeContext, actions.email, 'مفيش تطبيق بريد'),
+          onShare: () =>
+              _run(routeContext, actions.share, 'مفيش تطبيق للمشاركة'),
+          onRate: () => _run(
+            routeContext,
+            actions.rate,
+            'مش قادرين نفتح المتجر على الجهاز ده',
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Runs one support action and says so when the phone has nothing to
+  /// open it with, instead of a tap that does nothing.
+  Future<void> _run(
+    BuildContext routeContext,
+    Future<bool> Function() action,
+    String failure,
+  ) async {
+    final ok = await action();
+    if (ok || !routeContext.mounted) return;
+    ScaffoldMessenger.of(routeContext)
+        .showSnackBar(SnackBar(content: Text(failure)));
   }
 }
 

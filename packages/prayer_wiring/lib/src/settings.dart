@@ -3,35 +3,108 @@
 /// The model is plain data and the store is an interface, so the app can
 /// swap shared_preferences in and tests can use [MemorySettingsStore].
 /// Defaults are what an Egyptian user expects on first launch: Cairo,
-/// 12-hour clock, Arabic-Indic digits.
+/// 12-hour clock, Arabic-Indic digits, Egyptian General Authority of
+/// Survey, Asr by the majority (jomhoor) rule.
+///
+/// Every field here is a setting the app actually applies: nothing is
+/// stored "for later". A field that no screen can change, or that no
+/// screen reads, does not belong in this record.
+///
+/// Adhan notification preferences are deliberately not here: they live in
+/// `packages/adhan`, which owns the schedule, the notification ids and the
+/// permission state. One owner for one setting.
 library;
 
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 
-/// Everything the app keeps between launches (phase 00: city and clock).
+/// How the Asr time is computed. `asrFactor` is the shadow multiplier
+/// `PrayerConfig` already models: 1 is the majority (Shafi'i, Maliki,
+/// Hanbali), 2 is the Hanafi rule.
+enum AsrMadhab {
+  majority(1, 'الجمهور (شافعي/مالكي/حنبلي)'),
+  hanafi(2, 'الحنفي');
+
+  const AsrMadhab(this.asrFactor, this.labelAr);
+
+  final int asrFactor;
+  final String labelAr;
+}
+
+/// Light, dark, or whatever the phone is set to.
+enum ThemePreference {
+  system('حسب النظام'),
+  light('فاتح'),
+  dark('داكن');
+
+  const ThemePreference(this.labelAr);
+
+  final String labelAr;
+}
+
+/// One text size for the whole app, prayer list and reading view
+/// included. The factor multiplies the phone's own font scale, so a
+/// user who already enlarged text in system settings keeps that.
+enum TextSizePreference {
+  small('صغير', 0.9),
+  normal('عادي', 1.0),
+  large('كبير', 1.15),
+  extraLarge('كبير جدًا', 1.3);
+
+  const TextSizePreference(this.labelAr, this.scale);
+
+  final String labelAr;
+  final double scale;
+}
+
+/// Everything the app keeps between launches.
 final class AppSettings {
   const AppSettings({
     this.cityId = kDefaultCityId,
     this.use24Hour = false,
     this.arabicDigits = true,
     this.configKey = 'egyptian_general_authority_of_survey',
+    this.madhab = AsrMadhab.majority,
+    this.theme = ThemePreference.system,
+    this.textSize = TextSizePreference.normal,
+    this.hijriAdjustmentDays = 0,
   });
 
   final String cityId;
   final bool use24Hour;
   final bool arabicDigits;
+
+  /// Calculation method, mapped to a `PrayerConfig` by
+  /// `prayerConfigForKey` in this package.
   final String configKey;
+
+  final AsrMadhab madhab;
+  final ThemePreference theme;
+  final TextSizePreference textSize;
+
+  /// Hijri date correction in days, -1..+1. `HijriDate.fromGregorian`
+  /// asserts that range, so this is clamped rather than trusted.
+  final int hijriAdjustmentDays;
 
   AppSettings copyWith({
     String? cityId,
     bool? use24Hour,
     bool? arabicDigits,
     String? configKey,
+    AsrMadhab? madhab,
+    ThemePreference? theme,
+    TextSizePreference? textSize,
+    int? hijriAdjustmentDays,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     use24Hour: use24Hour ?? this.use24Hour,
     arabicDigits: arabicDigits ?? this.arabicDigits,
     configKey: configKey ?? this.configKey,
+    madhab: madhab ?? this.madhab,
+    theme: theme ?? this.theme,
+    textSize: textSize ?? this.textSize,
+    hijriAdjustmentDays: clampHijriAdjustment(
+      hijriAdjustmentDays ?? this.hijriAdjustmentDays,
+    ),
   );
 
   Map<String, Object?> toJson() => {
@@ -39,22 +112,35 @@ final class AppSettings {
     'use24Hour': use24Hour,
     'arabicDigits': arabicDigits,
     'configKey': configKey,
+    'madhab': madhab.name,
+    'theme': theme.name,
+    'textSize': textSize.name,
+    'hijriAdjustmentDays': hijriAdjustmentDays,
   };
 
   /// Reads stored settings, ignoring values of the wrong type instead of
   /// throwing on a corrupted or older entry. Missing keys keep the
-  /// default.
+  /// default, so a record saved by an older build keeps working.
   static AppSettings fromJson(Map<String, Object?> json) {
     const fallback = AppSettings();
     final cityId = json['cityId'];
     final use24Hour = json['use24Hour'];
     final arabicDigits = json['arabicDigits'];
     final configKey = json['configKey'];
+    final adjustment = json['hijriAdjustmentDays'];
     return AppSettings(
       cityId: cityId is String && cityId.isNotEmpty ? cityId : fallback.cityId,
       use24Hour: use24Hour is bool ? use24Hour : fallback.use24Hour,
       arabicDigits: arabicDigits is bool ? arabicDigits : fallback.arabicDigits,
       configKey: configKey is String ? configKey : fallback.configKey,
+      madhab: _byName(AsrMadhab.values, json['madhab']) ?? fallback.madhab,
+      theme: _byName(ThemePreference.values, json['theme']) ?? fallback.theme,
+      textSize:
+          _byName(TextSizePreference.values, json['textSize']) ??
+          fallback.textSize,
+      hijriAdjustmentDays: adjustment is int
+          ? clampHijriAdjustment(adjustment)
+          : fallback.hijriAdjustmentDays,
     );
   }
 
@@ -64,15 +150,42 @@ final class AppSettings {
       other.cityId == cityId &&
       other.use24Hour == use24Hour &&
       other.arabicDigits == arabicDigits &&
-      other.configKey == configKey;
+      other.configKey == configKey &&
+      other.madhab == madhab &&
+      other.theme == theme &&
+      other.textSize == textSize &&
+      other.hijriAdjustmentDays == hijriAdjustmentDays;
 
   @override
-  int get hashCode => Object.hash(cityId, use24Hour, arabicDigits, configKey);
+  int get hashCode => Object.hash(
+    cityId,
+    use24Hour,
+    arabicDigits,
+    configKey,
+    madhab,
+    theme,
+    textSize,
+    hijriAdjustmentDays,
+  );
 
   @override
   String toString() =>
       'AppSettings(city: $cityId, use24Hour: $use24Hour, '
-      'arabicDigits: $arabicDigits, config: $configKey)';
+      'arabicDigits: $arabicDigits, config: $configKey, madhab: ${madhab.name}, '
+      'theme: ${theme.name}, textSize: ${textSize.name}, '
+      'hijri: $hijriAdjustmentDays)';
+}
+
+/// The Hijri correction the model accepts: `HijriDate.fromGregorian`
+/// asserts -1..+1 and would otherwise throw on a corrupted record.
+int clampHijriAdjustment(int days) => days < -1 ? -1 : (days > 1 ? 1 : days);
+
+T? _byName<T extends Enum>(List<T> values, Object? name) {
+  if (name is! String) return null;
+  for (final value in values) {
+    if (value.name == name) return value;
+  }
+  return null;
 }
 
 /// Where [AppSettings] lives between launches.

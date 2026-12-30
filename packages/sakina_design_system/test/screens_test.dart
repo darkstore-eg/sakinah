@@ -62,10 +62,24 @@ void main() {
     expect(find.textContaining('مفيش حساس بوصلة'), findsOneWidget);
   });
 
-  testWidgets('settings marks the rows that are not built yet', (tester) async {
+  testWidgets('settings with no callbacks marks every row as not ready', (
+    tester,
+  ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: SakinaSettingsScreen(cityName: 'القاهرة', use24Hour: false),
+      MaterialApp(
+        home: SakinaSettingsScreen(
+          values: SettingsValues(
+            cityName: 'القاهرة',
+            use24Hour: false,
+            arabicDigits: true,
+            methodLabel: 'الهيئة المصرية العامة للمساحة',
+            madhabLabel: 'الجمهور',
+            themeLabel: 'حسب النظام',
+            textSizeLabel: 'عادي',
+            hijriLabel: 'بدون تعديل',
+            adhanToggles: const [],
+          ),
+        ),
       ),
     );
     expect(find.text('المدينة'), findsOneWidget);

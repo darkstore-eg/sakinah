@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 
 import 'components.dart';
+import 'settings_screens.dart';
 import 'tokens.dart';
 
 /// Data the screens need. Prayer/qibla values are real, computed by
@@ -12,10 +13,25 @@ import 'tokens.dart';
 /// not-yet-wired screens (Quran index, adhkar, settings) and is always
 /// badged there.
 class PrayerEntry {
-  const PrayerEntry(this.name, this.time, {this.isNext = false});
+  const PrayerEntry(
+    this.name,
+    this.time, {
+    this.isNext = false,
+    this.notify = false,
+    this.onBellTap,
+    this.bellTooltip = 'تنبيه الأذان',
+  });
   final String name;
   final String time;
   final bool isNext;
+
+  /// Whether this prayer's adhan notification is on.
+  final bool notify;
+
+  /// Null for a row that cannot notify (sunrise is not a prayer).
+  final VoidCallback? onBellTap;
+
+  final String bellTooltip;
 }
 
 /// One selectable city in the picker. The design system does not depend
@@ -103,124 +119,132 @@ class SakinaHomeScreen extends StatelessWidget {
   final String hijriLabel;
   final void Function(int index)? onShortcut;
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              SakinaSpacing.page,
-              SakinaSpacing.lg,
-              SakinaSpacing.page,
-              // Extra room under the shortcuts row: it sits right above the
-              // bottom navigation bar and reads crowded at the base padding.
-              SakinaSpacing.xl + SakinaSpacing.md,
-            ),
-            children: [
-              const Row(
-                children: [
-                  Expanded(child: Text('سَكينة', style: SakinaType.display)),
-                ],
-              ),
-              const SizedBox(height: SakinaSpacing.xs),
-              Text(
-                '$cityName • $hijriLabel',
-                style: SakinaType.body.copyWith(color: SakinaColors.muted),
-              ),
-              const SizedBox(height: SakinaSpacing.lg),
-              Container(
-                padding: const EdgeInsets.all(SakinaSpacing.lg),
-                decoration: BoxDecoration(
-                  color: SakinaColors.deepGreen,
-                  borderRadius: BorderRadius.circular(SakinaRadius.lg),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'الصلاة القادمة',
-                      style:
-                          SakinaType.caption.copyWith(color: SakinaColors.mint),
-                    ),
-                    const SizedBox(height: SakinaSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            nextPrayer,
-                            style: SakinaType.display.copyWith(
-                              color: SakinaColors.sand,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          nextPrayerTime,
-                          style: SakinaType.clock.copyWith(
-                            color: SakinaColors.gold,
-                            fontSize: 20,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: SakinaSpacing.sm),
-                    Text(
-                      'موعد الأذان محسوب محليًا على الجهاز',
-                      style:
-                          SakinaType.caption.copyWith(color: SakinaColors.mint),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: SakinaSpacing.lg),
-              const SectionTitle('مواقيت اليوم'),
-              SakinaCard(
-                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-                child: Column(
-                  children: [
-                    for (final p in prayers)
-                      PrayerRow(name: p.name, time: p.time, isNext: p.isNext),
-                  ],
-                ),
-              ),
-              const SizedBox(height: SakinaSpacing.lg),
-              const SectionTitle('اختصارات'),
-              Row(
-                children: [
-                  Expanded(
-                    child: ShortcutTile(
-                      icon: Icons.menu_book_outlined,
-                      label: 'القرآن',
-                      onTap: () => onShortcut?.call(1),
-                    ),
-                  ),
-                  const SizedBox(width: SakinaSpacing.sm),
-                  Expanded(
-                    child: ShortcutTile(
-                      icon: Icons.explore_outlined,
-                      label: 'القبلة',
-                      onTap: () => onShortcut?.call(2),
-                    ),
-                  ),
-                  const SizedBox(width: SakinaSpacing.sm),
-                  Expanded(
-                    child: ShortcutTile(
-                      icon: Icons.favorite_outline,
-                      label: 'الأذكار',
-                      onTap: () => onShortcut?.call(3),
-                    ),
-                  ),
-                  const SizedBox(width: SakinaSpacing.sm),
-                  Expanded(
-                    child: ShortcutTile(
-                      icon: Icons.settings_outlined,
-                      label: 'الإعدادات',
-                      onTap: () => onShortcut?.call(4),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            SakinaSpacing.page,
+            SakinaSpacing.lg,
+            SakinaSpacing.page,
+            // Extra room under the shortcuts row: it sits right above the
+            // bottom navigation bar and reads crowded at the base padding.
+            SakinaSpacing.xl + SakinaSpacing.md,
           ),
+          children: [
+            const Row(
+              children: [
+                Expanded(child: Text('سَكينة', style: SakinaType.display)),
+              ],
+            ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              '$cityName • $hijriLabel',
+              style: SakinaType.body.copyWith(color: palette.muted),
+            ),
+            const SizedBox(height: SakinaSpacing.lg),
+            Container(
+              padding: const EdgeInsets.all(SakinaSpacing.lg),
+              decoration: BoxDecoration(
+                color: palette.deepGreen,
+                borderRadius: BorderRadius.circular(SakinaRadius.lg),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'الصلاة القادمة',
+                    style: SakinaType.caption.copyWith(color: palette.mint),
+                  ),
+                  const SizedBox(height: SakinaSpacing.sm),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          nextPrayer,
+                          style: SakinaType.display.copyWith(
+                            color: palette.onDeepGreen,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        nextPrayerTime,
+                        style: SakinaType.clock.copyWith(
+                          color: palette.gold,
+                          fontSize: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: SakinaSpacing.sm),
+                  Text(
+                    'موعد الأذان محسوب محليًا على الجهاز',
+                    style: SakinaType.caption.copyWith(color: palette.mint),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: SakinaSpacing.lg),
+            const SectionTitle('مواقيت اليوم'),
+            SakinaCard(
+              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+              child: Column(
+                children: [
+                  for (final p in prayers)
+                    PrayerRow(
+                      name: p.name,
+                      time: p.time,
+                      isNext: p.isNext,
+                      bellOn: p.notify,
+                      onBellTap: p.onBellTap,
+                      bellTooltip: p.bellTooltip,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: SakinaSpacing.lg),
+            const SectionTitle('اختصارات'),
+            Row(
+              children: [
+                Expanded(
+                  child: ShortcutTile(
+                    icon: Icons.menu_book_outlined,
+                    label: 'القرآن',
+                    onTap: () => onShortcut?.call(1),
+                  ),
+                ),
+                const SizedBox(width: SakinaSpacing.sm),
+                Expanded(
+                  child: ShortcutTile(
+                    icon: Icons.explore_outlined,
+                    label: 'القبلة',
+                    onTap: () => onShortcut?.call(2),
+                  ),
+                ),
+                const SizedBox(width: SakinaSpacing.sm),
+                Expanded(
+                  child: ShortcutTile(
+                    icon: Icons.favorite_outline,
+                    label: 'الأذكار',
+                    onTap: () => onShortcut?.call(3),
+                  ),
+                ),
+                const SizedBox(width: SakinaSpacing.sm),
+                Expanded(
+                  child: ShortcutTile(
+                    icon: Icons.settings_outlined,
+                    label: 'الإعدادات',
+                    onTap: () => onShortcut?.call(4),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// Quran index placeholder: names/counts only, NO scripture text until
@@ -253,8 +277,9 @@ class SakinaQuranScreen extends StatelessWidget {
                     ),
                     trailing: Text(
                       count,
-                      style: SakinaType.caption
-                          .copyWith(color: SakinaColors.muted),
+                      style: SakinaType.caption.copyWith(
+                        color: context.palette.muted,
+                      ),
                     ),
                   ),
               ],
@@ -313,6 +338,7 @@ class SakinaQiblaScreen extends StatelessWidget {
             qiblaBearingDegrees: qiblaBearingDegrees,
             headingDegrees: heading,
           );
+    final palette = context.palette;
     return _Page(
       title: 'اتجاه القبلة',
       showSampleBadge: false,
@@ -323,6 +349,7 @@ class SakinaQiblaScreen extends StatelessWidget {
             height: 280,
             child: CustomPaint(
               painter: _CompassPainter(
+                palette: palette,
                 needleDegrees: needle,
                 dialRotationDegrees: heading == null ? 0 : -heading,
                 live: heading != null,
@@ -339,7 +366,7 @@ class SakinaQiblaScreen extends StatelessWidget {
               Text(
                 _statusText,
                 textAlign: TextAlign.center,
-                style: SakinaType.body.copyWith(color: SakinaColors.muted),
+                style: SakinaType.body.copyWith(color: palette.muted),
               ),
             ],
           ),
@@ -355,10 +382,12 @@ String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
 
 class _CompassPainter extends CustomPainter {
   _CompassPainter({
+    required this.palette,
     required this.needleDegrees,
     required this.dialRotationDegrees,
     required this.live,
   });
+  final SakinaPalette palette;
   final double needleDegrees;
   final double dialRotationDegrees;
   final bool live;
@@ -367,12 +396,12 @@ class _CompassPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
-    canvas.drawCircle(c, r, Paint()..color = SakinaColors.card);
+    canvas.drawCircle(c, r, Paint()..color = palette.card);
     canvas.drawCircle(
       c,
       r,
       Paint()
-        ..color = SakinaColors.line
+        ..color = palette.line
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
@@ -384,14 +413,14 @@ class _CompassPainter extends CustomPainter {
         c + Offset(math.sin(a), -math.cos(a)) * (r - (long ? 18 : 10)),
         c + Offset(math.sin(a), -math.cos(a)) * (r - 4),
         Paint()
-          ..color = long ? SakinaColors.green : SakinaColors.line
+          ..color = long ? palette.green : palette.line
           ..strokeWidth = long ? 3 : 1.5,
       );
     }
     // North marker on the dial.
     final north = dial;
     final northTip = c + Offset(math.sin(north), -math.cos(north)) * (r - 26);
-    canvas.drawCircle(northTip, 7, Paint()..color = SakinaColors.green);
+    canvas.drawCircle(northTip, 7, Paint()..color = palette.green);
 
     final a = needleDegrees * math.pi / 180;
     final tip = c + Offset(math.sin(a), -math.cos(a)) * (r - 34);
@@ -399,15 +428,16 @@ class _CompassPainter extends CustomPainter {
       c,
       tip,
       Paint()
-        ..color = live ? SakinaColors.gold : SakinaColors.muted
+        ..color = live ? palette.gold : palette.muted
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(c, 10, Paint()..color = SakinaColors.deepGreen);
+    canvas.drawCircle(c, 10, Paint()..color = palette.deepGreen);
   }
 
   @override
   bool shouldRepaint(_CompassPainter old) =>
+      old.palette != palette ||
       old.needleDegrees != needleDegrees ||
       old.dialRotationDegrees != dialRotationDegrees ||
       old.live != live;
@@ -424,7 +454,7 @@ class SakinaAdhkarScreen extends StatelessWidget {
             SakinaCard(
               child: Row(
                 children: [
-                  const Icon(Icons.favorite_outline, color: SakinaColors.green),
+                  Icon(Icons.favorite_outline, color: context.palette.green),
                   const SizedBox(width: SakinaSpacing.md),
                   Expanded(child: Text(cat, style: SakinaType.section)),
                   const NotReadyBadge(),
@@ -436,126 +466,9 @@ class SakinaAdhkarScreen extends StatelessWidget {
           const SizedBox(height: SakinaSpacing.sm),
           Text(
             'نصوص الأذكار تدخل بعد اعتماد حزمة المحتوى المرخّصة.',
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         ],
-      );
-}
-
-/// Settings: the two rows that work in this build (city, clock format)
-/// and the ones that do not exist yet, each marked "قريبًا" instead of
-/// pretending to be a working control.
-class SakinaSettingsScreen extends StatelessWidget {
-  const SakinaSettingsScreen({
-    super.key,
-    required this.cityName,
-    required this.use24Hour,
-    this.arabicDigits = true,
-    this.onCityTap,
-    this.onClockToggle,
-    this.onDigitsToggle,
-    this.onNotReady,
-  });
-  final String cityName;
-  final bool use24Hour;
-  final bool arabicDigits;
-  final VoidCallback? onCityTap;
-  final VoidCallback? onClockToggle;
-  final VoidCallback? onDigitsToggle;
-  final void Function(String label)? onNotReady;
-
-  @override
-  Widget build(BuildContext context) => _Page(
-        title: 'الإعدادات',
-        showSampleBadge: false,
-        children: [
-          SakinaCard(
-            padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-            child: Column(
-              children: [
-                _row(
-                  Icons.location_on_outlined,
-                  'المدينة',
-                  cityName,
-                  onTap: onCityTap,
-                ),
-                _row(
-                  Icons.schedule_outlined,
-                  'صيغة الوقت',
-                  use24Hour ? '٢٤ ساعة' : '١٢ ساعة (ص/م)',
-                  onTap: onClockToggle,
-                ),
-                _row(
-                  Icons.pin_outlined,
-                  'الأرقام',
-                  arabicDigits ? 'عربي ٠١٢٣' : 'لاتيني 0123',
-                  onTap: onDigitsToggle,
-                ),
-                _row(
-                  Icons.calculate_outlined,
-                  'طريقة الحساب',
-                  'الهيئة المصرية العامة للمساحة',
-                  onTap: onNotReady == null
-                      ? null
-                      : () => onNotReady!('طريقة الحساب'),
-                ),
-                _row(
-                  Icons.balance_outlined,
-                  'المذهب (العصر)',
-                  'الجمهور',
-                  onTap: onNotReady == null
-                      ? null
-                      : () => onNotReady!('المذهب (العصر)'),
-                ),
-                _row(
-                  Icons.notifications_outlined,
-                  'تنبيه الأذان',
-                  'مش مفعّل',
-                  onTap: onNotReady == null
-                      ? null
-                      : () => onNotReady!('تنبيه الأذان'),
-                ),
-                _row(
-                  Icons.dark_mode_outlined,
-                  'المظهر',
-                  'حسب النظام',
-                  onTap:
-                      onNotReady == null ? null : () => onNotReady!('المظهر'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: SakinaSpacing.md),
-          const SakinaCard(
-            child: Text(
-              'تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع بيانات أو إرسالها لخوادم.',
-              style: SakinaType.body,
-            ),
-          ),
-        ],
-      );
-
-  Widget _row(
-    IconData icon,
-    String title,
-    String value, {
-    VoidCallback? onTap,
-  }) =>
-      ListTile(
-        minTileHeight: SakinaSpacing.minTouch,
-        leading: Icon(icon, color: SakinaColors.green),
-        title: Text(
-          title,
-          style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          value,
-          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
-        ),
-        trailing: onTap == null
-            ? const NotReadyBadge()
-            : const Icon(Icons.chevron_left, color: SakinaColors.muted),
-        onTap: onTap,
       );
 }
 
@@ -594,15 +507,14 @@ class SakinaCityPickerScreen extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final city = cities[index];
                       final selected = city.id == selectedCityId;
+                      final palette = context.palette;
                       return ListTile(
                         minTileHeight: SakinaSpacing.minTouch,
                         leading: Icon(
                           selected
                               ? Icons.radio_button_checked
                               : Icons.radio_button_unchecked,
-                          color: selected
-                              ? SakinaColors.green
-                              : SakinaColors.muted,
+                          color: selected ? palette.green : palette.muted,
                         ),
                         title: Text(
                           city.nameAr,
@@ -613,8 +525,9 @@ class SakinaCityPickerScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           city.governorateAr,
-                          style: SakinaType.caption
-                              .copyWith(color: SakinaColors.muted),
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
                         ),
                         onTap: () {
                           onSelect(city.id);
@@ -652,6 +565,10 @@ class SakinaShell extends StatefulWidget {
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
+    this.settingsValues,
+    this.onSettingsFieldTap,
+    this.onAdhanToggle,
+    this.onOpenSupport,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -672,6 +589,16 @@ class SakinaShell extends StatefulWidget {
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
   final void Function(bool arabicDigits)? onDigitsChanged;
+
+  /// Everything the settings tab shows. A caller that has no settings
+  /// store (the web build) leaves it null and gets the rows it can
+  /// honour, with the rest marked as not ready.
+  final SettingsValues? settingsValues;
+
+  final void Function(SettingsField field)? onSettingsFieldTap;
+  final void Function(String prayerId, bool on)? onAdhanToggle;
+  final VoidCallback? onOpenSupport;
+
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
@@ -689,11 +616,19 @@ class _SakinaShellState extends State<SakinaShell> {
         if (i == 1) _quranVisited = true;
       });
 
-  void _notReady(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$label — لسه مش جاهز في النسخة دي')),
-    );
-  }
+  /// Rows a build without a settings store can honour: the values it
+  /// shows are its real defaults, and every row it cannot change says
+  /// so instead of doing nothing.
+  SettingsValues get _valuesWithoutStore => SettingsValues(
+        cityName: widget.cityName,
+        use24Hour: widget.clockUse24Hour,
+        arabicDigits: widget.arabicDigits,
+        methodLabel: 'الهيئة المصرية العامة للمساحة',
+        madhabLabel: 'الجمهور (شافعي/مالكي/حنبلي)',
+        themeLabel: 'حسب النظام',
+        textSizeLabel: 'عادي',
+        hijriLabel: 'بدون تعديل',
+      );
 
   Future<void> _pickCity() async {
     await Navigator.of(context).push(
@@ -729,17 +664,24 @@ class _SakinaShellState extends State<SakinaShell> {
       ),
       const SakinaAdhkarScreen(),
       SakinaSettingsScreen(
-        cityName: widget.cityName,
-        use24Hour: widget.clockUse24Hour,
-        arabicDigits: widget.arabicDigits,
-        onCityTap: widget.onCitySelected == null ? null : _pickCity,
+        values: widget.settingsValues ?? _valuesWithoutStore,
+        onFieldTap: widget.onSettingsFieldTap == null
+            ? null
+            : (field) {
+                if (field == SettingsField.city) {
+                  if (widget.onCitySelected != null) _pickCity();
+                  return;
+                }
+                widget.onSettingsFieldTap!(field);
+              },
         onClockToggle: widget.onClockFormatChanged == null
             ? null
             : () => widget.onClockFormatChanged!(!widget.clockUse24Hour),
         onDigitsToggle: widget.onDigitsChanged == null
             ? null
             : () => widget.onDigitsChanged!(!widget.arabicDigits),
-        onNotReady: _notReady,
+        onAdhanToggle: widget.onAdhanToggle,
+        onOpenSupport: widget.onOpenSupport,
       ),
     ];
     return Directionality(
@@ -816,6 +758,7 @@ class SakinaUpdateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final notes = changelog?.trim();
+    final palette = context.palette;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -836,7 +779,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                   IconButton(
                     tooltip: 'إغلاق',
                     onPressed: onDismiss,
-                    icon: const Icon(Icons.close, color: SakinaColors.muted),
+                    icon: Icon(Icons.close, color: palette.muted),
                   ),
                 ],
               ),
@@ -844,7 +787,7 @@ class SakinaUpdateScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(SakinaSpacing.lg),
                 decoration: BoxDecoration(
-                  color: SakinaColors.deepGreen,
+                  color: palette.deepGreen,
                   borderRadius: BorderRadius.circular(SakinaRadius.lg),
                 ),
                 child: Column(
@@ -852,9 +795,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                   children: [
                     Text(
                       'فيه نسخة أحدث من سَكينة',
-                      style: SakinaType.caption.copyWith(
-                        color: SakinaColors.mint,
-                      ),
+                      style: SakinaType.caption.copyWith(color: palette.mint),
                     ),
                     const SizedBox(height: SakinaSpacing.sm),
                     Row(
@@ -863,14 +804,14 @@ class SakinaUpdateScreen extends StatelessWidget {
                           child: Text(
                             latestVersion,
                             style: SakinaType.display.copyWith(
-                              color: SakinaColors.sand,
+                              color: palette.onDeepGreen,
                             ),
                           ),
                         ),
                         Text(
                           'عندك $currentVersion',
                           style: SakinaType.caption.copyWith(
-                            color: SakinaColors.mint,
+                            color: palette.mint,
                           ),
                         ),
                       ],
@@ -885,7 +826,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                     'النسخة اللي عندك بقت قديمة، وممكن حاجات فيها متشتغلش. '
                     'نزّل الجديدة عشان تكمل.',
                     style: SakinaType.body.copyWith(
-                      color: SakinaColors.danger,
+                      color: palette.danger,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -903,7 +844,7 @@ class SakinaUpdateScreen extends StatelessWidget {
               ),
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('إزاي تحدّث'),
-              const SakinaCard(
+              SakinaCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -912,26 +853,22 @@ class SakinaUpdateScreen extends StatelessWidget {
                       'الـAPK في المتصفح.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.sm),
+                    const SizedBox(height: SakinaSpacing.sm),
                     Text(
                       '٢. نزّل الملف وافتحه. أول مرة، أندرويد هيسألك تسمح '
                       'للمصدر ده إنه يثبّت تطبيقات.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.sm),
+                    const SizedBox(height: SakinaSpacing.sm),
                     Text(
                       '٣. ثبّت عادي — مدينتك وإعداداتك بتفضل زي ما هي.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.md),
+                    const SizedBox(height: SakinaSpacing.md),
                     Text(
                       'ده مش تحديث من متجر Play: التطبيق مش بينزّل ولا '
                       'بيثبّت حاجة لوحده، وإنت اللي بتنزّل وبتثبّت.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.45,
-                        color: SakinaColors.muted,
-                      ),
+                      style: SakinaType.caption.copyWith(color: palette.muted),
                     ),
                   ],
                 ),

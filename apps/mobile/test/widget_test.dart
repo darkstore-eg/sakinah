@@ -4,7 +4,9 @@ import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
+import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_mobile/main.dart';
+import 'package:sakina_mobile/src/support_actions.dart';
 
 final class _FakeUpdateChecker implements UpdateChecker {
   @override
@@ -23,11 +25,19 @@ void main() {
     WidgetTester tester, {
     SettingsStore? store,
     DateTime? now,
+    SupportActions? supportActions,
   }) async {
+    // Tall surface: the settings screen is a long list and a lazy
+    // ListView only builds what fits, so a short viewport would leave
+    // the lower rows unbuilt and unfindable.
+    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       SakinaApp(
         updateChecker: _FakeUpdateChecker(),
         settingsStore: store ?? MemorySettingsStore(),
+        supportActions: supportActions ?? const SupportActions(),
         now: () => now ?? DateTime(2026, 12, 30, 12),
       ),
     );
@@ -133,14 +143,163 @@ void main() {
     expect(hasAsciiDigit(hijriLine(tester)), isTrue);
   });
 
-  testWidgets('a control with no destination says it is not ready', (
+  testWidgets('the calculation method row really changes the method', (
+    tester,
+  ) async {
+    final store = MemorySettingsStore();
+    await pumpApp(tester, store: store);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('طريقة الحساب'));
+    await tester.pumpAndSettle();
+    expect(find.text('رابطة العالم الإسلامي'), findsOneWidget);
+    await tester.tap(find.text('رابطة العالم الإسلامي'));
+    await tester.pumpAndSettle();
+    // Back on settings, showing the new method, and saved.
+    expect(find.text('رابطة العالم الإسلامي'), findsOneWidget);
+    expect((await store.load())!.configKey, 'muslim_world_league');
+    // 18° Fajr instead of 19.5°: a later Fajr, on the home screen.
+    await tester.tap(find.text('الرئيسية').last);
+    await tester.pumpAndSettle();
+    expect(find.text('٥:١٨ ص'), findsNothing);
+    expect(find.textContaining('٥:٢'), findsWidgets);
+  });
+
+  testWidgets('the madhab row moves Asr and is saved', (tester) async {
+    final store = MemorySettingsStore();
+    await pumpApp(tester, store: store);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المذهب (العصر)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الحنفي'));
+    await tester.pumpAndSettle();
+    expect((await store.load())!.madhab, AsrMadhab.hanafi);
+    await tester.tap(find.text('الرئيسية').last);
+    await tester.pumpAndSettle();
+    // Egyptian method, Hanafi Asr: 15:5x instead of 14:46.
+    expect(find.text('٢:٤٦ م'), findsNothing);
+  });
+
+  testWidgets('the theme row switches the whole app to dark', (tester) async {
+    final store = MemorySettingsStore();
+    await pumpApp(tester, store: store);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('المظهر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('داكن'));
+    await tester.pumpAndSettle();
+    expect((await store.load())!.theme, ThemePreference.dark);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.themeMode, ThemeMode.dark);
+    final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
+    expect(
+      Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+      Brightness.dark,
+    );
+    expect(scaffold, isNotNull);
+  });
+
+  testWidgets('the text size row scales the prayer list', (tester) async {
+    final store = MemorySettingsStore();
+    await pumpApp(tester, store: store);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حجم الخط'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('كبير'));
+    await tester.pumpAndSettle();
+    expect((await store.load())!.textSize, TextSizePreference.large);
+    final media = MediaQuery.of(tester.element(find.text('الإعدادات').first));
+    expect(media.textScaler.scale(10), closeTo(11.5, 0.01));
+  });
+
+  testWidgets('the adhan row says where it is set instead of pretending', (
     tester,
   ) async {
     await pumpApp(tester);
     await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('طريقة الحساب'));
-    await tester.pump();
-    expect(find.textContaining('لسه مش جاهز'), findsOneWidget);
+    // Adhan preferences belong to the adhan section; this screen does not
+    // keep a second copy of them, so it points there and shows no switch.
+    expect(find.text('تنبيه الأذان'), findsWidgets);
+    expect(find.byType(SwitchListTile), findsNothing);
   });
+
+  testWidgets('the support section opens with the address, share and rate', (
+    tester,
+  ) async {
+    final actions = _RecordingSupportActions();
+    await pumpApp(tester, supportActions: actions);
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ساعدنا على النشر'));
+    await tester.pumpAndSettle();
+    expect(find.text('sakina.app.su@gmail.com'), findsOneWidget);
+    expect(find.byKey(SakinaSupportScreen.emptySlotKey), findsOneWidget);
+    await tester.tap(find.text('sakina.app.su@gmail.com'));
+    await tester.tap(find.text('شارك التطبيق'));
+    await tester.tap(find.text('قيّم التطبيق'));
+    await tester.pumpAndSettle();
+    expect(actions.calls, ['email', 'share', 'rate']);
+  });
+
+  testWidgets('opening settings does no disk work and no scheduling', (
+    tester,
+  ) async {
+    final store = _CountingStore();
+    await pumpApp(tester, store: store);
+    expect(store.loads, 1, reason: 'one read for the whole launch');
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الرئيسية').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الإعدادات').last);
+    await tester.pumpAndSettle();
+    expect(store.loads, 1, reason: 'opening settings reads nothing');
+    expect(store.saves, 0, reason: 'opening settings writes nothing');
+  });
+}
+
+final class _RecordingSupportActions extends SupportActions {
+  _RecordingSupportActions();
+
+  final calls = <String>[];
+
+  @override
+  Future<bool> email({String address = kSupportEmail}) async {
+    calls.add('email');
+    return true;
+  }
+
+  @override
+  Future<bool> share({String text = kShareText}) async {
+    calls.add('share');
+    return true;
+  }
+
+  @override
+  Future<bool> rate({String url = kPlayStoreUrl}) async {
+    calls.add('rate');
+    return true;
+  }
+}
+
+final class _CountingStore implements SettingsStore {
+  int loads = 0;
+  int saves = 0;
+  AppSettings? _settings;
+
+  @override
+  Future<AppSettings?> load() async {
+    loads++;
+    return _settings;
+  }
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    saves++;
+    _settings = settings;
+  }
 }
