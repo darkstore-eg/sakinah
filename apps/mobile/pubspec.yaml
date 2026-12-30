@@ -54,6 +54,10 @@ dependencies:
     path: ../../packages/prayer_wiring
   sakina_qibla_compass:
     path: ../../packages/qibla_compass
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:
