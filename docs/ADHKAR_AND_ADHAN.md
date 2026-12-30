@@ -53,8 +53,10 @@ book, plus the shape of the book itself:
 
 The texts have been reviewed: the app's owner reports that a religious
 reviewer checked them and they came out correct. The section says exactly that
-(`مراجعة شرعية: النصوص روجعت واتأكدت صحتها.`). No reviewer name and no
-institution are shown, because none was supplied, and none is implied.
+(`مراجعة شرعية: النصوص راجعها مراجع شرعي وطلعت صحيحة.`). The wording names
+the reviewer as "a religious reviewer", never as the app or its team: the app
+did not review the texts. No reviewer name and no institution are shown,
+because none was supplied, and none is implied.
 
 What the review does not replace: knowing where the transcription came from.
 The dataset, its commit and its hash stay in `meta` and on the credit card, and
