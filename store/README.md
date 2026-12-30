@@ -8,7 +8,7 @@ consumed by the app build.
 | `ar/listing.md` | Arabic (ar) store listing: title, short description, full description, and what the copy deliberately does not promise. |
 | `assets/icon-512.png` | 512x512 app icon for the store listing (full bleed; Play rounds the corners). |
 | `assets/feature-graphic-1024x500.png` | 1024x500 feature graphic. |
-| `assets/01-home.png`, `assets/02-qibla.png` | Phone screenshots captured from the running app at 1080x1920, not mockups. |
+| `assets/01-home.png`, `assets/02-qibla.png` | Phone screenshots captured from the running app at 1080x1920, not mockups. **Provisional**: captured before the clock format changed to 12-hour with Arabic-Indic digits, so they must be recaptured from the merged tree before they go in the listing. |
 
 The launcher icon inside the app (`apps/mobile/android/app/src/main/res/mipmap-*`)
 is a separate asset from the store icon and is not changed here.
