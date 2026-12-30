@@ -161,6 +161,7 @@ jobs:
             --tag "apk-run-${GITHUB_RUN_NUMBER}" \
             --repository "${GITHUB_REPOSITORY}" \
             --changelog-file "$RUNNER_TEMP/changelog.txt" \
+            --size-bytes "$(stat -c%s apps/mobile/build/app/outputs/flutter-apk/app-release.apk)" \
             --out updates/latest.json
 
       - name: commit the manifest
