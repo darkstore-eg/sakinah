@@ -164,8 +164,9 @@ String makeSnippet(
     final p = low.indexOf(t);
     if (p >= 0 && (pos < 0 || p < pos)) pos = p;
   }
-  if (pos < 0)
+  if (pos < 0) {
     return text.substring(0, text.length < width ? text.length : width).trim();
+  }
   final start = pos - width ~/ 3;
   final from = start < 0 ? 0 : start;
   final to = from + width > text.length ? text.length : from + width;
