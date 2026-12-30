@@ -10,7 +10,8 @@
 ## 0) بيانات يجب أن يملأها القائد قبل النشر
 
 - [ ] الاسم القانوني للمطوّر كما سيظهر في المتاجر: `[الاسم القانوني]`
-- [ ] بريد الدعم الرسمي: `[support@example.com]`
+- [x] بريد الدعم الرسمي (**مُقَرّ / settled** — أنشأه القائد بنفسه، لا يُسأل عنه مجددًا ولا يُعدَّل): sakina.app.su@gmail.com
+- [ ] عنوان المراسلة: `[عنوان المراسلة]`
 - [ ] رابط الموقع الرسمي وصفحة الدعم: `[https://…]`
 - [ ] رابط سياسة الخصوصية المستضاف: `[https://…/privacy]`
 - [ ] تاريخ سريان السياسة: `[يوم النشر]`
@@ -50,12 +51,13 @@
 إن تغيّر نموذج التطبيق مستقبلًا بما يمس الخصوصية، سنحدّث هذه الصفحة قبل إصدار النسخة المتأثرة، ونذكر تاريخ التحديث أعلى الصفحة.
 
 ### 9) التواصل
-لأي سؤال عن الخصوصية: `[support@example.com]`
+لأي سؤال عن الخصوصية أو الدعم: sakina.app.su@gmail.com
 المطوّر: `[الاسم القانوني]`
+عنوان المراسلة: `[عنوان المراسلة]`
 
 ## Privacy Policy — SAKINA (English summary for store listings)
 
-SAKINA is completely free, with no ads, no subscriptions, and no mandatory account. **We collect no personal data and send nothing to our servers: there is no account, no analytics, no tracking, and no advertising SDK.** Location permission is optional, used on-device only to calculate prayer times and Qibla direction, and never transmitted; you can instead pick your city manually. Prayer and adhkar notifications are generated locally on your device. Settings, reading position, and adhkar progress are stored only on your device and can be erased in-app or by uninstalling. Core features work offline. We sell and share no data, because none is collected. Contact: `[support@example.com]`. Developer: `[legal name]`. Last updated: `[publication date]`.
+SAKINA is completely free, with no ads, no subscriptions, and no mandatory account. **We collect no personal data and send nothing to our servers: there is no account, no analytics, no tracking, and no advertising SDK.** Location permission is optional, used on-device only to calculate prayer times and Qibla direction, and never transmitted; you can instead pick your city manually. Prayer and adhkar notifications are generated locally on your device. Settings, reading position, and adhkar progress are stored only on your device and can be erased in-app or by uninstalling. Core features work offline. We sell and share no data, because none is collected. Contact: sakina.app.su@gmail.com. Developer: `[legal name]`. Mailing address: `[mailing address]`. Last updated: `[publication date]`.
 
 ---
 
@@ -89,6 +91,8 @@ SAKINA is completely free, with no ads, no subscriptions, and no mandatory accou
 
 ملاحظة: مواقيت الصلاة حساب فلكي بطريقة الحساب المختارة، وقد تختلف دقائق عن تقويم مسجدك المحلي؛ راجع إعدادات طريقة الحساب والعصر بما يناسب منطقتك.
 
+**الدعم:** sakina.app.su@gmail.com
+
 **كلمات مفتاحية:** مواقيت الصلاة، أذان، قرآن، أذكار، قبلة، تقويم هجري، صلاة، مسلم
 
 ## English listing (required where English (US) is mandatory)
@@ -119,26 +123,32 @@ SAKINA is your calm daily companion for worship, with complete privacy.
 
 Note: Prayer times are an astronomical calculation using your chosen method and may differ by minutes from your local mosque timetable; adjust the calculation and Asr settings for your region.
 
+**Support:** sakina.app.su@gmail.com
+
 **Keywords:** prayer times, adhan, Quran, adhkar, Qibla, Hijri calendar, salah, Muslim
 
 ## تكييف كل متجر
 
 ### Huawei AppGallery
+- بريد الدعم الرسمي في صفحة المتجر: sakina.app.su@gmail.com (**مُقَرّ / settled**).
 - الواجهة الإنجليزية في النص أعلاه هي الأساس، لأن التوزيع خارج الصين يشترط دعم English (US) في الحزمة؛ يُقدَّم الوصف العربي لغةً إضافية حيث تتيح وحدة التحكم.
 - استبعاد البر الرئيسي الصيني من دول النشر في الإصدار الأول.
 - إبراز العمل بلا خدمات Google في ملاحظات المراجعة الداخلية، لا في الوصف العام.
 - أصول مطلوبة تُجهَّز من النسخة الفعلية: أيقونة ولقطات شاشة عربية وإنجليزية مطابقة للواجهة المشحونة.
 
 ### Xiaomi GetApps
+- بريد الدعم الرسمي في صفحة المتجر: sakina.app.su@gmail.com (**مُقَرّ / settled**).
 - النص العربي أساسي والإنجليزي مرافق؛ دول النشر تُختار بعد تأكيد ظهور مصر داخل الكونسول، ولا تُعلن دولة غير مؤكدة.
 - إثبات الملكية جاهز: نفس اسم الحزمة وتوقيع القائد في كل القنوات.
 
 ### Uptodown
+- بريد الدعم الرسمي في صفحة المتجر: sakina.app.su@gmail.com (**مُقَرّ / settled**).
 - خطر الرفض الأول هو «محتوى ديني مكرر»؛ لذلك يتصدر الوصف قسم «لماذا سَكينة مختلف؟» بنقاط التميّز القابلة للتحقق: مجاني بلا إعلانات/حساب/تتبع، حساب محلي، مصادر موثقة داخل التطبيق.
 - لا تقديم قبل اكتمال التميّز فعليًا في النسخة، لأنه لا إعادة مراجعة بعد الرفض.
 - أيقونة أكبر من 128×128، ولقطات حقيقية، ووصف لا يعد بميزة غير مشحونة.
 
 ### APKPure
+- بريد الدعم الرسمي في صفحة المتجر: sakina.app.su@gmail.com (**مُقَرّ / settled**).
 - رابط سياسة الخصوصية المستضاف شرط عملي في حقول التقديم، مع لقطات وبانر وتصنيف محتوى.
 - تجنب أي ألفاظ تسويقية مبالغ فيها قد تصطدم ببند «الكلمات الحساسة»؛ الوصف أعلاه واقعي بلا ادعاءات.
 - إثبات التأليف والملكية من أول تقديم، ومراقبة نسخ مقلدة باسم التطبيق.
@@ -180,5 +190,6 @@ Note: Prayer times are an astronomical calculation using your chosen method and 
 
 ## حالة التسليم
 - المنجز: مسودة سياسة خصوصية عربية وملخص إنجليزي، نصوص متاجر عربية وإنجليزية مكيفة للمتاجر الأربعة، وقائمة متطلبات حساب لكل متجر.
-- غير المنجز: ملء بيانات القائد، استضافة السياسة، إنشاء الحسابات، تقديم التطبيق.
+- مُقَرّ: بريد الدعم الرسمي sakina.app.su@gmail.com (أنشأه القائد بنفسه؛ سُجّل settled في §0 وسياسة الخصوصية ونصوص المتاجر الأربعة).
+- غير المنجز: الاسم القانوني وعنوان المراسلة (يبقيان placeholders ظاهرة)، استضافة السياسة، إنشاء الحسابات، تقديم التطبيق.
 - NOT TESTED: قبول أي متجر للنصوص أو التطبيق فعليًا.
