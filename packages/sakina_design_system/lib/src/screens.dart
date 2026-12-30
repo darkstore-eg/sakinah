@@ -455,6 +455,8 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onClockToggle,
     this.onDigitsToggle,
     this.onNotReady,
+    this.adhanSummary,
+    this.onAdhanTap,
   });
   final String cityName;
   final bool use24Hour;
@@ -463,6 +465,11 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onClockToggle;
   final VoidCallback? onDigitsToggle;
   final void Function(String label)? onNotReady;
+
+  /// Which prayers have a notification on, from the adhan package. Null
+  /// means this build has no adhan wiring and the row stays "قريبًا".
+  final String? adhanSummary;
+  final VoidCallback? onAdhanTap;
 
   @override
   Widget build(BuildContext context) => _Page(
@@ -510,10 +517,8 @@ class SakinaSettingsScreen extends StatelessWidget {
                 _row(
                   Icons.notifications_outlined,
                   'تنبيه الأذان',
-                  'مش مفعّل',
-                  onTap: onNotReady == null
-                      ? null
-                      : () => onNotReady!('تنبيه الأذان'),
+                  adhanSummary ?? 'مش مفعّل',
+                  onTap: onAdhanTap,
                 ),
                 _row(
                   Icons.dark_mode_outlined,
@@ -651,6 +656,9 @@ class SakinaShell extends StatefulWidget {
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
+    this.adhkarScreen,
+    this.adhanSummary,
+    this.onAdhanTap,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -667,6 +675,15 @@ class SakinaShell extends StatefulWidget {
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
   final void Function(bool arabicDigits)? onDigitsChanged;
+
+  /// The adhkar tab's content. Null keeps the placeholder screen (the web
+  /// build, and any build without the adhkar package wired in).
+  final Widget? adhkarScreen;
+
+  /// What the settings row says about adhan notifications, and what
+  /// tapping it opens. Null keeps the row marked "قريبًا".
+  final String? adhanSummary;
+  final VoidCallback? onAdhanTap;
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
@@ -710,7 +727,7 @@ class _SakinaShellState extends State<SakinaShell> {
         headingDegrees: widget.headingDegrees,
         arabicDigits: widget.arabicDigits,
       ),
-      const SakinaAdhkarScreen(),
+      widget.adhkarScreen ?? const SakinaAdhkarScreen(),
       SakinaSettingsScreen(
         cityName: widget.cityName,
         use24Hour: widget.clockUse24Hour,
@@ -723,6 +740,8 @@ class _SakinaShellState extends State<SakinaShell> {
             ? null
             : () => widget.onDigitsChanged!(!widget.arabicDigits),
         onNotReady: _notReady,
+        adhanSummary: widget.adhanSummary,
+        onAdhanTap: widget.onAdhanTap,
       ),
     ];
     return Directionality(
