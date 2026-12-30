@@ -6,7 +6,6 @@ import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'main.dart';
 import 'src/compass_source.dart';
 
-
 /// The composition root the store screenshots are taken from.
 ///
 /// It is the shipped app with two differences and nothing else: the red DEBUG
@@ -18,11 +17,7 @@ import 'src/compass_source.dart';
 /// lib/main_screenshots.dart` runs it on a device, and the screenshot test
 /// pumps it with a fixed surface so the pixels are reproducible.
 class SakinaScreenshotsApp extends StatelessWidget {
-  const SakinaScreenshotsApp({
-    super.key,
-    this.now,
-    this.compassSource,
-  });
+  const SakinaScreenshotsApp({super.key, this.now, this.compassSource});
 
   /// Frozen clock, so the prayer times in a capture do not move with the
   /// hour the screenshot was taken.
