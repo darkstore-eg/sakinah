@@ -1,0 +1,171 @@
+# Adhkar section and adhan notifications
+
+Two sections that work with no network at all: the adhkar text ships as an
+asset, and the adhan notifications are scheduled on the device from the same
+prayer calculation the home screen already uses. Neither one runs on the
+first frame.
+
+## 1. Adhkar (packages/adhkar)
+
+### Where the text comes from
+
+The section ships حصن المسلم من أذكار الكتاب والسنة by سعيد بن علي بن وهف
+القحطاني, taken from a published digital transcription, not written or
+retyped by hand:
+
+| | |
+|---|---|
+| dataset | `asellam/HisnElMuslim` on GitHub |
+| file | `hisn.json` at commit `872764ca013116c905f7fc9c3dc972c27cd37d4a` |
+| sha256 of that file | `b30a448ef40184b0422c40bd3c372bf2b25bfb5b0539fd3699e6b4fba9459d80` |
+| licence | MIT (© 2021 Abdellah SELLAM) for this transcription |
+| shipped asset | `packages/adhkar/assets/adhkar_hisn_almuslim.json` |
+
+The asset keeps the dataset's text, its repeat count (`Count`) and its
+reference (`Reference`). The dataset's audio URLs are dropped: this app ships
+no audio.
+
+Generation was mechanical: chapter order preserved, one item per dhikr, ids
+`<chapter>-<position>`, `meta` block added with the table above. Nothing in
+the text was edited, merged or shortened. `packages/adhkar/test/corpus_test.dart`
+asserts the shipped asset still parses and still has 133 chapters and 302
+adhkar, each with text, a reference and a count of at least one.
+
+### How it was verified
+
+Verification was against two other independent transcriptions of the same
+book, plus the shape of the book itself:
+
+* 276 of the 302 items (91%) are found verbatim inside the
+  `AhmedElaaserAI/islamic-data-json` corpus after normalising diacritics and
+  matching a 60-character window. The rest differ by how items are split and
+  how they are vocalised, not by obviously foreign text.
+* Repeat counts agree on 176 of the 178 items that match exactly between that
+  corpus and this one (99%). The two disagreements are items the other corpus
+  splits into two entries.
+* The counts present in the shipped file are 1 (262 items), 3 (19), 100 (7),
+  10 (6), 7 (3), 4 (2), 33 (2) and 34 (1) — the repeats the book actually
+  uses.
+* The chapter list runs from أذكار الاستيقاظ من النوم to من أنواع الخير
+  والآداب الجامعة, matching the printed structure (the standard edition is
+  132 chapters / 267 adhkar; this transcription carries 133 chapters / 302
+  items, i.e. it splits some chapters and items more finely).
+
+What this does **not** establish: that this transcription matches the printed
+page in every vowel, and it is not a scholarly review. The text lives in one
+JSON file with its provenance in `meta`, so replacing it with a reviewed copy
+is a file swap and nothing else.
+
+### What the section does
+
+* A list of chapters, each showing how much of it is done today.
+* A chapter screen: the Arabic text, the book's reference, the repeat count,
+  and a counter. Each tap increments today's count and stops at the book's
+  number; a completed dhikr shows "تم".
+* Progress is one JSON record in `shared_preferences`
+  (`sakina.adhkar.progress.v1`) holding the local date and the taps per dhikr.
+  When the date changes the record is dropped, so "the day's progress" is
+  today's. A corrupted record is treated as empty rather than crashing.
+* The source credit (book, author, dataset, commit, checksum, licence) is
+  shown at the top of the section.
+* No network call, no audio, no analytics. The asset is parsed lazily, the
+  first time the adhkar tab is opened, and memoised.
+
+## 2. Adhan notifications (packages/adhan)
+
+Uses `flutter_local_notifications` 23.2.0 and the `timezone` package. Every
+notification is a local, on-device alarm: no push service, no server.
+
+### When a notification fires
+
+For each of Fajr, Dhuhr, Asr, Maghrib and Isha that the user switched on, the
+scheduler plans the next **7 days** (5 x 7 = 35 pending notifications, inside
+iOS's 64-notification limit) from `sakina_prayer_logic`, using the user's city
+and calculation method.
+
+### Daylight saving and city changes
+
+* The UTC offset is resolved **per scheduled date** from the IANA database
+  (`tzUtcOffsetMinutes`), at midday of that date, and fed to the prayer
+  calculation for that day. A DST transition inside the window therefore
+  changes the scheduled wall-clock time correctly instead of using one fixed
+  offset for the whole week. Egypt's +2/+3 change is covered by a test.
+* Every sync computes a signature over: city id, timezone id, calculation
+  method, the on/off state of each prayer, today's date, and the planning
+  window. If the signature differs from the stored one, **all** adhan
+  notifications are cancelled and re-planned. That covers a new day, a new
+  city, a new calculation method, and any switch being flipped. If it matches,
+  nothing is scheduled and no plugin work happens, which is what keeps app
+  start cheap.
+* The notification id is `4100 + prayerIndex * 100 + dayIndex`, so a rebuild
+  replaces rather than duplicates.
+
+### Reboot
+
+The plugin re-arms scheduled notifications after a reboot through its
+`ScheduledNotificationBootReceiver`, which only works when the app declares
+`RECEIVE_BOOT_COMPLETED` and the receiver itself. Both are declared in
+`apps/mobile/android/app/src/main/AndroidManifest.xml` (the plugin's own
+manifest declares only `POST_NOTIFICATIONS` and `VIBRATE` since v16). The
+receiver also handles `MY_PACKAGE_REPLACED`, so an app update does not lose
+the schedule. If the schedule is lost anyway, the next app start rebuilds it.
+
+### Android 13+ notification permission
+
+`POST_NOTIFICATIONS` is declared by the plugin's manifest. The app asks for it
+**at the moment the user switches a prayer on**, never on first launch. If the
+user declines:
+
+* nothing is scheduled, and the sync reports `permission-denied`;
+* the switch stays saved (so the choice survives), and the adhan screen shows
+  a card explaining that notifications are blocked, that nothing will arrive,
+  and that allowing them in system settings brings it back;
+* because a denied sync stores no plan signature, the next sync after the
+  permission is granted schedules everything rather than believing an empty
+  plan is current.
+
+### Exact vs inexact alarms
+
+Scheduling uses `exactAllowWhileIdle` when the OS allows exact alarms, and
+`inexactAllowWhileIdle` when it does not — in which case the notification can
+arrive a few minutes late. The app declares `SCHEDULE_EXACT_ALARM` (Android
+12+) and exposes `requestExactAlarmsPermission()`; the adhan screen tells the
+user when the schedule is inexact. `USE_EXACT_ALARM` is deliberately not used:
+Play audits it, and this is a policy decision for the store listing, not
+something to take silently.
+
+### iOS
+
+`DarwinNotificationDetails` and the Darwin permission call are wired, but the
+iOS build is blocked in this project (no macOS) so the behaviour is
+**untested**. Android is the tested target.
+
+### Sound
+
+No adhan recording ships. Every notification uses the system's default
+notification sound (`playSound: true`, no `sound`), because the licence for a
+recording is not decided. The hook is `adhanSoundAsset` at the top of
+`packages/adhan/lib/src/flutter_gateway.dart`: set it to an asset path, declare
+the asset, and pass the platform sound in `AndroidDetails`/`DarwinDetails`.
+Nothing else about the schedule changes.
+
+### Start-up cost
+
+`main.dart` loads the adhan preferences and syncs **after** the settings load
+completes, and a sync with an unchanged signature does no scheduling work at
+all. Every failure in that path is swallowed so a notification problem can
+never stop the app from opening. The adhkar asset is not read at startup at
+all.
+
+## Tests
+
+* `packages/adhkar/test`: shipped-corpus assertions (133 chapters, 302 adhkar,
+  every item complete, ids unique, repeat counts present), strict-parsing
+  refusals, counter behaviour (increment, clamp, day rollover, reset,
+  corrupted record, stale record).
+* `packages/adhan/test`: preference round trip and signature, planner (7 days,
+  sunrise excluded, nothing in the past, times come from the calculation, DST
+  offset moves the moment, empty when all off, stable ids), scheduler (no
+  work when all off, schedule + one permission request, same-day skip, new day
+  rebuild, city change rebuild, method change rebuild, permission denied then
+  granted, turning everything off cancels, inexact fallback).
