@@ -29,7 +29,6 @@ void main() {
       expect(AppSettings.fromJson({'cityId': 'luxor'}).cityId, 'luxor');
     });
 
-
     test('the display and prayer settings default honestly', () {
       const settings = AppSettings();
       expect(settings.madhab, AsrMadhab.majority);
