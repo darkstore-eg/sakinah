@@ -1,9 +1,22 @@
-# Builds an installable Android APK on GitHub's runner.
+# Builds installable Android APKs on GitHub's runner.
 #
 # gate.yml builds and tests the web app only; nothing in this repo produces an
-# APK, and there is no Flutter SDK outside CI. This workflow does one thing:
-# build app-debug.apk and publish it (artifact + release asset).
-# It does not touch other branches and does not publish to any store.
+# APK outside CI. This workflow builds app-debug.apk and the release APKs, and
+# publishes them (artifact + release assets). It does not touch other branches
+# and does not publish to any store.
+#
+# SIGNING. Every release APK is signed with the UPLOAD key: the same keystore
+# the AAB workflow uses, from the same secrets (UPLOAD_KEYSTORE_BASE64,
+# UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS). A fixed key is what lets a new
+# build install over the one already on the phone. Android refuses a package
+# signed by a different key and says only "the package appears to be invalid".
+# The debug keystore is generated fresh on every runner, so debug-signed builds
+# could never update each other. Without those secrets (a fork) the release
+# APKs fall back to the debug key so an artifact still comes out; the run warns
+# and that build is not updateable.
+# A sideloaded APK carries the upload key while Play re-signs the bundle with
+# the app signing key, so moving from a sideload build to the Play build still
+# needs one uninstall.
 name: apk
 
 # workflow_dispatch only shows up in the UI once this file exists on the
@@ -67,6 +80,34 @@ jobs:
       - name: pub get
         run: cd apps/mobile && flutter pub get
 
+      - name: write the upload key
+        # Same keystore and same secrets as aab.yml. apps/mobile/android/app/
+        # build.gradle.kts picks the "upload" signingConfig whenever
+        # key.properties names a keystore that exists, and falls back to the
+        # debug key otherwise.
+        id: uploadkey
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+        run: |
+          set -eu
+          if [ -z "${UPLOAD_KEYSTORE_BASE64:-}" ]; then
+            echo "::warning::no UPLOAD_KEYSTORE_BASE64 secret: signing with the debug key, so this build cannot update a previous one"
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$UPLOAD_KEYSTORE_BASE64" | base64 -d > apps/mobile/android/sakina-upload.jks
+          umask 077
+          {
+            echo "storeFile=sakina-upload.jks"
+            echo "storePassword=$UPLOAD_STORE_PASSWORD"
+            echo "keyAlias=$UPLOAD_KEY_ALIAS"
+            echo "keyPassword=$UPLOAD_STORE_PASSWORD"
+          } > apps/mobile/android/key.properties
+          echo "has_key=true" >> "$GITHUB_OUTPUT"
+          echo "upload key written ($(stat -c%s apps/mobile/android/sakina-upload.jks) bytes)"
+
       - name: build debug apk
         run: |
           cd apps/mobile
@@ -85,14 +126,56 @@ jobs:
             --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
 
       - name: build release apks (split per abi)
-        # apps/mobile/android/app/build.gradle.kts points the release buildType
-        # at the debug keystore, so these install without a store key. Splitting
-        # per ABI keeps each file small enough to send around.
+        # Splitting per ABI keeps each file small enough to send around.
+        # gradle.properties sets force-version-code-ignoring-abi, so these files
+        # keep the version code from pubspec.yaml instead of Flutter's
+        # ABI offset (arm64 would otherwise be 2002 beside the universal 2).
         run: |
           cd apps/mobile
           flutter build apk --release --split-per-abi \
             --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
             --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
+
+      - name: verify signing and version codes
+        # This is the check this workflow exists for. Both failures are silent
+        # on a phone: a refused install ("the package appears to be invalid"),
+        # or a file that reads as older than the one already installed. Catch
+        # them here instead.
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)"
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1)"
+          if [ -z "$APKSIGNER" ] || [ -z "$AAPT" ]; then
+            echo "::error::no apksigner or aapt2 under $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+          D=apps/mobile/build/app/outputs/flutter-apk
+          CODES=""
+          for APK in "$D/app-release.apk" "$D/app-arm64-v8a-release.apk" \
+                     "$D/app-armeabi-v7a-release.apk" "$D/app-x86_64-release.apk"; do
+            echo "== $APK"
+            "$APKSIGNER" verify --print-certs "$APK" | grep -E 'Signer #1 certificate DN|Signer #1 certificate SHA-256 digest'
+            CODE="$("$AAPT" dump badging "$APK" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
+            NATIVE="$("$AAPT" dump badging "$APK" | sed -n "s/^native-code: //p" | head -1)"
+            echo "versionCode=$CODE native-code=$NATIVE"
+            CODES="$CODES $CODE"
+          done
+          echo "version codes:$CODES"
+          if [ "$(echo $CODES | tr ' ' '\n' | sort -u | wc -l)" != "1" ]; then
+            echo "::error::the release APKs carry different version codes:$CODES, so one cannot install over another"
+            exit 1
+          fi
+          if [ "${{ steps.uploadkey.outputs.has_key }}" = "true" ]; then
+            for APK in "$D"/app-release.apk "$D"/app-arm64-v8a-release.apk "$D"/app-armeabi-v7a-release.apk "$D"/app-x86_64-release.apk; do
+              if "$APKSIGNER" verify --print-certs "$APK" | grep -q 'CN=Android Debug'; then
+                echo "::error::$APK is debug-signed although the upload key was written"
+                exit 1
+              fi
+            done
+            echo "all release files are signed with the upload key: a newer build installs over an older one"
+          else
+            echo "::warning::debug-signed (no upload secrets): this build cannot update a previous one"
+          fi
 
       - name: inspect apks
         run: |
@@ -128,7 +211,7 @@ jobs:
           wc -l "$RUNNER_TEMP/changelog.txt"
           {
             printf 'Built from %s on %s.\n\n' "$GITHUB_SHA" "$GITHUB_REF_NAME"
-            printf 'app-debug.apk is a debug build. app-release.apk is the universal release build the in-app update links to. app-*-release.apk are the same build split per ABI. All are signed with the debug keystore (the repo release buildType), so they install with "install unknown apps" allowed but are not store-signed.\n\n## ما الجديد\n\n'
+            printf 'app-debug.apk is a debug build. app-release.apk is the universal release build the in-app update links to. app-*-release.apk are the same build split per ABI. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
             sed 's/^/- /' "$RUNNER_TEMP/changelog.txt"
             printf '\n'
           } > "$RUNNER_TEMP/notes.md"
@@ -199,3 +282,7 @@ jobs:
           done
           echo "::error::could not publish updates/latest.json to $TARGET"
           exit 1
+
+      - name: remove the key material from the runner
+        if: always()
+        run: rm -f apps/mobile/android/sakina-upload.jks apps/mobile/android/key.properties
