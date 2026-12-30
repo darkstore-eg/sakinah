@@ -1,0 +1,15 @@
+# Template for the upload-key config read by app/build.gradle.kts.
+#
+# Copy to apps/mobile/android/key.properties and fill it in. key.properties is
+# gitignored (apps/mobile/android/.gitignore) and must never be committed.
+#
+# Play App Signing: Google holds the app signing key. The keystore named here is
+# the UPLOAD key only - it signs the bundle you upload. Losing it does not lose
+# the app: request an upload key reset in Play Console and the app signing key
+# stays with Google.
+#
+# storeFile is resolved relative to apps/mobile/android/.
+storeFile=sakina-upload.jks
+storePassword=CHANGE_ME
+keyAlias=sakina-upload
+keyPassword=CHANGE_ME  # PKCS12: same value as storePassword
