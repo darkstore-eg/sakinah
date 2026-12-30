@@ -149,14 +149,52 @@ something to take silently.
 iOS build is blocked in this project (no macOS) so the behaviour is
 **untested**. Android is the tested target.
 
+### Alarm behaviour
+
+An adhan alert is built to behave like an alarm, not like a message:
+
+* the channel is `Importance.max` with `AudioAttributesUsage.alarm` and
+  vibration on;
+* the notification carries `AndroidNotificationCategory.alarm` and
+  `fullScreenIntent: true`, so the screen wakes and the alert rings with the
+  phone locked;
+* the manifest declares `USE_FULL_SCREEN_INTENT` (Android 14+ lets the user
+  take it back; the notification still arrives, just without waking the
+  screen);
+* the schedule uses `exactAllowWhileIdle` when the system allows exact alarms,
+  and falls back to `inexactAllowWhileIdle` when it does not, so an alert is
+  late by minutes rather than missing.
+
 ### Sound
 
-No adhan recording ships. Every notification uses the system's default
-notification sound (`playSound: true`, no `sound`), because the licence for a
-recording is not decided. The hook is `adhanSoundAsset` at the top of
-`packages/adhan/lib/src/flutter_gateway.dart`: set it to an asset path, declare
-the asset, and pass the platform sound in `AndroidDetails`/`DarwinDetails`.
-Nothing else about the schedule changes.
+A short chime ships with the app: `apps/mobile/android/app/src/main/res/raw/
+adhan_chime.mp3`, synthesised inside the project (four bell tones, exponential
+decay) so it carries no third-party licence. The settings screen offers
+«تنبيه قصير» and «صامت», and the choice is stored with the switches.
+
+A recorded adhan (a real muezzin) is **not** bundled: the licence for a
+recording is not settled. Adding one is a data change, not a code change: drop
+the file into `res/raw/`, add a value to `AdhanSound` in
+`packages/adhan/lib/src/preferences.dart` whose `rawResource` is that file
+name, and the channel, the schedule and the settings list pick it up.
+
+Android never changes the sound of a channel that already exists, so the sound
+is part of the channel id (`sakina_adhan_<sound>_v2`): changing the sound
+creates another channel and re-posts every pending alert on it.
+
+### Permissions the user has to give
+
+The settings screen has a notifications section that shows the real state and
+opens the screen that fixes it:
+
+* `POST_NOTIFICATIONS` (Android 13+): asked at the moment the first prayer is
+  switched on, and the row says «مقفول» when the answer was no;
+* exact alarms: «اسمح» opens the system screen; without it the alerts are
+  inexact;
+* battery optimisation: «افتح» opens the system screen, which is what a Xiaomi,
+  an Oppo or a Samsung needs before it stops killing the app in the background;
+* «جرّب إشعار الآن» posts one alert immediately, with the chosen sound, so the
+  user can prove it works before Fajr does.
 
 ### Start-up cost
 
@@ -177,4 +215,6 @@ all.
   offset moves the moment, empty when all off, stable ids), scheduler (no
   work when all off, schedule + one permission request, same-day skip, new day
   rebuild, city change rebuild, method change rebuild, permission denied then
-  granted, turning everything off cancels, inexact fallback).
+  granted, turning everything off cancels, inexact fallback, the sound is carried into every scheduled alert, a
+  sound change reschedules, the test notification uses the saved sound,
+  and the two settings screens are reached through the gateway).
