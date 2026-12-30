@@ -140,42 +140,74 @@ jobs:
         # This is the check this workflow exists for. Both failures are silent
         # on a phone: a refused install ("the package appears to be invalid"),
         # or a file that reads as older than the one already installed. Catch
-        # them here instead.
+        # them here instead, and print every command's whole output so a failure
+        # here explains itself in the log.
         run: |
-          set -euo pipefail
+          set -uo pipefail
           APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | tail -1)"
           AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1)"
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          echo "apksigner=$APKSIGNER"
+          echo "aapt2=$AAPT"
           if [ -z "$APKSIGNER" ] || [ -z "$AAPT" ]; then
             echo "::error::no apksigner or aapt2 under $ANDROID_HOME/build-tools"
             exit 1
           fi
+          "$APKSIGNER" --version || true
+          echo "--- upload key on the runner ---"
+          ls -l apps/mobile/android/key.properties apps/mobile/android/sakina-upload.jks 2>&1 || true
           D=apps/mobile/build/app/outputs/flutter-apk
+          echo "--- v1 signature files in the universal apk ---"
+          unzip -l "$D/app-release.apk" | grep -E 'META-INF/.*\.(RSA|DSA|EC|SF)$' || echo "none"
+          STATUS=0
           CODES=""
+          CERTS=""
+          DNS=""
           for APK in "$D/app-release.apk" "$D/app-arm64-v8a-release.apk" \
                      "$D/app-armeabi-v7a-release.apk" "$D/app-x86_64-release.apk"; do
             echo "== $APK"
-            "$APKSIGNER" verify --print-certs "$APK" | grep -E 'Signer #1 certificate DN|Signer #1 certificate SHA-256 digest'
-            CODE="$("$AAPT" dump badging "$APK" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)"
-            NATIVE="$("$AAPT" dump badging "$APK" | sed -n "s/^native-code: //p" | head -1)"
+            ls -l "$APK" || { echo "::error::$APK is missing"; STATUS=1; continue; }
+            OUT="$("$APKSIGNER" verify --print-certs "$APK" 2>&1)"
+            RC=$?
+            echo "$OUT"
+            if [ "$RC" != "0" ]; then
+              echo "::error::apksigner rejected $APK (exit $RC)"
+              STATUS=1
+            fi
+            CERT="$(printf '%s\n' "$OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | sed -n '1p')"
+            DN="$(printf '%s\n' "$OUT" | sed -n 's/^Signer #1 certificate DN: //p' | sed -n '1p')"
+            echo "cert-sha256=$CERT"
+            echo "cert-dn=$DN"
+            CERTS="$CERTS $CERT"
+            DNS="$DNS|$DN"
+            BADGING="$("$AAPT" dump badging "$APK" 2>&1)"
+            CODE="$(printf '%s\n' "$BADGING" | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*/\1/p" | sed -n '1p')"
+            NATIVE="$(printf '%s\n' "$BADGING" | sed -n "s/^native-code: //p" | sed -n '1p')"
             echo "versionCode=$CODE native-code=$NATIVE"
             CODES="$CODES $CODE"
           done
           echo "version codes:$CODES"
-          if [ "$(echo $CODES | tr ' ' '\n' | sort -u | wc -l)" != "1" ]; then
+          echo "cert digests:$CERTS"
+          echo "cert names:$DNS"
+          if [ "$(printf '%s\n' $CODES | sort -u | wc -l)" != "1" ]; then
             echo "::error::the release APKs carry different version codes:$CODES, so one cannot install over another"
-            exit 1
+            STATUS=1
+          fi
+          if [ "$(printf '%s\n' $CERTS | sort -u | wc -l)" != "1" ] || printf '%s\n' $CERTS | grep -qx ''; then
+            echo "::error::the release APKs are not all signed by the same key:$CERTS"
+            STATUS=1
           fi
           if [ "${{ steps.uploadkey.outputs.has_key }}" = "true" ]; then
-            for APK in "$D"/app-release.apk "$D"/app-arm64-v8a-release.apk "$D"/app-armeabi-v7a-release.apk "$D"/app-x86_64-release.apk; do
-              if "$APKSIGNER" verify --print-certs "$APK" | grep -q 'CN=Android Debug'; then
-                echo "::error::$APK is debug-signed although the upload key was written"
-                exit 1
-              fi
-            done
-            echo "all release files are signed with the upload key: a newer build installs over an older one"
+            if printf '%s\n' "$DNS" | grep -q 'CN=Android Debug'; then
+              echo "::error::the upload key was written but a release APK is debug-signed"
+              STATUS=1
+            else
+              echo "all release files are signed with the upload key: a newer build installs over an older one"
+            fi
           else
             echo "::warning::debug-signed (no upload secrets): this build cannot update a previous one"
           fi
+          exit $STATUS
 
       - name: inspect apks
         run: |
@@ -190,6 +222,9 @@ jobs:
           done
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        # Always: when the signing check fails, the APKs it rejected are the
+        # only way to see what was wrong with them.
+        if: always()
         with:
           name: sakina-apks
           path: apps/mobile/build/app/outputs/flutter-apk/*.apk
