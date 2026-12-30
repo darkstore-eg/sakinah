@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_update/sakina_update.dart';
 
+import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_web/main.dart';
 
 final class _FakeUpdateChecker implements UpdateChecker {
@@ -23,7 +24,7 @@ void main() {
         now: () => DateTime(2026, 12, 30, 12),
       ),
     );
-    expect(find.text('سَكينة'), findsOneWidget);
+    expect(find.text(kAppNameAr), findsOneWidget);
     expect(find.text('مواقيت اليوم'), findsOneWidget);
     // Cairo 2026-12-30, Egyptian method: Fajr 05:18, Asr 14:46 (next
     // prayer at noon) — the verified prayer_logic reference table.

@@ -1,11 +1,11 @@
 {
-    "name": "sakina_web",
-    "short_name": "sakina_web",
+    "name": "سَكِينَة",
+    "short_name": "سَكِينَة",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "مواقيت الصلاة والقبلة والتقويم الهجري، محسوبة على جهازك.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

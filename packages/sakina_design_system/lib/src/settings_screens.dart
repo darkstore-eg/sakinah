@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_name.dart';
 import 'components.dart';
 import 'tokens.dart';
 
@@ -440,9 +441,10 @@ class SakinaSupportScreen extends StatelessWidget {
             children: [
               SakinaCard(
                 child: Text(
-                  'سَكينة مجاني بالكامل وبدون إعلانات. التكلفة الوحيدة '
-                  'عليه هي رسوم النشر على المتاجر، وبنغطيها من غير ما '
-                  'نبيع بياناتك ولا نحطّ إعلانات.',
+                  kAppNameAr +
+                      ' مجاني بالكامل وبدون إعلانات. التكلفة الوحيدة '
+                          'عليه هي رسوم النشر على المتاجر، وبنغطيها من غير ما '
+                          'نبيع بياناتك ولا نحطّ إعلانات.',
                   style: SakinaType.body,
                 ),
               ),

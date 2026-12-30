@@ -382,7 +382,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
             tooltip: 'عن المصحف',
             onPressed: () => showAboutDialog(
               context: context,
-              applicationName: 'سَكينة',
+              applicationName: kAppNameAr,
               children: [
                 QuranCredit(source: widget.text.source),
                 if (widget.recitation != null) ...[

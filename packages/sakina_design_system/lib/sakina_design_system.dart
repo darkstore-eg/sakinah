@@ -4,6 +4,7 @@
 /// bundled data is SAMPLE-marked placeholder data.
 library sakina_design_system;
 
+export 'src/app_name.dart';
 export 'src/tokens.dart';
 export 'src/theme.dart';
 export 'src/components.dart';

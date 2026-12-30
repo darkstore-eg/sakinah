@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 
+import 'app_name.dart';
 import 'components.dart';
 import 'settings_screens.dart';
 import 'tokens.dart';
@@ -135,7 +136,7 @@ class SakinaHomeScreen extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Expanded(child: Text('سَكينة', style: SakinaType.display)),
+                Expanded(child: Text(kAppNameAr, style: SakinaType.display)),
               ],
             ),
             const SizedBox(height: SakinaSpacing.xs),
@@ -818,7 +819,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'فيه نسخة أحدث من سَكينة',
+                      'فيه نسخة أحدث من \$kAppNameAr',
                       style: SakinaType.caption.copyWith(color: palette.mint),
                     ),
                     const SizedBox(height: SakinaSpacing.sm),

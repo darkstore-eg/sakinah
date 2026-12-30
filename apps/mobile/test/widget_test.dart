@@ -48,7 +48,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    expect(find.text('سَكينة'), findsOneWidget);
+    expect(find.text(kAppNameAr), findsOneWidget);
     expect(find.text('مواقيت اليوم'), findsOneWidget);
     expect(find.text('٥:١٨ ص'), findsOneWidget);
     expect(find.text('٢:٤٦ م'), findsWidgets);

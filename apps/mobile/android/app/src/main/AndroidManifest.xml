@@ -8,7 +8,7 @@
          there is no network security config to loosen. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="سكينة"
+        android:label="سَكِينَة"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
