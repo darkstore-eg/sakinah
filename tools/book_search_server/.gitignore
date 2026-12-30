@@ -1,0 +1,8 @@
+__pycache__/
+*.db
+*.pyc
+corpus/
+bin/
+node_modules/
+.wrangler/
+.dart_tool/

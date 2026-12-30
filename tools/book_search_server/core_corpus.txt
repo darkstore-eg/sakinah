@@ -1,0 +1,30 @@
+0325AH	data/0310Tabari/0310Tabari.JamicBayan/0310Tabari.JamicBayan.Shamela0000043-ara1
+0450AH	data/0438AbuSacidBaradhici/0438AbuSacidBaradhici.TahdhibMudawwana/0438AbuSacidBaradhici.TahdhibMudawwana.Shamela0008487-ara1
+0525AH	data/0505Ghazali/0505Ghazali.IhyaCulumDin/0505Ghazali.IhyaCulumDin.JK000001-ara1
+0600AH	data/0587IbnMascudCalaDinKasani/0587IbnMascudCalaDinKasani.BadaicSanaic/0587IbnMascudCalaDinKasani.BadaicSanaic.Shamela0008183-ara1
+0600AH	data/0593BurhanDinFarghaniMarghinani/0593BurhanDinFarghaniMarghinani.HidayaFiSharhBidaya/0593BurhanDinFarghaniMarghinani.HidayaFiSharhBidaya.Shamela0011820-ara1
+0625AH	data/0606FakhrDinRazi/0606FakhrDinRazi.MafatihGhayb/0606FakhrDinRazi.MafatihGhayb.Shamela0023635-ara1
+0625AH	data/0620IbnQudamaMaqdisi/0620IbnQudamaMaqdisi.Mughni/0620IbnQudamaMaqdisi.Mughni.Shamela0008463-ara1
+0625AH	data/0620IbnQudamaMaqdisi/0620IbnQudamaMaqdisi.MuqnicFiFiqh/0620IbnQudamaMaqdisi.MuqnicFiFiqh.JK000787BK1-ara1
+0675AH	data/0671AbuCabdAllahQurtubi/0671AbuCabdAllahQurtubi.JamicLiAhkamQuran/0671AbuCabdAllahQurtubi.JamicLiAhkamQuran.Shamela0020855-ara1
+0700AH	data/0676Nawawi/0676Nawawi.Adhkar/0676Nawawi.Adhkar.Shamela0001956-ara1
+0700AH	data/0676Nawawi/0676Nawawi.Majmuc/0676Nawawi.Majmuc.Shamela0002186-ara1
+0700AH	data/0676Nawawi/0676Nawawi.RiyadSalihin/0676Nawawi.RiyadSalihin.Shamela0012014-ara1.mARkdown
+0750AH	data/0728IbnTaymiyya/0728IbnTaymiyya.MajmucFatawa/0728IbnTaymiyya.MajmucFatawa.Shamela0007289-ara1
+0775AH	data/0751IbnQayyimJawziyya/0751IbnQayyimJawziyya.ZadMacad/0751IbnQayyimJawziyya.ZadMacad.Shamela0021713-ara1
+0775AH	data/0774IbnKathir/0774IbnKathir.TafsirQuran/0774IbnKathir.TafsirQuran.Shamela0008473-ara1.mARkdown
+0800AH	data/0790IbnMusaGharnatiShatibi/0790IbnMusaGharnatiShatibi.Muwafaqat/0790IbnMusaGharnatiShatibi.Muwafaqat.Shamela0011435-ara1
+1100AH	data/1090NizamDinBalkhi/1090NizamDinBalkhi.FatawaHindiyya/1090NizamDinBalkhi.FatawaHindiyya.Shamela0021640-ara1
+1400AH	data/1376CabdRahmanSacdi/1376CabdRahmanSacdi.TaysirKarimRahman/1376CabdRahmanSacdi.TaysirKarimRahman.Tafsir10098-ara1
+# --- 4 works taken from the OpenITI 2025.1.9 release mirrored on archive.org
+# (not present in OpenITI's GitHub mirror). Source item:
+# https://archive.org/details/openiti-islamicate-corpus-texts
+# 0676Nawawi.MinhajFiSharhMuslim.Shamela0001711-ara1        (ah0600 zip)
+# 0204Shafici.Umm.Shamela0001655-ara1                        (ah0200 zip)
+# 1252IbnCabidinDimashqi.RaddMukhtar.Shamela0021613-ara1     (ah1200 zip)
+# 0751IbnQayyimJawziyya.AclamMuwaqqicin.Shamela0011496-ara1  (ah0700 zip)
+# --- 4 more works from the same archive.org mirror (2025.1.9 release)
+# 1329MuhammadAshrafCazimabadi.CawnMacbud.Shamela0005760-ara1    (ah1300 zip)
+# 1353IbnCabdRahimMubarakfuri.TuhfatAhwadhi.Shamela0021662-ara1   (ah1300 zip)
+# 1051IbnYunusBuhutiHanbali.RawdMurbic.Shamela0001679-ara1        (ah1000 zip)
+# 0911Suyuti.Ashbah.JK000425-ara1                                 (ah0900 zip)

@@ -1,0 +1,13 @@
+{
+  "name": "core",
+  "books": [
+    "0676Nawawi.Adhkar.Shamela0001956-ara1",
+    "0676Nawawi.RiyadSalihin.Shamela0012014-ara1.mARkdown",
+    "1051IbnYunusBuhutiHanbali.RawdMurbic.Shamela0001679-ara1",
+    "1376CabdRahmanSacdi.TaysirKarimRahman.Tafsir10098-ara1"
+  ],
+  "bytes": 20754432,
+  "sha256": "78e58b02cb8ba26b9a793d6e62d9383e022b73fd6f3a068d673496fe4ce7f85d",
+  "licence": "CC BY-NC-SA 4.0",
+  "source": "OpenITI 2025.1.9"
+}

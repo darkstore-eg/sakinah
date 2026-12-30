@@ -1,0 +1,38 @@
+name: book-search parity (Dart vs Python)
+
+# The reference service and the Dart port live in tools/book_search_server/.
+# The run builds a synthetic index, records what search.py returns, and
+# requires the Dart port to return the same thing.
+on:
+  push:
+    paths:
+      - "tools/book_search_server/**"
+      - ".github/workflows/book-search-parity.yml"
+  pull_request:
+    paths:
+      - "tools/book_search_server/**"
+  workflow_dispatch:
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: sqlite (the Dart sqlite3 package loads libsqlite3 at runtime)
+        run: sudo apt-get update -qq && sudo apt-get install -y libsqlite3-dev
+      - name: build a synthetic fixture index and record what search.py returns
+        run: |
+          set -euo pipefail
+          cd tools/book_search_server
+          python3 scripts/make_fixture.py /tmp/corpus
+          python3 build_index.py --corpus /tmp/corpus --out /tmp/fixture.db
+          python3 scripts/parity.py /tmp/fixture.db /tmp/expected.json
+      - name: the Dart port must return the same results
+        run: |
+          set -euo pipefail
+          cd tools/book_search_server/dart
+          dart pub get
+          SAKINA_DB=/tmp/fixture.db SAKINA_EXPECTED=/tmp/expected.json dart test --reporter expanded

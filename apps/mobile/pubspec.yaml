@@ -39,6 +39,12 @@ dependencies:
   # City/clock settings survive a restart; the compass needs the phone's
   # magnetometer and accelerometer. Both are on-device only.
   shared_preferences: ^2.3.0
+  crypto: ^3.0.7
+  # The books index ships as an asset and is copied to app support before it
+  # is opened: SQLite needs a real file, and FTS5 must not depend on the
+  # phone's system SQLite.
+  sqlite3_flutter_libs: ^0.5.24
+  path_provider: ^2.1.4
   sensors_plus: ^7.1.1
 
   # Shared SAKINA packages (PHASE 00 / STEP 2, path dependencies).
@@ -91,6 +97,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    # The books index: 4 books, 12,030 passages, copied to app support on the
+    # first run and searched on the device. CC BY-NC-SA 4.0; the licence file
+    # ships beside it.
+    - assets/books/core.db
+    - assets/books/core.db.LICENCE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

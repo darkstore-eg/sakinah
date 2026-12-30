@@ -13,6 +13,9 @@ dependencies:
   material_ui: ^1.1.0
   sakina_design_system:
     path: ../sakina_design_system
+  # The on-device index: sqlite3 for the API, sqlite3_flutter_libs so FTS5 is
+  # present on every Android/iOS version instead of the system's SQLite.
+  sqlite3: ^2.4.0
 
 dev_dependencies:
   flutter_test:
