@@ -98,8 +98,10 @@ jobs:
       - name: the release manifest asks for the network, and nothing else
         # INTERNET used to be forbidden here, because the app had no network
         # code at all. The in-app update check is now the one thing that uses
-        # it: a single HTTPS GET of a public static manifest. Check that on the
-        # merged manifest the release build actually used, and fail on any
+        # it: a single HTTPS GET of a public static manifest. POST_NOTIFICATIONS
+        # is allowed too, because the adhan alerts are local notifications that
+        # never leave the device and go to no server. Check both on the merged
+        # manifest the release build actually used, and fail on any other
         # sensitive permission that would need a privacy review first.
         run: |
           # Scope to the app module. A bare `find apps/mobile/build` also matches
@@ -114,7 +116,7 @@ jobs:
             echo "::error::INTERNET is missing: the update check cannot work without it"
             exit 1
           fi
-          DENY='ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_PHONE_STATE|READ_SMS|RECEIVE_SMS|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|POST_NOTIFICATIONS|BODY_SENSORS|AD_ID'
+          DENY='ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_BACKGROUND_LOCATION|CAMERA|RECORD_AUDIO|READ_CONTACTS|READ_PHONE_STATE|READ_SMS|RECEIVE_SMS|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE|BODY_SENSORS|AD_ID'
           if grep -Eq "android.permission.($DENY)" "$M"; then
             echo "::error::the release manifest requests a permission the privacy policy does not cover:"
             grep -Eo "android.permission.($DENY)" "$M" | sort -u
