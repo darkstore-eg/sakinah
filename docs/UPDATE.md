@@ -78,10 +78,13 @@ raw.githubusercontent: عام، HTTPS، بدون تسجيل دخول، وبدو�
 ## الأذونات والخصوصية
 
 دي أول ميزة في التطبيق بتحتاج الشبكة، فكوميت الميزة هو اللي ضاف
-`android.permission.INTERNET` للـmanifest الرئيسي. targetSdk 36 بيمنع
-cleartext، والتطبيق بيرفض أي لينك غير HTTPS بنفسه، فمفيش network security
-config ولا استثناءات. `docs/privacy/index.html` و`store/ar/listing.md`
-اتحدّثوا مع التغيير، وحارس `aab.yml` بقى بيتأكد إن مفيش صلاحية تانية داخلة.
+`android.permission.INTERNET` للـmanifest الرئيسي. قسم الأذكار ضاف بعدها
+`android.permission.POST_NOTIFICATIONS`، لأن تنبيهات الأذان محلية على الجهاز
+وما بتروحش لأي خادم ولا بتتبعت من أي سيرفر. targetSdk 36 بيمنع cleartext،
+والتطبيق بيرفض أي لينك غير HTTPS بنفسه، فمفيش network security config ولا
+استثناءات. `docs/privacy/index.html` اتحدّثت مع كل صلاحية جديدة، وحارس
+`aab.yml` بيسمح بالصلاحيتين دول بس (الإنترنت والإشعارات) وبيتأكد إن مفيش
+صلاحية تانية داخلة.
 
 ## اللي مش موجود
 
