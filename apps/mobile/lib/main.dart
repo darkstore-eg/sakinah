@@ -212,7 +212,8 @@ class _SakinaAppState extends State<SakinaApp> {
   void _repaintIfMoved() {
     final heading = _compass.headingDegrees;
     final status = _compass.status;
-    final moved = heading == null ||
+    final moved =
+        heading == null ||
         _paintedHeading == null ||
         _angleBetween(heading, _paintedHeading!) >= _repaintDegrees;
     if (!moved && status == _paintedStatus) return;
@@ -259,10 +260,10 @@ class _SakinaAppState extends State<SakinaApp> {
   }
 
   UpdatePlatform get _updatePlatform => switch (defaultTargetPlatform) {
-        TargetPlatform.iOS => UpdatePlatform.ios,
-        TargetPlatform.android => UpdatePlatform.android,
-        _ => UpdatePlatform.web,
-      };
+    TargetPlatform.iOS => UpdatePlatform.ios,
+    TargetPlatform.android => UpdatePlatform.android,
+    _ => UpdatePlatform.web,
+  };
 
   void _dismissUpdate() {
     final info = _pendingUpdate;
@@ -274,7 +275,8 @@ class _SakinaAppState extends State<SakinaApp> {
   }
 
   Future<void> _openDownload(UpdateInfo info) async {
-    final url = info.platformUrls[UpdatePlatform.android] ??
+    final url =
+        info.platformUrls[UpdatePlatform.android] ??
         info.platformUrls[UpdatePlatform.web];
     final open = widget.urlOpener;
     if (url != null && open != null) await open(url);
@@ -295,7 +297,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
-      title: 'سَكينة',
+      title: kAppNameAr,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -321,7 +323,8 @@ class _SakinaAppState extends State<SakinaApp> {
                 children: [
                   _PrayerShellHost(
                     settings: settings,
-                    hadithLibrary: widget.hadithLibrary ??
+                    hadithLibrary:
+                        widget.hadithLibrary ??
                         BundledHadithLibrary(load: _loadHadithAsset),
                     compassStatus: _compass.status,
                     headingDegrees: _compass.headingDegrees,
@@ -375,11 +378,11 @@ class _LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
-          body: Center(child: Text('سَكينة', style: SakinaType.display)),
-        ),
-      );
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      body: Center(child: Text(kAppNameAr, style: SakinaType.display)),
+    ),
+  );
 }
 
 /// Holds the prayer controller and feeds its computed day into the
@@ -581,13 +584,13 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   }
 
   static String _fieldTitle(SettingsField field) => switch (field) {
-        SettingsField.city => 'اختيار المدينة',
-        SettingsField.method => 'طريقة الحساب',
-        SettingsField.madhab => 'المذهب (العصر)',
-        SettingsField.theme => 'المظهر',
-        SettingsField.textSize => 'حجم الخط',
-        SettingsField.hijriAdjustment => 'التاريخ الهجري',
-      };
+    SettingsField.city => 'اختيار المدينة',
+    SettingsField.method => 'طريقة الحساب',
+    SettingsField.madhab => 'المذهب (العصر)',
+    SettingsField.theme => 'المظهر',
+    SettingsField.textSize => 'حجم الخط',
+    SettingsField.hijriAdjustment => 'التاريخ الهجري',
+  };
 
   static String _selectedId(SettingsField field, AppSettings settings) =>
       switch (field) {
@@ -639,27 +642,27 @@ class _UnsupportedTimezone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(SakinaSpacing.page),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('سَكينة', style: SakinaType.display),
-                  const SizedBox(height: SakinaSpacing.lg),
-                  Text(
-                    'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
-                    'المنطقة الزمنية ${city.timezoneId} محتاجة قاعدة بيانات '
-                    'توقيت مش موجودة في التطبيق لسه. مش بنعرض مواقيت مدينة '
-                    'تانية بدالها.',
-                    style: SakinaType.body,
-                  ),
-                ],
+    textDirection: TextDirection.rtl,
+    child: Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(SakinaSpacing.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(kAppNameAr, style: SakinaType.display),
+              const SizedBox(height: SakinaSpacing.lg),
+              Text(
+                'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
+                'المنطقة الزمنية ${city.timezoneId} محتاجة قاعدة بيانات '
+                'توقيت مش موجودة في التطبيق لسه. مش بنعرض مواقيت مدينة '
+                'تانية بدالها.',
+                style: SakinaType.body,
               ),
-            ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
