@@ -1,0 +1,29 @@
+Source: Tanzil Project
+Resource: Tanzil Quran Text (Uthmani, Version 1.1)
+Release date (official updates page): 2021-02-12
+Accessed: 2026-12-30
+Official updates page: https://tanzil.net/updates/
+Download page named by Tanzil: http://tanzil.net/download/
+License: Creative Commons Attribution 3.0, with Tanzil terms of use
+
+Tanzil copyright / terms notice (as carried with the text):
+PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK
+Tanzil Quran Text (Uthmani, Version 1.1)
+Copyright (C) 2007-2026 Tanzil Project
+License: Creative Commons Attribution 3.0
+TERMS OF USE:
+- Permission is granted to copy and distribute verbatim copies of this text, but CHANGING IT IS NOT ALLOWED.
+- This Quran text can be used in any website or application, provided that its source (Tanzil Project) is clearly indicated, and a link is made to tanzil.net to enable users to keep track of changes.
+- This copyright notice shall be included in all verbatim copies of the text, and shall be reproduced appropriately in all files derived from or containing substantial portion of this text.
+Please check updates at: http://tanzil.net/updates/
+
+Operational conditions for SAKINA:
+- Verbatim only: no editing, normalization, stripping, or re-segmentation of the shipped text file without a new license review.
+- Show source (Tanzil Project) clearly in-app with a link to tanzil.net.
+- Keep this notice with every verbatim copy and reproduce it appropriately in files containing a substantial portion.
+- Translations from Tanzil are NOT covered by this record; their terms are separate.
+- Quran metadata (quran-data.xml) is NOT covered by this record; it needs its own record before shipping.
+
+BLOCKED:
+- The exact downloaded text file (format/options chosen on the download page) is not yet pinned in the repo, so the data-file SHA-256 is BLOCKED until that file is downloaded once, stored unchanged, and hashed.
+- Religious reviewer approval is still required before release; this license record is not that approval.
