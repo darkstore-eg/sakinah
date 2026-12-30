@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 
@@ -297,32 +298,84 @@ class SakinaQuranScreen extends StatelessWidget {
 /// Qibla compass. [qiblaBearingDegrees] is computed by prayer_logic
 /// (`qiblaBearingDegrees(lat, lng)`) for the current city.
 ///
-/// With a heading from the device's magnetometer the needle follows the
-/// qibla as the phone turns and the dial rotates with it. Without one
-/// ([CompassStatus.unavailable]), or with one the compass reports as
-/// [CompassStatus.unreliable], the dial stays north-up and the screen says
-/// so: the bearing is still correct, the needle is just not live.
-class SakinaQiblaScreen extends StatelessWidget {
+/// The dial is a compass card: degrees round the rim, the Kaaba drawn where
+/// it really sits for this city with its bearing written next to it, and a
+/// needle that turns with the phone. The person turns until the needle lies
+/// on the Kaaba mark; when it does the needle turns green, the screen says
+/// so, and the phone gives one short vibration.
+///
+/// The needle is live only while the reading can be trusted. With no sensor
+/// ([CompassStatus.unavailable]), a reading that is still settling, or one
+/// the compass calls [CompassStatus.unreliable], the dial stays north-up and
+/// the screen says why: the bearing is still correct, the needle is not.
+class SakinaQiblaScreen extends StatefulWidget {
   const SakinaQiblaScreen({
     super.key,
     required this.qiblaBearingDegrees,
     this.compassStatus = CompassStatus.unavailable,
     this.headingDegrees,
     this.arabicDigits = true,
+    this.alignmentToleranceDegrees = 5,
   });
+
   final double qiblaBearingDegrees;
   final CompassStatus compassStatus;
   final double? headingDegrees;
   final bool arabicDigits;
 
-  String get _bearingText {
-    final degrees = qiblaBearingDegrees.toStringAsFixed(0);
-    return 'زاوية القبلة من الشمال: ${arabicDigits ? _toArabicIndic(degrees) : degrees}°';
+  /// How close to the bearing counts as standing on the qibla, in degrees.
+  final double alignmentToleranceDegrees;
+
+  @override
+  State<SakinaQiblaScreen> createState() => _SakinaQiblaScreenState();
+}
+
+class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
+  /// The heading the needle may follow, or null when there is none worth
+  /// following. The compass itself already refuses an untrustworthy reading;
+  /// this is the screen refusing to draw one.
+  double? get _liveHeading => switch (widget.compassStatus) {
+        CompassStatus.ready ||
+        CompassStatus.calibrating =>
+          widget.headingDegrees,
+        _ => null,
+      };
+
+  bool get _aligned {
+    final heading = _liveHeading;
+    if (heading == null) return false;
+    return isFacingQibla(
+      qiblaBearingDegrees: widget.qiblaBearingDegrees,
+      headingDegrees: heading,
+      toleranceDegrees: widget.alignmentToleranceDegrees,
+    );
   }
 
-  String get _statusText => switch (compassStatus) {
+  @override
+  void didUpdateWidget(SakinaQiblaScreen old) {
+    super.didUpdateWidget(old);
+    // One short vibration as the needle lands on the qibla, not a buzz per
+    // sample while it stays there.
+    final was = old.headingDegrees != null &&
+        (old.compassStatus == CompassStatus.ready ||
+            old.compassStatus == CompassStatus.calibrating) &&
+        isFacingQibla(
+          qiblaBearingDegrees: old.qiblaBearingDegrees,
+          headingDegrees: old.headingDegrees!,
+          toleranceDegrees: old.alignmentToleranceDegrees,
+        );
+    if (_aligned && !was) HapticFeedback.mediumImpact();
+  }
+
+  String get _bearingText {
+    final degrees = widget.qiblaBearingDegrees.toStringAsFixed(0);
+    final shown = widget.arabicDigits ? _toArabicIndic(degrees) : degrees;
+    return 'زاوية القبلة من الشمال: $shown°';
+  }
+
+  String get _statusText => switch (widget.compassStatus) {
         CompassStatus.ready =>
-          'البوصلة شغّالة. لفّ الموبايل ببطء حتى يطلع السهم الذهبي لفوق.',
+          'لفّ الموبايل ببطء لحد ما السهم يقع على علامة الكعبة.',
         CompassStatus.calibrating =>
           'بنجهّز البوصلة… حرّك الموبايل شوية على شكل رقم ٨.',
         CompassStatus.unreliable =>
@@ -338,35 +391,49 @@ class SakinaQiblaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The needle is drawn live only when the reading can be trusted. A
-    // heading that is still settling, that no sensor produced, or that the
-    // compass itself calls unreliable stays out of the dial: the bearing is
-    // still correct, a needle following a bad reading is not.
-    final heading = compassStatus == CompassStatus.ready ||
-            compassStatus == CompassStatus.calibrating
-        ? headingDegrees
-        : null;
+    final size = MediaQuery.of(context).size;
+    // The heading is the direction of the top of the phone. With the screen
+    // in landscape that is the side of the phone, so a needle drawn against
+    // the screen would be a quarter turn out. Rather than draw a confident
+    // wrong needle, ask for portrait.
+    final portrait = size.height >= size.width;
+    final heading = portrait ? _liveHeading : null;
+    final aligned = _aligned && portrait;
     final needle = heading == null
-        ? qiblaBearingDegrees
+        ? widget.qiblaBearingDegrees
         : needleRotationDegrees(
-            qiblaBearingDegrees: qiblaBearingDegrees,
+            qiblaBearingDegrees: widget.qiblaBearingDegrees,
             headingDegrees: heading,
           );
     final palette = context.palette;
+    final String message;
+    if (!portrait && _liveHeading != null) {
+      message = 'لفّ الموبايل طولي عشان البوصلة تدق — '
+          'الحساس بيتقاس على طول الموبايل.';
+    } else if (aligned) {
+      message = 'أنت على القبلة.';
+    } else {
+      message = _statusText;
+    }
     return _Page(
       title: 'اتجاه القبلة',
       showSampleBadge: false,
       children: [
         Center(
           child: SizedBox(
-            width: 280,
-            height: 280,
+            width: 300,
+            height: 300,
             child: CustomPaint(
               painter: _CompassPainter(
                 palette: palette,
                 needleDegrees: needle,
                 dialRotationDegrees: heading == null ? 0 : -heading,
+                qiblaOnDialDegrees: widget.qiblaBearingDegrees,
                 live: heading != null,
+                aligned: aligned,
+                arabicDigits: widget.arabicDigits,
+                kaabaLabel:
+                    'الكعبة ${widget.arabicDigits ? _toArabicIndic(widget.qiblaBearingDegrees.toStringAsFixed(0)) : widget.qiblaBearingDegrees.toStringAsFixed(0)}°',
               ),
             ),
           ),
@@ -378,9 +445,11 @@ class SakinaQiblaScreen extends StatelessWidget {
               Text(_bearingText, style: SakinaType.title),
               const SizedBox(height: SakinaSpacing.sm),
               Text(
-                _statusText,
+                message,
                 textAlign: TextAlign.center,
-                style: SakinaType.body.copyWith(color: palette.muted),
+                style: aligned
+                    ? SakinaType.title.copyWith(color: palette.green)
+                    : SakinaType.body.copyWith(color: palette.muted),
               ),
             ],
           ),
@@ -399,12 +468,119 @@ class _CompassPainter extends CustomPainter {
     required this.palette,
     required this.needleDegrees,
     required this.dialRotationDegrees,
+    required this.qiblaOnDialDegrees,
     required this.live,
+    required this.aligned,
+    required this.arabicDigits,
+    required this.kaabaLabel,
   });
+
   final SakinaPalette palette;
   final double needleDegrees;
   final double dialRotationDegrees;
+  final double qiblaOnDialDegrees;
   final bool live;
+  final bool aligned;
+  final bool arabicDigits;
+  final String kaabaLabel;
+
+  /// A direction in degrees clockwise from up, as a unit offset.
+  Offset _unit(double radians) => Offset(math.sin(radians), -math.cos(radians));
+
+  String _number(int degrees) =>
+      arabicDigits ? _toArabicIndic('$degrees') : '$degrees';
+
+  void _text(
+    Canvas canvas,
+    String text,
+    Offset center,
+    Color color,
+    double size, {
+    bool bold = false,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: size,
+          fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    painter.paint(
+        canvas, center - Offset(painter.width / 2, painter.height / 2));
+  }
+
+  /// Text on its own card-coloured pill, so it stays readable over the dial
+  /// and over the needle.
+  void _labelled(
+    Canvas canvas,
+    String text,
+    Offset center,
+    Color color,
+    double size,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: color,
+          fontSize: size,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout();
+    final box = Rect.fromCenter(
+      center: center,
+      width: painter.width + 12,
+      height: painter.height + 4,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(8)),
+      Paint()..color = palette.card,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(8)),
+      Paint()
+        ..color = palette.line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
+  }
+
+  /// The Kaaba: a dark cube with its gold band, small enough to sit on the
+  /// dial without hiding the numbers.
+  void _kaaba(Canvas canvas, Offset center, double half) {
+    final rect = Rect.fromCenter(
+      center: center,
+      width: half * 2,
+      height: half * 2,
+    );
+    canvas.drawRect(rect, Paint()..color = palette.ink);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        rect.left,
+        rect.top + rect.height * 0.26,
+        rect.width,
+        rect.height * 0.18,
+      ),
+      Paint()..color = palette.gold,
+    );
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = palette.card
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -415,38 +591,76 @@ class _CompassPainter extends CustomPainter {
       c,
       r,
       Paint()
-        ..color = palette.line
+        ..color = aligned ? palette.green : palette.line
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeWidth = aligned ? 3 : 2,
     );
+
     final dial = dialRotationDegrees * math.pi / 180;
+
+    // Ticks: a short one every 5°, a long one every 30°.
     for (var i = 0; i < 72; i++) {
       final a = i * math.pi / 36 + dial;
-      final long = i % 18 == 0;
+      final major = i % 6 == 0;
       canvas.drawLine(
-        c + Offset(math.sin(a), -math.cos(a)) * (r - (long ? 18 : 10)),
-        c + Offset(math.sin(a), -math.cos(a)) * (r - 4),
+        c + _unit(a) * (r - (major ? 20 : 12)),
+        c + _unit(a) * (r - 6),
         Paint()
-          ..color = long ? palette.green : palette.line
-          ..strokeWidth = long ? 3 : 1.5,
+          ..color = major ? palette.green : palette.line
+          ..strokeWidth = major ? 3 : 1.2,
       );
     }
-    // North marker on the dial.
-    final north = dial;
-    final northTip = c + Offset(math.sin(north), -math.cos(north)) * (r - 26);
-    canvas.drawCircle(northTip, 7, Paint()..color = palette.green);
 
+    // Degrees round the dial, every 30°, kept upright so they can be read
+    // while the dial turns.
+    for (var d = 0; d < 360; d += 30) {
+      final a = d * math.pi / 180 + dial;
+      _text(canvas, _number(d), c + _unit(a) * (r - 30), palette.muted, 11);
+    }
+
+    // The Kaaba, where it sits from here, with its bearing written beside
+    // it inside the dial.
+    final kaabaAngle = qiblaOnDialDegrees * math.pi / 180 + dial;
+    _kaaba(canvas, c + _unit(kaabaAngle) * (r - 16), 8);
+    // The label sits inside the marker with its own background, so the
+    // needle passing over it cannot make either of them unreadable.
+    _labelled(
+      canvas,
+      kaabaLabel,
+      c + _unit(kaabaAngle) * (r - 58),
+      palette.ink,
+      11,
+    );
+
+    // The needle: a filled triangle pointing at the qibla relative to where
+    // the phone points, with a short tail so it reads as a needle.
     final a = needleDegrees * math.pi / 180;
-    final tip = c + Offset(math.sin(a), -math.cos(a)) * (r - 34);
+    final tip = c + _unit(a) * (r - 80);
+    final side = Offset(math.cos(a), math.sin(a)) * 7;
+    final path = Path()
+      ..moveTo(tip.dx, tip.dy)
+      ..lineTo(c.dx + side.dx, c.dy + side.dy)
+      ..lineTo(c.dx - side.dx, c.dy - side.dy)
+      ..close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = aligned
+            ? palette.green
+            : live
+                ? palette.gold
+                : palette.muted,
+    );
     canvas.drawLine(
       c,
-      tip,
+      c - _unit(a) * 22,
       Paint()
-        ..color = live ? palette.gold : palette.muted
-        ..strokeWidth = 6
+        ..color = aligned ? palette.green : palette.muted
+        ..strokeWidth = 4
         ..strokeCap = StrokeCap.round,
     );
-    canvas.drawCircle(c, 10, Paint()..color = palette.deepGreen);
+    canvas.drawCircle(c, 9, Paint()..color = palette.deepGreen);
+    canvas.drawCircle(c, 4, Paint()..color = palette.card);
   }
 
   @override
@@ -454,7 +668,11 @@ class _CompassPainter extends CustomPainter {
       old.palette != palette ||
       old.needleDegrees != needleDegrees ||
       old.dialRotationDegrees != dialRotationDegrees ||
-      old.live != live;
+      old.qiblaOnDialDegrees != qiblaOnDialDegrees ||
+      old.live != live ||
+      old.aligned != aligned ||
+      old.arabicDigits != arabicDigits ||
+      old.kaabaLabel != kaabaLabel;
 }
 
 /// Adhkar categories placeholder: no dhikr text until licensed content.
