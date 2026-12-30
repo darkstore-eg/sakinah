@@ -33,10 +33,17 @@ val hasUploadKey =
 
 android {
     namespace = "com.sakina.sakina_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23.2.0 and androidx.core 1.19.0 both require
+    // compiling against API 37 or newer; Flutter 3.50's default is 36, so take
+    // the larger of the two. Compile-time only: targetSdk and minSdk are
+    // untouched by this line.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications 23 relies on Java 8+ library desugaring
+        // for scheduled notifications on older Android versions.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -45,7 +52,8 @@ android {
         // The application id Play will register. It cannot change after the
         // first upload, so it is spelled out here instead of being derived.
         applicationId = "com.sakina.sakina_mobile"
-        minSdk = flutter.minSdkVersion
+        // flutter_local_notifications 23 needs API 24 or newer.
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         // Version code and name come from pubspec.yaml (version: 1.0.0+1).
         versionCode = flutter.versionCode
@@ -75,6 +83,10 @@ android {
                 }
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 kotlin {

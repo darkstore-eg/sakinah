@@ -573,6 +573,7 @@ class SakinaShell extends StatefulWidget {
     this.selectedCityId = '',
     this.quranScreen,
     this.hadithScreen,
+    this.adhkarScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -601,6 +602,10 @@ class SakinaShell extends StatefulWidget {
   /// the dataset and its rules. Null means the build has no hadith section
   /// and the navigation bar does not offer one.
   final Widget? hadithScreen;
+
+  /// The adhkar section, supplied by the app so this package stays free of
+  /// the corpus asset. Null keeps the placeholder screen.
+  final Widget? adhkarScreen;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -632,10 +637,20 @@ class _SakinaShellState extends State<SakinaShell> {
   /// reader asks for it.
   bool _hadithVisited = false;
 
+  /// The adhkar section is built on first visit too: its corpus is a
+  /// 184 KB asset, and nothing should be parsed while the user is looking
+  /// at prayer times.
+  bool _adhkarVisited = false;
+
+  /// Where the adhkar tab sits: the hadith tab is optional and shifts
+  /// everything after it.
+  int get _adhkarIndex => widget.hadithScreen != null ? 4 : 3;
+
   void _select(int i) => setState(() {
         _index = i;
         if (i == 1) _quranVisited = true;
         if (widget.hadithScreen != null && i == 2) _hadithVisited = true;
+        if (i == _adhkarIndex) _adhkarVisited = true;
       });
 
   /// Rows a build without a settings store can honour: the values it
@@ -691,7 +706,9 @@ class _SakinaShellState extends State<SakinaShell> {
         headingDegrees: widget.headingDegrees,
         arabicDigits: widget.arabicDigits,
       ),
-      const SakinaAdhkarScreen(),
+      _adhkarVisited
+          ? (widget.adhkarScreen ?? const SakinaAdhkarScreen())
+          : const SizedBox.shrink(),
       SakinaSettingsScreen(
         values: widget.settingsValues ?? _valuesWithoutStore,
         onFieldTap: widget.onSettingsFieldTap == null

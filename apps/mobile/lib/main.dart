@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
+import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
@@ -143,6 +145,34 @@ class _SakinaAppState extends State<SakinaApp> {
   /// but the screen cannot show it.
   static const _repaintDegrees = 0.3;
 
+  /// The adhkar section's text and today's counter. The corpus is read
+  /// lazily, the first time the tab is opened, so app start never touches
+  /// the 184 KB asset.
+  final _adhkarRepository = adhkar.AssetAdhkarRepository();
+  final _adhkarProgress = adhkar.AdhkarProgressStore(
+    store: adhkar.SharedPreferencesKeyValueStore(),
+    clock: DateTime.now,
+  );
+
+  /// The adhan switches and the schedule behind them. One controller for
+  /// the whole app: the settings rows read it and write through it.
+  late final adhan.AdhanController _adhan = _createAdhanController();
+
+  adhan.AdhanController _createAdhanController() {
+    final store = adhan.SharedPreferencesKeyValueStore();
+    final preferencesStore = adhan.AdhanPreferencesStore(store: store);
+    return adhan.AdhanController(
+      preferencesStore: preferencesStore,
+      scheduler: adhan.AdhanScheduler(
+        gateway: adhan.FlutterLocalNotificationsGateway(),
+        preferencesStore: preferencesStore,
+        store: store,
+        clock: DateTime.now,
+        offsetMinutesFor: adhan.tzUtcOffsetMinutes,
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -157,6 +187,39 @@ class _SakinaAppState extends State<SakinaApp> {
     if (!mounted) return;
     _applyDeclination(stored ?? const AppSettings());
     setState(() => _settings = stored ?? const AppSettings());
+    // After the first frame, never during it: the adhan schedule is rebuilt
+    // in the background so a slow notification plugin cannot delay the app
+    // opening.
+    unawaited(_startAdhan());
+  }
+
+  /// Loads the adhan switches and rebuilds the schedule if the day, the
+  /// city, the calculation method or the switches changed. Every failure is
+  /// swallowed: a notification problem must never stop the app opening.
+  Future<void> _startAdhan() async {
+    try {
+      await _adhan.load();
+      if (!mounted) return;
+      setState(() {});
+      await _syncAdhan();
+    } on Object {
+      // The switches stay off and the settings note says nothing.
+    }
+  }
+
+  Future<void> _syncAdhan() async {
+    final settings = _settings;
+    if (settings == null || !_adhan.loaded) return;
+    try {
+      await _adhan.sync(
+        city: cityForSettings(settings),
+        configKey: settings.configKey,
+      );
+      if (!mounted) return;
+      setState(() {});
+    } on Object {
+      // Same: the app keeps working without notifications.
+    }
   }
 
   /// The qibla bearing is measured from true north, the magnetometer reads
@@ -227,6 +290,9 @@ class _SakinaAppState extends State<SakinaApp> {
     _applyDeclination(settings);
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
+    // A new city, calculation method or madhab means the scheduled adhan is
+    // stale: rebuild it now rather than trust it until the next launch.
+    unawaited(_syncAdhan());
   }
 
   /// Asks the checker whether a newer build exists.
@@ -331,6 +397,12 @@ class _SakinaAppState extends State<SakinaApp> {
                     now: widget.now,
                     supportActions: widget.supportActions,
                     versionName: widget.versionName,
+                    adhanController: _adhan,
+                    adhkarScreen: adhkar.AdhkarScreen(
+                      repository: _adhkarRepository,
+                      progressStore: _adhkarProgress,
+                      arabicDigits: settings.arabicDigits,
+                    ),
                     onSettingsChanged: _update,
                   ),
                   // The update surface sits on top of the running app and
@@ -396,6 +468,8 @@ class _PrayerShellHost extends StatefulWidget {
     required this.onSettingsChanged,
     required this.supportActions,
     required this.versionName,
+    required this.adhanController,
+    required this.adhkarScreen,
     this.now,
     required this.hadithLibrary,
   });
@@ -411,6 +485,13 @@ class _PrayerShellHost extends StatefulWidget {
 
   final SupportActions supportActions;
   final String versionName;
+
+  /// The adhan switches and the schedule behind them.
+  final adhan.AdhanController adhanController;
+
+  /// The adhkar section, built by the app so the design system stays free
+  /// of the corpus asset.
+  final Widget adhkarScreen;
 
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
@@ -433,6 +514,17 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   void initState() {
     super.initState();
     _probeHadithCatalog();
+    widget.adhanController.addListener(_onAdhanChanged);
+  }
+
+  void _onAdhanChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.adhanController.removeListener(_onAdhanChanged);
+    super.dispose();
   }
 
   Future<void> _probeHadithCatalog() async {
@@ -557,14 +649,59 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       onDigitsChanged: (arabicDigits) => widget.onSettingsChanged(
         settings.copyWith(arabicDigits: arabicDigits),
       ),
+      adhkarScreen: widget.adhkarScreen,
       settingsValues: settingsValuesFor(
         settings: settings,
         city: city,
         appVersion: widget.versionName,
+        adhanToggles: [
+          for (final prayer in adhan.adhanPrayers)
+            AdhanToggle(
+              id: prayer.name,
+              name: adhan.prayerLabelAr(prayer),
+              on: widget.adhanController.preferences.isEnabled(prayer),
+            ),
+        ],
+        adhanNote: _adhanNote,
       ),
+      onAdhanToggle: _toggleAdhan,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
     );
+  }
+
+  /// One line under the notification switches, for a state the user has to
+  /// know about. Null when there is nothing to say.
+  String? get _adhanNote {
+    final result = widget.adhanController.lastResult;
+    if (result == null) return null;
+    if (result.isBlockedByPermission) {
+      return 'الإشعارات مقفولة من إعدادات النظام، فمفيش تنبيه هيوصل. '
+          'اختياراتك محفوظة، ولما تسمح بها من إعدادات التطبيق التنبيه يرجع.';
+    }
+    if (result.didWork && !result.exact) {
+      return 'النظام مش سامح بمنبهات دقيقة، فالتنبيه ممكن يتأخر دقايق.';
+    }
+    if (result.scheduled > 0) {
+      return 'التنبيه بنغمة النظام الافتراضية — مفيش صوت أذان مضمَّن في التطبيق.';
+    }
+    return null;
+  }
+
+  /// Writes one prayer's switch through the adhan controller, which saves
+  /// it, asks for notification permission at the moment it is switched on,
+  /// and rebuilds the schedule.
+  Future<void> _toggleAdhan(String prayerId, bool on) async {
+    for (final prayer in adhan.adhanPrayers) {
+      if (prayer.name != prayerId) continue;
+      await widget.adhanController.setPrayer(
+        prayer,
+        on,
+        city: cityForSettings(widget.settings),
+        configKey: widget.settings.configKey,
+      );
+      return;
+    }
   }
 
   Future<void> _openChoice(SettingsField field) async {
