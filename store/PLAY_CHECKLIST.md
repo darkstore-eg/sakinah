@@ -160,3 +160,10 @@ Still to do before the upload:
   then rebuild the bundle from the final `main`.
 - Implement section 10 (the Play manifest), so the uploaded bundle does not
   point at GitHub.
+
+## Ideas, not work yet
+
+- The 604 mushaf page images under `packages/quran/assets/pages/` are about
+  33 MB, by far the largest piece of the bundle's assets. If the download size
+  ever needs to shrink, WebP for those pages is the first thing to look at.
+  Recorded as an idea; nothing is scheduled, and Play does not need it.
