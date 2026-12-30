@@ -1,0 +1,102 @@
+# What only Ahmed can do (Google Play)
+
+Everything in this repo is ready: the upload key, the signed-bundle workflow, the
+icon and feature graphic, the Arabic listing, the privacy policy and the
+screenshots. The steps below need his name, his identity, his card or his
+account, so they cannot be done for him. Facts below are from Google's own Play
+Console Help pages (fetched 30 Dec 2026).
+
+## 1. Create the developer account - US$25, one time
+
+- Play Console (play.google.com/console) -> sign in with the Google account that
+  should own the app.
+- Pay the **US$25 one-time registration fee** with a credit or debit card. This
+  is the only money Google charges to publish a free app; there is no renewal.
+- The card and the government ID must be **in his legal name**. Google says a
+  mismatched or invalid ID/card means no refund.
+
+## 2. Identity verification - days, not minutes
+
+- Upload a government ID (national ID or passport) in his legal name, plus the
+  address and phone details Google asks for.
+- Google reviews this by hand. It typically takes a few days and there is no
+  guaranteed window; the account cannot publish until it passes.
+- The developer name he enters is **public** on the listing.
+
+## 3. Verify an Android device (personal accounts only)
+
+- Personal accounts must verify access to an Android device through the Play
+  Console mobile app (sign in on the phone he will manage the app from).
+
+## 4. Content rating questionnaire (IARC)
+
+- Play Console -> Policy -> App content -> Content rating. It asks about
+  violence, sexuality, language, drugs, gambling, user interaction, ads, and
+  whether the app shares location or personal data.
+- For SAKINA the honest answers are: no ads, no user-generated content, no
+  sharing of location or personal data, no purchases. The result is a rating
+  certificate that Google attaches to the listing.
+- Must be done in his account; the answers are his declaration.
+
+## 5. Data safety form
+
+- Play Console -> App content -> Data safety. Suggested answers, matching the
+  app and the privacy policy: **collects no data, shares no data**, no data
+  types selected, "data is not collected" for every category, no tracking, no
+  ads.
+- The form must stay consistent with `docs/privacy/index.html`; if the app ever
+  adds network calls, this form and the policy both change first.
+
+## 6. Store settings he must confirm
+
+- **Privacy policy URL**: `https://darkstore-eg.github.io/sakinah/privacy/`
+  (GitHub Pages, this repo).
+- **Contact email**: sakina.app.su@gmail.com (support + privacy contact).
+- **App category**: Lifestyle (or "Books & Reference" if he prefers).
+- **Ads**: "No ads".
+- **App access**: "All functionality is available without special access" - the
+  app has no login.
+- **Target audience**: all ages; the app is not designed for children
+  specifically, and it collects nothing.
+- **News app / government app / financial features / health**: all "no".
+
+## 7. First upload (this is what turns on Play App Signing)
+
+- Upload `app-release.aab` from the `aab` workflow (Actions -> aab -> the run's
+  release asset).
+- The first upload enrols the app in **Play App Signing**: Google generates and
+  holds the app signing key; our keystore is only the upload key.
+- Compare the upload certificate SHA-256 shown in Play Console -> App integrity
+  with ours: `64:B6:EB:A4:10:D4:F3:78:E5:D7:F1:67:85:22:18:17:99:80:31:C2:3D:A3:B0:D6:E5:1B:F4:B0:77:73:90:B9`.
+  If it does not match, stop and tell us before releasing anything.
+
+## 8. Closed test with 12 testers for 14 days (the long pole)
+
+Google's rule for **personal** developer accounts created after 13 Nov 2023:
+before the app can go to production it must run a closed test with **at least 12
+testers opted in continuously for at least 14 days**, then he applies for
+production access and answers Google's questions about the test.
+
+So the realistic calendar is: account + verification (days) -> upload -> 14 days
+of closed testing -> production access review. Nothing we can do shortens the 14
+days.
+
+## 9. Timelines Google gives
+
+- Registration fee: immediate.
+- Identity verification: typically a few days, no guarantee.
+- First app review: usually a few days, up to about a week; the store listing is
+  reviewed at the same time as the first build.
+- Later updates: usually reviewed in hours to a couple of days.
+
+## What is already done and does not need him
+
+- Upload keystore generated; password in his Instinct vault; keystore in the
+  repo's Actions secrets (`UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`,
+  `UPLOAD_KEY_ALIAS`).
+- Gradle signs release builds with the upload key when `key.properties` exists.
+- `.github/workflows/aab.yml` builds and signs the bundle, prints size + sha256 +
+  signer, and attaches it to a release.
+- Icon 512x512, feature graphic 1024x500, phone screenshots from the running app.
+- Arabic listing copy (title / short / full description).
+- Privacy policy page, hosted on GitHub Pages.
