@@ -525,6 +525,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// and null for good in a build without the asset: no index, no books tab.
   BooksIndex? _booksIndex;
 
+  /// The quote verifier over the same two files. Null while it opens, and in a
+  /// build where the verifier cannot open its files.
+  QuoteVerifier? _quoteVerifier;
+
   @override
   void initState() {
     super.initState();
@@ -553,6 +557,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       return;
     }
     setState(() => _booksIndex = index);
+    final verifier = await index.openVerifier();
+    if (!mounted) {
+      verifier?.close();
+      return;
+    }
+    if (verifier != null) setState(() => _quoteVerifier = verifier);
   }
 
   Future<void> _probeHadithCatalog() async {
@@ -665,6 +675,15 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       booksScreen: _booksIndex == null
           ? null
           : SakinaBooksAnswerScreen(
+              onVerifyQuote: _quoteVerifier == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SakinaQuoteVerifierScreen(
+                            onCheck: _quoteVerifier!.check,
+                          ),
+                        ),
+                      ),
               onAsk: BooksAsker(
                 search: (question) => _booksIndex!.search(question),
                 answer: AnswerClient(
