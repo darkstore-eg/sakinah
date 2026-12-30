@@ -1,8 +1,35 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// ---------------------------------------------------------------------------
+// Play App Signing, the right way round:
+//   * Google holds the APP SIGNING key (Play generates it on the first upload).
+//   * This project holds only the UPLOAD key, in a keystore that is never
+//     committed (.gitignore covers *.jks / *.keystore / key.properties).
+//   * key.properties (untracked, this directory) names that keystore and holds
+//     its passwords. See key.properties.example.
+// When key.properties or the keystore it names is missing, the release build
+// falls back to the debug key so a fresh clone still builds; that build is NOT
+// uploadable and the AAB workflow says so in its log.
+// If the upload key is lost, request an upload key reset in Play Console: the
+// app signing key stays with Google, so the app keeps updating.
+// ---------------------------------------------------------------------------
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties()
+if (keyPropertiesFile.exists()) {
+    FileInputStream(keyPropertiesFile).use { keyProperties.load(it) }
+}
+val uploadStorePath = keyProperties.getProperty("storeFile").orEmpty()
+val hasUploadKey =
+    keyPropertiesFile.exists() &&
+        uploadStorePath.isNotEmpty() &&
+        file(uploadStorePath).exists()
 
 android {
     namespace = "com.sakina.sakina_mobile"
@@ -15,25 +42,37 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // The application id Play will register. It cannot change after the
+        // first upload, so it is spelled out here instead of being derived.
         applicationId = "com.sakina.sakina_mobile"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // Version code and name come from pubspec.yaml (version: 1.0.0+1).
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
+    if (hasUploadKey) {
+        signingConfigs {
+            create("upload") {
+                storeFile = file(uploadStorePath)
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Upload key when it is present; the debug key only as a fallback
+            // for clones that do not have the keystore.
+            signingConfig =
+                if (hasUploadKey) {
+                    signingConfigs.getByName("upload")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 }
