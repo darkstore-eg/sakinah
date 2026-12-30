@@ -49,6 +49,13 @@ void main() {
     );
   });
 
+  test('the full adhan is a bundled recording, and it is offered', () {
+    expect(AdhanSound.full.rawResource, 'adhan_full');
+    expect(AdhanSound.full.playsSound, isTrue);
+    expect(AdhanSound.values.map((s) => s.id), contains('full'));
+    expect(AdhanSound.fromId('full'), AdhanSound.full);
+  });
+
   test('the sound starts on the short chime, and silent really is silent', () {
     expect(const AdhanPreferences().sound, AdhanSound.chime);
     expect(AdhanSound.chime.playsSound, isTrue);
