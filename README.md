@@ -35,6 +35,12 @@ flutter --version        # يجب أن يظهر 3.50.4 / Dart 3.14.4
 ./scripts/env_check.sh   # فحص البيئة كاملًا
 ```
 
+قبل أي `dart format` أو `analyze` أو `test`: شغّل `flutter pub get` في كل
+`apps/*` و`packages/*` (أو `./scripts/bootstrap_env.sh` مرة واحدة). السبب إن
+الأدوات بتاخد language version من `.dart_tool/package_config.json`، ومن غيره
+الفورميتر بيرجع لأحدث لغة عند الـSDK ويقول إن ملفات محتاجة تنسيق وهي مش كذلك.
+`scripts/analyze.sh` و`scripts/test.sh` بيفشلوا بصوت عالي لو الـpub get ناقص.
+
 ## التحديثات
 
 التطبيق بيتوزّع كـAPK، وبيقرا ملف واحد صغير على لينك ثابت عشان يعرف إن فيه

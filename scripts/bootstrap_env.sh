@@ -11,7 +11,7 @@ FLUTTER_ROOT="${FLUTTER_ROOT:-/downloads/flutter}"
 ANDROID_API="${ANDROID_API:-36}"
 BUILD_TOOLS="${BUILD_TOOLS:-36.0.0}"
 
-echo "== 1/4 Flutter ${FLUTTER_VERSION} =="
+echo "== 1/5 Flutter ${FLUTTER_VERSION} =="
 if [ ! -x "$FLUTTER_ROOT/bin/flutter" ]; then
   curl -fsSL -o /tmp/flutter.tar.xz \
     "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
@@ -23,7 +23,7 @@ git config --global --add safe.directory "$FLUTTER_ROOT" || true
 export PATH="$FLUTTER_ROOT/bin:$PATH"
 flutter --disable-analytics >/dev/null 2>&1 || true
 
-echo "== 2/4 JDK ${JDK_MAJOR} =="
+echo "== 2/5 JDK ${JDK_MAJOR} =="
 if [ ! -x "$SDK_ROOT/jdk${JDK_MAJOR}/bin/java" ]; then
   mkdir -p "$SDK_ROOT"
   curl -fsSL -o /tmp/jdk.tar.gz \
@@ -35,7 +35,7 @@ fi
 export JAVA_HOME="$SDK_ROOT/jdk${JDK_MAJOR}"
 export PATH="$JAVA_HOME/bin:$PATH"
 
-echo "== 3/4 Android SDK =="
+echo "== 3/5 Android SDK =="
 if [ ! -x "$SDK_ROOT/android/cmdline-tools/latest/bin/sdkmanager" ]; then
   mkdir -p "$SDK_ROOT/android/cmdline-tools"
   curl -fsSL -o /tmp/cmdline.zip \
@@ -51,8 +51,21 @@ sdkmanager "platform-tools" "platforms;android-${ANDROID_API}" "build-tools;${BU
 
 flutter config --android-sdk "$ANDROID_HOME" >/dev/null 2>&1 || true
 
-echo "== 4/4 verify =="
+echo "== 4/5 verify =="
 flutter doctor -v
+
+echo "== 5/5 pub get =="
+# كل تطبيق وكل حزمة: dart format/analyze/test بياخدوا language version من
+# .dart_tool/package_config.json، ومن غيره النتيجة مش حقيقية.
+found=0
+for f in "$(dirname "$0")"/../packages/*/pubspec.yaml "$(dirname "$0")"/../apps/*/pubspec.yaml; do
+  [ -f "$f" ] || continue
+  d="$(cd "$(dirname "$f")" && pwd)"
+  echo "--- $d"
+  ( cd "$d" && flutter pub get >/dev/null )
+  found=$((found + 1))
+done
+echo "pub get done for $found package(s)/app(s)"
 
 cat <<'NOTE'
 
