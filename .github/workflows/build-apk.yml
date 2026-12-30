@@ -37,29 +37,8 @@ jobs:
       - name: Flutter android artifacts
         run: flutter precache --android
 
-      - name: Gradle wrapper
-        # apps/mobile/android/.gitignore excludes gradlew and gradle-wrapper.jar,
-        # so they are not in the repo. Take the wrapper from the Flutter SDK (the
-        # same files flutter injects itself) and keep the repo's
-        # gradle-wrapper.properties, which pins the Gradle version.
-        run: |
-          A=apps/mobile/android
-          FR="$(dirname "$(dirname "$(command -v flutter)")")"
-          W="$FR/bin/cache/artifacts/gradle_wrapper"
-          echo "wrapper source: $W"
-          ls -l "$W" || true
-          if [ ! -f "$A/gradlew" ]; then
-            cp "$W/gradle" "$A/gradlew"
-            chmod +x "$A/gradlew"
-          fi
-          if [ ! -f "$A/gradlew.bat" ] && [ -f "$W/gradle.bat" ]; then
-            cp "$W/gradle.bat" "$A/gradlew.bat"
-          fi
-          if [ ! -f "$A/gradle/wrapper/gradle-wrapper.jar" ]; then
-            mkdir -p "$A/gradle/wrapper"
-            cp "$W/gradle/wrapper/gradle-wrapper.jar" "$A/gradle/wrapper/gradle-wrapper.jar"
-          fi
-          ls -l "$A/gradlew" "$A/gradle/wrapper/" || true
+      - name: toolchain
+        run: flutter --version
 
       - name: pub get
         run: cd apps/mobile && flutter pub get
