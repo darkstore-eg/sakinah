@@ -10,6 +10,7 @@ import 'package:sakina_update/sakina_update.dart';
 
 import 'src/app_version.dart';
 import 'src/compass_source.dart';
+import 'src/quran_host.dart';
 import 'src/settings_store.dart';
 import 'src/settings_view.dart';
 import 'src/support_actions.dart';
@@ -406,6 +407,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
           ),
       ],
       selectedCityId: city.id,
+      quranScreen: const QuranHost(),
       onCitySelected: (id) =>
           widget.onSettingsChanged(settings.copyWith(cityId: id)),
       onClockFormatChanged: (use24Hour) =>

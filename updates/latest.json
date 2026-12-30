@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "latest_version": "1.0.0",
-  "latest_version_code": 1,
+  "latest_version": "1.1.0",
+  "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-5/app-arm64-v8a-release.apk",
-  "changelog": "• أول نسخة منشورة: مواقيت الصلاة، القبلة، التاريخ الهجري، واختيار المدينة.",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-14/app-release.apk",
+  "changelog": "• feat(quran): recitation audio from MP3Quran, synced to the ayah\n• chore(quran): mark the package as using material design icons\n• fix(quran): measure the page grid instead of assuming height/15\n• fix(mobile): drop the unused quran import from the composition root\n• feat(quran): the mushaf, the approved text and search\n• ci(aab): read the app module merged manifest, not a plugin one",
   "release_date": "2026-12-30"
 }
