@@ -85,20 +85,20 @@ final class CompassFrame {
   final double gravityMagnitude;
 
   double headingFor(CompassAxis axis) => switch (axis) {
-        CompassAxis.topOfScreen => headingTopOfScreen,
-        CompassAxis.backOfScreen => headingBackOfScreen,
-      };
+    CompassAxis.topOfScreen => headingTopOfScreen,
+    CompassAxis.backOfScreen => headingBackOfScreen,
+  };
 
   double horizontalityFor(CompassAxis axis) => switch (axis) {
-        CompassAxis.topOfScreen => horizontalityTopOfScreen,
-        CompassAxis.backOfScreen => horizontalityBackOfScreen,
-      };
+    CompassAxis.topOfScreen => horizontalityTopOfScreen,
+    CompassAxis.backOfScreen => horizontalityBackOfScreen,
+  };
 
   /// The axis with the most horizontal component: the one worth reading.
   CompassAxis get bestAxis =>
       horizontalityBackOfScreen > horizontalityTopOfScreen
-          ? CompassAxis.backOfScreen
-          : CompassAxis.topOfScreen;
+      ? CompassAxis.backOfScreen
+      : CompassAxis.topOfScreen;
 }
 
 /// Resolves one accelerometer + magnetometer sample into the horizontal
