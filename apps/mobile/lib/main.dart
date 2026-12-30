@@ -110,6 +110,13 @@ class SakinaApp extends StatefulWidget {
   State<SakinaApp> createState() => _SakinaAppState();
 }
 
+/// Shortest angular distance between two headings, 0..180.
+double _angleBetween(double a, double b) {
+  final delta = (a - b) % 360;
+  final wrapped = delta > 180 ? delta - 360 : delta;
+  return wrapped.abs();
+}
+
 class _SakinaAppState extends State<SakinaApp> {
   static const _noSensorAfter = Duration(seconds: 3);
 
@@ -119,8 +126,22 @@ class _SakinaAppState extends State<SakinaApp> {
   UpdateInfo? _pendingUpdate;
 
   final _compass = QiblaCompass();
+
+  /// When the first sample arrived: the compass smooths by real time, so
+  /// every sample is stamped from here rather than counted.
+  final _clock = Stopwatch()..start();
   StreamSubscription<CompassSample>? _samples;
   Timer? _noSensorTimer;
+
+  /// What the screen was last built with. A sample that would not move the
+  /// needle is dropped instead of rebuilding the whole app for it.
+  double? _paintedHeading;
+  CompassStatus? _paintedStatus;
+
+  /// Smallest change worth a rebuild. The compass' own deadband is the same
+  /// order of magnitude; this only stops a rebuild when the heading moved
+  /// but the screen cannot show it.
+  static const _repaintDegrees = 0.3;
 
   @override
   void initState() {
@@ -134,7 +155,21 @@ class _SakinaAppState extends State<SakinaApp> {
   Future<void> _loadSettings() async {
     final stored = await widget.settingsStore.load();
     if (!mounted) return;
+    _applyDeclination(stored ?? const AppSettings());
     setState(() => _settings = stored ?? const AppSettings());
+  }
+
+  /// The qibla bearing is measured from true north, the magnetometer reads
+  /// magnetic north, and the gap between them depends on where the person is
+  /// and on the date. The World Magnetic Model is computed on the device, so
+  /// the needle points at the qibla rather than a few degrees off it.
+  void _applyDeclination(AppSettings settings) {
+    final city = cityForSettings(settings);
+    _compass.declinationDegrees = magneticDeclinationDegrees(
+      latitudeDegrees: city.lat,
+      longitudeDegrees: city.lng,
+      decimalYear: decimalYearOf(DateTime.now()),
+    );
   }
 
   void _startCompass() {
@@ -149,22 +184,46 @@ class _SakinaAppState extends State<SakinaApp> {
     _noSensorTimer = Timer(_noSensorAfter, () {
       if (!mounted) return;
       if (_compass.status == CompassStatus.waiting) {
-        setState(_compass.markUnavailable);
+        _compass.markUnavailable();
+        _repaintIfMoved();
       }
     });
     _samples = source.samples.listen(
       (sample) {
         if (!mounted) return;
-        setState(() => _compass.addSample(sample));
+        _compass.addSample(sample, at: _clock.elapsed);
+        _repaintIfMoved();
       },
       onError: (Object _) {
         if (!mounted) return;
-        setState(_compass.markUnavailable);
+        _compass.markUnavailable();
+        _repaintIfMoved();
       },
     );
   }
 
+  /// Rebuilds the app only when the compass has something new to show.
+  ///
+  /// A magnetometer sample arrives several times a second, and every one of
+  /// them used to rebuild the whole shell: the prayer times, the Hijri date
+  /// and the city lookup all over again. That work is what makes a needle
+  /// stutter, so a sample that does not move the needle by a visible amount
+  /// never reaches the widget tree.
+  void _repaintIfMoved() {
+    final heading = _compass.headingDegrees;
+    final status = _compass.status;
+    final moved = heading == null ||
+        _paintedHeading == null ||
+        _angleBetween(heading, _paintedHeading!) >= _repaintDegrees;
+    if (!moved && status == _paintedStatus) return;
+    setState(() {
+      _paintedHeading = heading;
+      _paintedStatus = status;
+    });
+  }
+
   void _update(AppSettings settings) {
+    _applyDeclination(settings);
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
   }
@@ -200,10 +259,10 @@ class _SakinaAppState extends State<SakinaApp> {
   }
 
   UpdatePlatform get _updatePlatform => switch (defaultTargetPlatform) {
-    TargetPlatform.iOS => UpdatePlatform.ios,
-    TargetPlatform.android => UpdatePlatform.android,
-    _ => UpdatePlatform.web,
-  };
+        TargetPlatform.iOS => UpdatePlatform.ios,
+        TargetPlatform.android => UpdatePlatform.android,
+        _ => UpdatePlatform.web,
+      };
 
   void _dismissUpdate() {
     final info = _pendingUpdate;
@@ -215,8 +274,7 @@ class _SakinaAppState extends State<SakinaApp> {
   }
 
   Future<void> _openDownload(UpdateInfo info) async {
-    final url =
-        info.platformUrls[UpdatePlatform.android] ??
+    final url = info.platformUrls[UpdatePlatform.android] ??
         info.platformUrls[UpdatePlatform.web];
     final open = widget.urlOpener;
     if (url != null && open != null) await open(url);
@@ -237,7 +295,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
-      title: kAppNameAr,
+      title: 'سَكينة',
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -263,8 +321,7 @@ class _SakinaAppState extends State<SakinaApp> {
                 children: [
                   _PrayerShellHost(
                     settings: settings,
-                    hadithLibrary:
-                        widget.hadithLibrary ??
+                    hadithLibrary: widget.hadithLibrary ??
                         BundledHadithLibrary(load: _loadHadithAsset),
                     compassStatus: _compass.status,
                     headingDegrees: _compass.headingDegrees,
@@ -318,11 +375,11 @@ class _LoadingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      body: Center(child: Text(kAppNameAr, style: SakinaType.display)),
-    ),
-  );
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: Center(child: Text('سَكينة', style: SakinaType.display)),
+        ),
+      );
 }
 
 /// Holds the prayer controller and feeds its computed day into the
@@ -524,13 +581,13 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   }
 
   static String _fieldTitle(SettingsField field) => switch (field) {
-    SettingsField.city => 'اختيار المدينة',
-    SettingsField.method => 'طريقة الحساب',
-    SettingsField.madhab => 'المذهب (العصر)',
-    SettingsField.theme => 'المظهر',
-    SettingsField.textSize => 'حجم الخط',
-    SettingsField.hijriAdjustment => 'التاريخ الهجري',
-  };
+        SettingsField.city => 'اختيار المدينة',
+        SettingsField.method => 'طريقة الحساب',
+        SettingsField.madhab => 'المذهب (العصر)',
+        SettingsField.theme => 'المظهر',
+        SettingsField.textSize => 'حجم الخط',
+        SettingsField.hijriAdjustment => 'التاريخ الهجري',
+      };
 
   static String _selectedId(SettingsField field, AppSettings settings) =>
       switch (field) {
@@ -582,27 +639,27 @@ class _UnsupportedTimezone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.rtl,
-    child: Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(SakinaSpacing.page),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(kAppNameAr, style: SakinaType.display),
-              const SizedBox(height: SakinaSpacing.lg),
-              Text(
-                'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
-                'المنطقة الزمنية ${city.timezoneId} محتاجة قاعدة بيانات '
-                'توقيت مش موجودة في التطبيق لسه. مش بنعرض مواقيت مدينة '
-                'تانية بدالها.',
-                style: SakinaType.body,
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(SakinaSpacing.page),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('سَكينة', style: SakinaType.display),
+                  const SizedBox(height: SakinaSpacing.lg),
+                  Text(
+                    'مواقيت ${city.nameAr} مش متاحة في النسخة دي: '
+                    'المنطقة الزمنية ${city.timezoneId} محتاجة قاعدة بيانات '
+                    'توقيت مش موجودة في التطبيق لسه. مش بنعرض مواقيت مدينة '
+                    'تانية بدالها.',
+                    style: SakinaType.body,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
-    ),
-  );
+      );
 }
