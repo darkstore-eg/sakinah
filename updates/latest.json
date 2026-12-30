@@ -3,7 +3,7 @@
   "latest_version": "1.1.0",
   "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-15/app-release.apk",
-  "changelog": "• fix(quran): pass the picked sura from the app, and keep the loading state still\n• style: dart format\n• fix(quran): play the sura that starts on the page, and place the ayah band\n• design system test: drop the alert-mode row expectation\n• store: record the mushaf page images as the bundle-size lever (idea, not work)\n• store: play checklist covers the new policy and the Play update manifest\n• app: drop the notification dependencies this branch no longer uses\n• refactor(quran): read colours from the palette on the theme\n• settings: adhan preferences belong to packages/adhan, not to AppSettings",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-16/app-release.apk",
+  "changelog": "• name: سَكِينَة, with the marks that make it read right\n• Change script execution to use bash\n• Change script execution to use bash\n• feat(hadith): the section, its rules and a per-book library\n• updates: manifest for apk-run-15 (1.1.0+2)\n• Update README with pub get instructions\n• Revise echo steps and add pub get for packages\n• Enhance test script with pub get and installation checks\n• scripts: analyze refuses to run before pub get\n• scripts: fail loudly when pub get was not run before a measurement",
   "release_date": "2026-12-30"
 }
