@@ -71,11 +71,11 @@ final class QiblaCompass {
     this.poorQualityAfter = const Duration(seconds: 3),
     this.axisSwitchMargin = 0.15,
     MagnetometerCalibration? calibration,
-  })  : assert(timeConstant > Duration.zero),
-        assert(deadbandDegrees >= 0 && deadbandDegrees < 45),
-        assert(calibrationSamples >= 1),
-        assert(axisSwitchMargin >= 0 && axisSwitchMargin < 0.5),
-        _calibration = calibration ?? MagnetometerCalibration();
+  }) : assert(timeConstant > Duration.zero),
+       assert(deadbandDegrees >= 0 && deadbandDegrees < 45),
+       assert(calibrationSamples >= 1),
+       assert(axisSwitchMargin >= 0 && axisSwitchMargin < 0.5),
+       _calibration = calibration ?? MagnetometerCalibration();
 
   /// How long the low-pass takes to cover most of a step, in time. Longer is
   /// steadier and slower to follow a real turn.
