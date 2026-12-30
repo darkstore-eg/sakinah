@@ -371,7 +371,8 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
-      title: kAppNameAr,
+title: kAppNameAr,
+      debugShowCheckedModeBanner: widget.showDebugBanner,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
