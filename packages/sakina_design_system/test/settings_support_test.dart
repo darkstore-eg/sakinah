@@ -193,7 +193,7 @@ void main() {
   });
 
   group('support screen', () {
-    testWidgets('shows the support address, share, rate and the empty slot', (
+    testWidgets('shows the support address, share and the empty slot', (
       tester,
     ) async {
       await pumpTall(
