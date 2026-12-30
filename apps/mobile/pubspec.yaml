@@ -55,6 +55,14 @@ dependencies:
   sakina_qibla_compass:
     path: ../../packages/qibla_compass
 
+  # The adhkar section (offline Hisn al-Muslim text with a daily counter)
+  # and adhan notifications (local, computed on device). Both are
+  # mobile-only: the web build keeps the placeholder adhkar screen.
+  sakina_adhkar:
+    path: ../../packages/adhkar
+  sakina_adhan:
+    path: ../../packages/adhan
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
