@@ -816,6 +816,11 @@ class SakinaShell extends StatefulWidget {
     this.settingsValues,
     this.onSettingsFieldTap,
     this.onAdhanToggle,
+    this.onAdhanSound,
+    this.onTestAdhan,
+    this.onOpenNotificationSettings,
+    this.onOpenBatterySettings,
+    this.onRequestExactAlarms,
     this.onOpenSupport,
     this.onOpenBixel,
   });
@@ -861,6 +866,11 @@ class SakinaShell extends StatefulWidget {
 
   final void Function(SettingsField field)? onSettingsFieldTap;
   final void Function(String prayerId, bool on)? onAdhanToggle;
+  final void Function(String soundId)? onAdhanSound;
+  final VoidCallback? onTestAdhan;
+  final VoidCallback? onOpenNotificationSettings;
+  final VoidCallback? onOpenBatterySettings;
+  final VoidCallback? onRequestExactAlarms;
   final VoidCallback? onOpenSupport;
 
   /// Opens the studio's site from the credit at the bottom of settings.
@@ -1001,6 +1011,11 @@ class _SakinaShellState extends State<SakinaShell> {
               ? null
               : () => widget.onDigitsChanged!(!widget.arabicDigits),
           onAdhanToggle: widget.onAdhanToggle,
+          onAdhanSound: widget.onAdhanSound,
+          onTestAdhan: widget.onTestAdhan,
+          onOpenNotificationSettings: widget.onOpenNotificationSettings,
+          onOpenBatterySettings: widget.onOpenBatterySettings,
+          onRequestExactAlarms: widget.onRequestExactAlarms,
           onOpenSupport: widget.onOpenSupport,
         ),
     };

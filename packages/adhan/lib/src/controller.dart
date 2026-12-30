@@ -82,4 +82,35 @@ final class AdhanController extends ChangeNotifier {
     notifyListeners();
     return allowed;
   }
+
+  /// Saves the chosen sound and rebuilds the schedule on its channel.
+  ///
+  /// The reschedule is the point: Android keeps the sound a channel was
+  /// created with, so a new sound is a new channel and every pending alert
+  /// has to be posted again on it.
+  Future<AdhanSyncResult> setSound(
+    AdhanSound sound, {
+    required City city,
+    required String configKey,
+  }) async {
+    if (preferences.sound == sound) {
+      return lastResult ?? const AdhanSyncResult(reason: 'fresh');
+    }
+    preferences = preferences.withSound(sound);
+    await preferencesStore.save(preferences);
+    notifyListeners();
+    return sync(city: city, configKey: configKey);
+  }
+
+  /// Posts one notification now, with the saved sound.
+  Future<void> testNotification() => scheduler.testNotification();
+
+  Future<bool> notificationsAllowed() => scheduler.notificationsAllowed();
+
+  Future<bool> canScheduleExactAlarms() => scheduler.canScheduleExactAlarms();
+
+  Future<void> openNotificationSettings() =>
+      scheduler.openNotificationSettings();
+
+  Future<void> openBatterySettings() => scheduler.openBatterySettings();
 }

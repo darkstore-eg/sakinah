@@ -43,6 +43,10 @@ class SettingsValues {
     required this.hijriLabel,
     this.adhanToggles = const <AdhanToggle>[],
     this.adhanNote,
+    this.notificationsAllowed,
+    this.exactAlarmsAllowed,
+    this.adhanSounds = const <SakinaChoice>[],
+    this.adhanSoundId,
     this.appVersion,
     this.booksServiceLabel,
   });
@@ -66,6 +70,16 @@ class SettingsValues {
   /// open). Null when there is nothing to say.
   final String? adhanNote;
 
+  /// Whether the OS lets this app post notifications, and whether it
+  /// lets it use exact alarms. Null while the answer is still being read,
+  /// so the row says "checking" instead of guessing.
+  final bool? notificationsAllowed;
+  final bool? exactAlarmsAllowed;
+
+  /// The sounds the user can pick, and the one stored now.
+  final List<SakinaChoice> adhanSounds;
+  final String? adhanSoundId;
+
   final String? appVersion;
 
   /// What the advanced group says about the books search address, or null
@@ -88,6 +102,11 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onClockToggle,
     this.onDigitsToggle,
     this.onAdhanToggle,
+    this.onAdhanSound,
+    this.onTestAdhan,
+    this.onOpenNotificationSettings,
+    this.onOpenBatterySettings,
+    this.onRequestExactAlarms,
     this.onOpenSupport,
     this.onOpenBixel,
   });
@@ -97,6 +116,11 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onClockToggle;
   final VoidCallback? onDigitsToggle;
   final void Function(String prayerId, bool on)? onAdhanToggle;
+  final void Function(String soundId)? onAdhanSound;
+  final VoidCallback? onTestAdhan;
+  final VoidCallback? onOpenNotificationSettings;
+  final VoidCallback? onOpenBatterySettings;
+  final VoidCallback? onRequestExactAlarms;
   final VoidCallback? onOpenSupport;
 
   /// Opens the studio's site. Null leaves the row badged instead of doing
@@ -125,6 +149,11 @@ class SakinaSettingsScreen extends StatelessWidget {
                     style: SakinaType.caption.copyWith(color: palette.muted),
                   ),
               ],
+            ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'الأذان: Aaqib Azeez — CC0، ويكيميديا كومنز',
+              style: SakinaType.caption.copyWith(color: palette.muted),
             ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الموقع'),
@@ -210,54 +239,126 @@ class SakinaSettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('تنبيه الأذان'),
+            const SectionTitle('الإشعارات'),
             SakinaCard(
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
-              child: values.adhanToggles.isEmpty
-                  ? ListTile(
+              child: Column(
+                children: [
+                  for (final toggle in values.adhanToggles)
+                    SwitchListTile(
                       minTileHeight: SakinaSpacing.minTouch,
-                      leading: Icon(
-                        Icons.notifications_outlined,
-                        color: palette.green,
+                      title: Text(toggle.name, style: SakinaType.body),
+                      value: toggle.on,
+                      onChanged: onAdhanToggle == null
+                          ? null
+                          : (on) => onAdhanToggle!(toggle.id, on),
+                    ),
+                  if (values.adhanNote != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SakinaSpacing.md,
+                        0,
+                        SakinaSpacing.md,
+                        SakinaSpacing.md,
                       ),
-                      title: Text('تنبيه الأذان', style: SakinaType.body),
-                      subtitle: Text(
-                        'بيتظبط في قسم الأذان، وهو اللي بيوصل التنبيه '
-                        'على الموبايل.',
+                      child: Text(
+                        values.adhanNote!,
                         style: SakinaType.caption.copyWith(
                           color: palette.muted,
                         ),
                       ),
-                      trailing: const NotReadyBadge(),
-                    )
-                  : Column(
-                      children: [
-                        for (final toggle in values.adhanToggles)
-                          SwitchListTile(
-                            minTileHeight: SakinaSpacing.minTouch,
-                            title: Text(toggle.name, style: SakinaType.body),
-                            value: toggle.on,
-                            onChanged: onAdhanToggle == null
-                                ? null
-                                : (on) => onAdhanToggle!(toggle.id, on),
-                          ),
-                        if (values.adhanNote != null)
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              SakinaSpacing.md,
-                              0,
-                              SakinaSpacing.md,
-                              SakinaSpacing.md,
-                            ),
-                            child: Text(
-                              values.adhanNote!,
-                              style: SakinaType.caption.copyWith(
-                                color: palette.muted,
-                              ),
-                            ),
-                          ),
-                      ],
                     ),
+                  const Divider(height: 1),
+                  _stateRow(
+                    context,
+                    icon: Icons.notifications_active_outlined,
+                    title: 'إذن الإشعارات',
+                    state: values.notificationsAllowed,
+                    allowedLabel: 'مسموح',
+                    deniedLabel: 'مقفول',
+                    actionLabel: 'افتح',
+                    onAction: onOpenNotificationSettings,
+                  ),
+                  _stateRow(
+                    context,
+                    icon: Icons.alarm_outlined,
+                    title: 'المنبه الدقيق',
+                    state: values.exactAlarmsAllowed,
+                    allowedLabel: 'مسموح',
+                    deniedLabel: 'بيتأخر دقايق',
+                    actionLabel: 'اسمح',
+                    onAction: onRequestExactAlarms,
+                  ),
+                  ListTile(
+                    minTileHeight: SakinaSpacing.minTouch,
+                    leading: Icon(
+                      Icons.battery_alert_outlined,
+                      color: palette.green,
+                    ),
+                    title: Text('تحسين البطارية', style: SakinaType.body),
+                    subtitle: Text(
+                      'شاومي وأوبو وسامسونج بيقفلوا التطبيق في الخلفية. '
+                      'اسمح له يشتغل من غير قيود.',
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                    trailing: TextButton(
+                      onPressed: onOpenBatterySettings,
+                      child: const Text('افتح'),
+                    ),
+                  ),
+                  if (values.adhanSounds.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SakinaSpacing.md,
+                        SakinaSpacing.sm,
+                        SakinaSpacing.md,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          'صوت التنبيه',
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final sound in values.adhanSounds)
+                      ListTile(
+                        minTileHeight: SakinaSpacing.minTouch,
+                        title: Text(sound.label, style: SakinaType.body),
+                        subtitle: sound.note == null
+                            ? null
+                            : Text(
+                                sound.note!,
+                                style: SakinaType.caption.copyWith(
+                                  color: palette.muted,
+                                ),
+                              ),
+                        trailing: sound.id == values.adhanSoundId
+                            ? Icon(Icons.check_circle, color: palette.green)
+                            : const Icon(Icons.circle_outlined),
+                        onTap: onAdhanSound == null
+                            ? null
+                            : () => onAdhanSound!(sound.id),
+                      ),
+                  ],
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.all(SakinaSpacing.md),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: onTestAdhan,
+                        icon: const Icon(Icons.play_circle_outline),
+                        label: const Text('جرّب إشعار الآن'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الدعم'),
@@ -683,4 +784,34 @@ class _SakinaTextEntryScreenState extends State<SakinaTextEntryScreen> {
       ),
     );
   }
+}
+
+/// One permission row: what the OS allows, and the button that opens the
+/// screen where the user can change it. Null means the answer is still
+/// being read, and the row says so rather than showing a wrong state.
+Widget _stateRow(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required bool? state,
+  required String allowedLabel,
+  required String deniedLabel,
+  required String actionLabel,
+  VoidCallback? onAction,
+}) {
+  final palette = context.palette;
+  final ok = state == true;
+  final label = state == null ? 'بنفحص…' : (ok ? allowedLabel : deniedLabel);
+  return ListTile(
+    minTileHeight: SakinaSpacing.minTouch,
+    leading: Icon(icon, color: ok ? palette.green : palette.muted),
+    title: Text(title, style: SakinaType.body),
+    subtitle: Text(
+      label,
+      style: SakinaType.caption.copyWith(
+        color: ok ? palette.green : palette.muted,
+      ),
+    ),
+    trailing: TextButton(onPressed: onAction, child: Text(actionLabel)),
+  );
 }

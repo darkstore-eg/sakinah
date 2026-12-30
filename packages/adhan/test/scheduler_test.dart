@@ -198,4 +198,43 @@ void main() {
     expect(gateway.lastExact, isFalse);
     expect(gateway.scheduled, hasLength(7));
   });
+
+  test('the schedule carries the sound the user picked', () async {
+    await enable([Prayer.fajr]);
+    final scheduler = buildScheduler();
+    await scheduler.sync(
+        city: cairo, configKey: 'egyptian_general_authority_of_survey');
+    expect(gateway.lastSound, AdhanSound.chime);
+  });
+
+  test('changing the sound reschedules instead of trusting the old plan',
+      () async {
+    await enable([Prayer.fajr]);
+    final scheduler = buildScheduler();
+    await scheduler.sync(
+        city: cairo, configKey: 'egyptian_general_authority_of_survey');
+    await preferencesStore.save(
+      (await preferencesStore.load()).withSound(AdhanSound.silent),
+    );
+    final result = await scheduler.sync(
+        city: cairo, configKey: 'egyptian_general_authority_of_survey');
+    expect(result.reason, 'scheduled');
+    expect(gateway.lastSound, AdhanSound.silent);
+  });
+
+  test('the test notification uses the saved sound', () async {
+    await preferencesStore
+        .save(const AdhanPreferences().withSound(AdhanSound.silent));
+    await buildScheduler().testNotification();
+    expect(gateway.tests, 1);
+    expect(gateway.lastTestSound, AdhanSound.silent);
+  });
+
+  test('the settings screens are reached through the gateway', () async {
+    final scheduler = buildScheduler();
+    await scheduler.openNotificationSettings();
+    await scheduler.openBatterySettings();
+    expect(gateway.notificationSettingsOpened, 1);
+    expect(gateway.batterySettingsOpened, 1);
+  });
 }

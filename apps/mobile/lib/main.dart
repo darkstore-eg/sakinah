@@ -535,10 +535,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     _probeHadithCatalog();
     _openBooksIndex();
     widget.adhanController.addListener(_onAdhanChanged);
+    unawaited(_refreshPermissionState());
   }
 
   void _onAdhanChanged() {
     if (mounted) setState(() {});
+    unawaited(_refreshPermissionState());
   }
 
   @override
@@ -710,8 +712,24 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         // No advanced books row: the index is on the device now, and there
         // is no address for a reader to set.
         booksServiceLabel: null,
+        notificationsAllowed: _notificationsAllowed,
+        exactAlarmsAllowed: _exactAlarmsAllowed,
+        adhanSounds: [
+          for (final sound in adhan.AdhanSound.values)
+            SakinaChoice(
+              id: sound.id,
+              label: sound.labelAr,
+              note: sound.noteAr,
+            ),
+        ],
+        adhanSoundId: widget.adhanController.preferences.sound.id,
       ),
       onAdhanToggle: _toggleAdhan,
+      onAdhanSound: _setAdhanSound,
+      onTestAdhan: _testAdhan,
+      onOpenNotificationSettings: _openNotificationSettings,
+      onOpenBatterySettings: _openBatterySettings,
+      onRequestExactAlarms: _requestExactAlarms,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
       onOpenBixel: _openBixel,
@@ -731,7 +749,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       return 'النظام مش سامح بمنبهات دقيقة، فالتنبيه ممكن يتأخر دقايق.';
     }
     if (result.scheduled > 0) {
-      return 'التنبيه بنغمة النظام الافتراضية — مفيش صوت أذان مضمَّن في التطبيق.';
+      final sound = widget.adhanController.preferences.sound.labelAr;
+      return '${result.scheduled} تنبيه مجدول، بصوت «$sound».';
     }
     return null;
   }
@@ -750,6 +769,61 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       );
       return;
     }
+  }
+
+  /// Whether the OS lets this app notify, and use exact alarms. Null until
+  /// the answer comes back, so the row says "checking" rather than showing
+  /// a wrong state.
+  bool? _notificationsAllowed;
+  bool? _exactAlarmsAllowed;
+
+  Future<void> _refreshPermissionState() async {
+    final controller = widget.adhanController;
+    final bool allowed;
+    final bool exact;
+    try {
+      allowed = await controller.notificationsAllowed();
+      exact = await controller.canScheduleExactAlarms();
+    } catch (_) {
+      // A platform that cannot answer (no plugin host, an unsupported
+      // build) leaves the row saying "checking" rather than a wrong state.
+      return;
+    }
+    if (!mounted) return;
+    if (allowed == _notificationsAllowed && exact == _exactAlarmsAllowed) {
+      return;
+    }
+    setState(() {
+      _notificationsAllowed = allowed;
+      _exactAlarmsAllowed = exact;
+    });
+  }
+
+  /// Saves the chosen sound, rebuilds the schedule on its channel, and plays
+  /// it once so the user hears the choice instead of guessing.
+  Future<void> _setAdhanSound(String soundId) async {
+    await widget.adhanController.setSound(
+      adhan.AdhanSound.fromId(soundId),
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
+    await widget.adhanController.testNotification();
+    await _refreshPermissionState();
+  }
+
+  Future<void> _testAdhan() => widget.adhanController.testNotification();
+
+  Future<void> _openNotificationSettings() async {
+    await widget.adhanController.openNotificationSettings();
+    await _refreshPermissionState();
+  }
+
+  Future<void> _openBatterySettings() =>
+      widget.adhanController.openBatterySettings();
+
+  Future<void> _requestExactAlarms() async {
+    await widget.adhanController.requestExactAlarms();
+    await _refreshPermissionState();
   }
 
   Future<void> _openChoice(SettingsField field) async {

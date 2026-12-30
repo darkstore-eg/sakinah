@@ -150,6 +150,50 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('the notifications section says what is blocked and can try', (
+      tester,
+    ) async {
+      var tested = 0;
+      String? picked;
+      await pumpTall(
+        tester,
+        MaterialApp(
+          theme: sakinaTheme(),
+          home: SakinaSettingsScreen(
+            values: SettingsValues(
+              cityName: 'القاهرة',
+              use24Hour: false,
+              arabicDigits: true,
+              methodLabel: 'م',
+              madhabLabel: 'م',
+              themeLabel: 'م',
+              textSizeLabel: 'م',
+              hijriLabel: 'م',
+              adhanToggles: const [
+                AdhanToggle(id: 'fajr', name: 'الفجر', on: true),
+              ],
+              notificationsAllowed: false,
+              exactAlarmsAllowed: true,
+              adhanSounds: const [
+                SakinaChoice(id: 'chime', label: 'تنبيه قصير'),
+                SakinaChoice(id: 'silent', label: 'صامت'),
+              ],
+              adhanSoundId: 'chime',
+            ),
+            onTestAdhan: () => tested++,
+            onAdhanSound: (id) => picked = id,
+          ),
+        ),
+      );
+      expect(find.text('مقفول'), findsOneWidget);
+      expect(find.text('مسموح'), findsOneWidget);
+      await tester.tap(find.text('جرّب إشعار الآن'));
+      expect(tested, 1);
+      await tester.tap(find.text('صامت'));
+      await tester.pumpAndSettle();
+      expect(picked, 'silent');
+    });
   });
 
   group('choice screen', () {

@@ -51,6 +51,10 @@ SettingsValues settingsValuesFor({
   List<AdhanToggle> adhanToggles = const <AdhanToggle>[],
   String? adhanNote,
   String? booksServiceLabel,
+  bool? notificationsAllowed,
+  bool? exactAlarmsAllowed,
+  List<SakinaChoice> adhanSounds = const <SakinaChoice>[],
+  String? adhanSoundId,
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -64,6 +68,10 @@ SettingsValues settingsValuesFor({
   adhanToggles: adhanToggles,
   adhanNote: adhanNote,
   booksServiceLabel: booksServiceLabel,
+  notificationsAllowed: notificationsAllowed,
+  exactAlarmsAllowed: exactAlarmsAllowed,
+  adhanSounds: adhanSounds,
+  adhanSoundId: adhanSoundId,
 );
 
 /// The options behind each settings row.
