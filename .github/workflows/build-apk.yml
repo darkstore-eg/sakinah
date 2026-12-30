@@ -178,8 +178,8 @@ jobs:
             # signed with the v2/v3 scheme, "V2 Signer: certificate ...". Accept
             # both: matching only the first form silently found nothing here and
             # failed the run on a build that was signed correctly.
-            CERT="$(printf '%s\n' "$OUT" | sed -n -E 's/^(V[0-9.]+ Signer|Signer #[0-9]+) certificate SHA-256 digest: //p' | sed -n '1p')"
-            DN="$(printf '%s\n' "$OUT" | sed -n -E 's/^(V[0-9.]+ Signer|Signer #[0-9]+) certificate DN: //p' | sed -n '1p')"
+            CERT="$(printf '%s\n' "$OUT" | sed -n -E 's/^(V[0-9.]+ Signer:|Signer #[0-9]+) certificate SHA-256 digest: //p' | sed -n '1p')"
+            DN="$(printf '%s\n' "$OUT" | sed -n -E 's/^(V[0-9.]+ Signer:|Signer #[0-9]+) certificate DN: //p' | sed -n '1p')"
             echo "cert-sha256=$CERT"
             echo "cert-dn=$DN"
             CERTS="$CERTS $CERT"
