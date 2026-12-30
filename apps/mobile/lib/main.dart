@@ -74,7 +74,8 @@ class SakinaApp extends StatefulWidget {
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
     this.supportActions = const SupportActions(),
-    this.now,
+this.now,
+    this.showDebugBanner = true,
     this.hadithLibrary,
   });
 
@@ -108,7 +109,12 @@ class SakinaApp extends StatefulWidget {
   final DateTime Function()? now;
 
   /// The hadith library. Defaults to the bundled one; tests pass their own.
-  final BundledHadithLibrary? hadithLibrary;
+final BundledHadithLibrary? hadithLibrary;
+
+  /// The red DEBUG ribbon. The shipped app never shows it (release builds
+  /// drop it anyway); the store screenshot entry point turns it off so the
+  /// captures do not carry it.
+  final bool showDebugBanner;
 
   @override
   State<SakinaApp> createState() => _SakinaAppState();
