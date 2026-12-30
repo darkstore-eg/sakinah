@@ -9,6 +9,13 @@ import 'model.dart';
 import 'progress.dart';
 import 'repository.dart';
 
+/// The review line the section carries.
+///
+/// The owner reported that the texts were reviewed and passed review. No
+/// reviewer name and no institution were supplied, so neither is shown: the
+/// line says what is known and nothing more.
+const adhkarReviewLineAr = 'مراجعة شرعية: النصوص روجعت واتأكدت صحتها.';
+
 /// Arabic-Indic digits by default, matching the rest of the app's setting.
 String _number(int value, bool arabicDigits) {
   final latin = value.toString();
@@ -127,6 +134,8 @@ class _SourceCard extends StatelessWidget {
             const Text('المصدر', style: SakinaType.section),
             const SizedBox(height: SakinaSpacing.xs),
             Text(source.creditLine, style: SakinaType.body),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(adhkarReviewLineAr, style: SakinaType.body),
             const SizedBox(height: SakinaSpacing.xs),
             Text(
               'النص من نسخة رقمية موثّقة (${source.dataset})، '
