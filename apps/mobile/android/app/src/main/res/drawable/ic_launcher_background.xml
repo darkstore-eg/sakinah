@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon background: SAKINA emerald gradient (top #17604A -> bottom #0B3227). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#17604A"
+        android:endColor="#0B3227"
+        android:type="linear" />
+</shape>
