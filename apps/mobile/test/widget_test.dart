@@ -240,9 +240,11 @@ void main() {
     expect(find.byKey(SakinaSupportScreen.emptySlotKey), findsOneWidget);
     await tester.tap(find.text('sakina.app.su@gmail.com'));
     await tester.tap(find.text('شارك التطبيق'));
-    await tester.tap(find.text('قيّم التطبيق'));
     await tester.pumpAndSettle();
-    expect(actions.calls, ['email', 'share', 'rate']);
+    expect(actions.calls, ['email', 'share']);
+    // The app is not on Play, so there is no rating button pointing at a
+    // page that does not exist.
+    expect(find.text('قيّم التطبيق'), findsNothing);
   });
 
   testWidgets('opening settings does no disk work and no scheduling', (
@@ -276,12 +278,6 @@ final class _RecordingSupportActions extends SupportActions {
   @override
   Future<bool> share({String text = kShareText}) async {
     calls.add('share');
-    return true;
-  }
-
-  @override
-  Future<bool> rate({String url = kPlayStoreUrl}) async {
-    calls.add('rate');
     return true;
   }
 }
