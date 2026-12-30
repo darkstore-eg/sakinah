@@ -749,6 +749,7 @@ class SakinaUpdateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final notes = changelog?.trim();
+    final palette = context.palette;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -769,7 +770,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                   IconButton(
                     tooltip: 'إغلاق',
                     onPressed: onDismiss,
-                    icon: const Icon(Icons.close, color: SakinaColors.muted),
+                    icon: Icon(Icons.close, color: palette.muted),
                   ),
                 ],
               ),
@@ -777,7 +778,7 @@ class SakinaUpdateScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(SakinaSpacing.lg),
                 decoration: BoxDecoration(
-                  color: SakinaColors.deepGreen,
+                  color: palette.deepGreen,
                   borderRadius: BorderRadius.circular(SakinaRadius.lg),
                 ),
                 child: Column(
@@ -785,9 +786,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                   children: [
                     Text(
                       'فيه نسخة أحدث من سَكينة',
-                      style: SakinaType.caption.copyWith(
-                        color: SakinaColors.mint,
-                      ),
+                      style: SakinaType.caption.copyWith(color: palette.mint),
                     ),
                     const SizedBox(height: SakinaSpacing.sm),
                     Row(
@@ -796,14 +795,14 @@ class SakinaUpdateScreen extends StatelessWidget {
                           child: Text(
                             latestVersion,
                             style: SakinaType.display.copyWith(
-                              color: SakinaColors.sand,
+                              color: palette.onDeepGreen,
                             ),
                           ),
                         ),
                         Text(
                           'عندك $currentVersion',
                           style: SakinaType.caption.copyWith(
-                            color: SakinaColors.mint,
+                            color: palette.mint,
                           ),
                         ),
                       ],
@@ -818,7 +817,7 @@ class SakinaUpdateScreen extends StatelessWidget {
                     'النسخة اللي عندك بقت قديمة، وممكن حاجات فيها متشتغلش. '
                     'نزّل الجديدة عشان تكمل.',
                     style: SakinaType.body.copyWith(
-                      color: SakinaColors.danger,
+                      color: palette.danger,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -836,7 +835,7 @@ class SakinaUpdateScreen extends StatelessWidget {
               ),
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('إزاي تحدّث'),
-              const SakinaCard(
+              SakinaCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -845,26 +844,22 @@ class SakinaUpdateScreen extends StatelessWidget {
                       'الـAPK في المتصفح.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.sm),
+                    const SizedBox(height: SakinaSpacing.sm),
                     Text(
                       '٢. نزّل الملف وافتحه. أول مرة، أندرويد هيسألك تسمح '
                       'للمصدر ده إنه يثبّت تطبيقات.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.sm),
+                    const SizedBox(height: SakinaSpacing.sm),
                     Text(
                       '٣. ثبّت عادي — مدينتك وإعداداتك بتفضل زي ما هي.',
                       style: SakinaType.body,
                     ),
-                    SizedBox(height: SakinaSpacing.md),
+                    const SizedBox(height: SakinaSpacing.md),
                     Text(
                       'ده مش تحديث من متجر Play: التطبيق مش بينزّل ولا '
                       'بيثبّت حاجة لوحده، وإنت اللي بتنزّل وبتثبّت.',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        height: 1.45,
-                        color: SakinaColors.muted,
-                      ),
+                      style: SakinaType.caption.copyWith(color: palette.muted),
                     ),
                   ],
                 ),

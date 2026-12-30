@@ -463,9 +463,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
           title: _fieldTitle(field),
           options: options,
           selectedId: _selectedId(field, widget.settings),
-          onSelect: (id) => widget.onSettingsChanged(
-            applyChoice(field, id, widget.settings),
-          ),
+          onSelect: (id) =>
+              widget.onSettingsChanged(applyChoice(field, id, widget.settings)),
         ),
       ),
     );
@@ -520,9 +519,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   ) async {
     final ok = await action();
     if (ok || !routeContext.mounted) return;
-    ScaffoldMessenger.of(
-      routeContext,
-    ).showSnackBar(SnackBar(content: Text(failure)));
+    ScaffoldMessenger.of(routeContext)
+        .showSnackBar(SnackBar(content: Text(failure)));
   }
 }
 
