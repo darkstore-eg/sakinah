@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
+import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
@@ -74,6 +76,35 @@ class _SakinaAppState extends State<SakinaApp> {
   StreamSubscription<CompassSample>? _samples;
   Timer? _noSensorTimer;
 
+  /// Needed because the adhan screen is pushed from a callback that is
+  /// built above the MaterialApp.
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+  /// The adhkar section's text and today's counter. The repository reads
+  /// the asset lazily, so nothing is parsed until the tab is opened.
+  final _adhkarRepository = adhkar.AssetAdhkarRepository();
+  final _adhkarProgress = adhkar.AdhkarProgressStore(
+    store: adhkar.SharedPreferencesKeyValueStore(),
+    clock: DateTime.now,
+  );
+
+  late final adhan.AdhanController _adhan = _buildAdhanController();
+
+  adhan.AdhanController _buildAdhanController() {
+    final store = adhan.SharedPreferencesKeyValueStore();
+    final preferencesStore = adhan.AdhanPreferencesStore(store: store);
+    return adhan.AdhanController(
+      preferencesStore: preferencesStore,
+      scheduler: adhan.AdhanScheduler(
+        gateway: adhan.FlutterLocalNotificationsGateway(),
+        preferencesStore: preferencesStore,
+        store: store,
+        clock: DateTime.now,
+        offsetMinutesFor: adhan.tzUtcOffsetMinutes,
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +116,58 @@ class _SakinaAppState extends State<SakinaApp> {
     final stored = await widget.settingsStore.load();
     if (!mounted) return;
     setState(() => _settings = stored ?? const AppSettings());
+    // After the first frame, never during it: the adhan schedule is
+    // rebuilt in the background so a slow notification plugin cannot
+    // delay the app opening.
+    unawaited(_startAdhan());
+  }
+
+  /// Loads the adhan switches and rebuilds the notification schedule if
+  /// the day, the city, the calculation method or the switches changed.
+  /// Every failure is swallowed: a notification problem must never stop
+  /// the app from opening.
+  Future<void> _startAdhan() async {
+    try {
+      await _adhan.load();
+      if (!mounted) return;
+      setState(() {});
+      await _syncAdhan();
+    } on Object {
+      // Leave the switches off; the settings row stays honest.
+    }
+  }
+
+  Future<void> _syncAdhan() async {
+    final settings = _settings;
+    if (settings == null || !_adhan.loaded) return;
+    try {
+      await _adhan.sync(
+        city: cityForSettings(settings),
+        configKey: settings.configKey,
+      );
+      if (!mounted) return;
+      setState(() {});
+    } on Object {
+      // Same: the app keeps working without notifications.
+    }
+  }
+
+  void _openAdhanSettings() {
+    final settings = _settings;
+    if (settings == null) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => adhan.AdhanSettingsScreen(
+            controller: _adhan,
+            city: cityForSettings(settings),
+            configKey: settings.configKey,
+          ),
+        ),
+      ),
+    );
   }
 
   void _startCompass() {
@@ -117,6 +200,9 @@ class _SakinaAppState extends State<SakinaApp> {
   void _update(AppSettings settings) {
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
+    // A new city or calculation method means the adhan schedule is stale:
+    // it is rebuilt here rather than trusted until the next launch.
+    unawaited(_syncAdhan());
   }
 
   @override
@@ -131,6 +217,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'سَكينة',
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -150,6 +237,13 @@ class _SakinaAppState extends State<SakinaApp> {
                   _update(settings.copyWith(use24Hour: use24Hour)),
               onDigitsChanged: (arabicDigits) =>
                   _update(settings.copyWith(arabicDigits: arabicDigits)),
+              adhkarScreen: adhkar.AdhkarScreen(
+                repository: _adhkarRepository,
+                progressStore: _adhkarProgress,
+                arabicDigits: settings.arabicDigits,
+              ),
+              adhanSummary: _adhan.preferences.summaryAr,
+              onAdhanTap: _openAdhanSettings,
             ),
     );
   }
@@ -179,6 +273,9 @@ class _PrayerShellHost extends StatefulWidget {
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
+    this.adhkarScreen,
+    this.adhanSummary,
+    this.onAdhanTap,
   });
 
   final AppSettings settings;
@@ -188,6 +285,9 @@ class _PrayerShellHost extends StatefulWidget {
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final void Function(bool arabicDigits)? onDigitsChanged;
+  final Widget? adhkarScreen;
+  final String? adhanSummary;
+  final VoidCallback? onAdhanTap;
 
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
@@ -263,6 +363,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       onCitySelected: widget.onCitySelected,
       onClockFormatChanged: widget.onClockFormatChanged,
       onDigitsChanged: widget.onDigitsChanged,
+      adhkarScreen: widget.adhkarScreen,
+      adhanSummary: widget.adhanSummary,
+      onAdhanTap: widget.onAdhanTap,
     );
   }
 }
