@@ -14,9 +14,21 @@ final class _FakeUpdateChecker implements UpdateChecker {
 }
 
 void main() {
-  testWidgets('PHASE 00 shell shows the app name', (tester) async {
-    await tester.pumpWidget(SakinaApp(updateChecker: _FakeUpdateChecker()));
+  testWidgets('home shows controller-computed Cairo times, not sample data', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      SakinaApp(
+        updateChecker: _FakeUpdateChecker(),
+        now: () => DateTime(2026, 12, 30, 12),
+      ),
+    );
     expect(find.text('سَكينة'), findsOneWidget);
-    expect(find.text('PHASE 00 — تأسيس البنية'), findsOneWidget);
+    expect(find.text('مواقيت اليوم'), findsOneWidget);
+    // Cairo 2026-12-30, Egyptian method: Fajr 05:18, Asr 14:46 (next
+    // prayer at noon) — the verified prayer_logic reference table.
+    expect(find.text('05:18'), findsOneWidget);
+    expect(find.text('14:46'), findsWidgets);
+    expect(find.text('العصر'), findsWidgets);
   });
 }

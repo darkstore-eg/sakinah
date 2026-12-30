@@ -41,6 +41,12 @@ dependencies:
     path: ../../packages/core
   sakina_update:
     path: ../../packages/update
+  sakina_design_system:
+    path: ../../packages/sakina_design_system
+  sakina_prayer_logic:
+    path: ../../packages/prayer_logic
+  sakina_prayer_wiring:
+    path: ../../packages/prayer_wiring
 
 dev_dependencies:
   flutter_test:

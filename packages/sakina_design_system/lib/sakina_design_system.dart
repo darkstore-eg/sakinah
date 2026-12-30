@@ -1,7 +1,7 @@
 /// Sakina design system (STEP 3, DESIGN).
-/// Tokens + theme + components + first screens. All bundled data is
-/// SAMPLE-marked placeholder data; real prayer/content data plugs in
-/// through the model classes in screens.dart.
+/// Tokens + theme + components + first screens. Prayer/qibla screens
+/// take real computed data through their constructors; the remaining
+/// bundled data is SAMPLE-marked placeholder data.
 library sakina_design_system;
 
 export 'src/tokens.dart';

@@ -1,5 +1,5 @@
 name: sakina_design_system
-description: Sakina design system — tokens, theme, components and first screens (SAMPLE data only).
+description: Sakina design system — tokens, theme, components and first screens (prayer/qibla wired to real data; other screens SAMPLE).
 version: 0.1.0
 publish_to: none
 environment:

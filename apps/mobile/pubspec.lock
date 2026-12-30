@@ -183,6 +183,27 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_design_system:
+    dependency: "direct main"
+    description:
+      path: "../../packages/sakina_design_system"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sakina_prayer_logic:
+    dependency: "direct main"
+    description:
+      path: "../../packages/prayer_logic"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sakina_prayer_wiring:
+    dependency: "direct main"
+    description:
+      path: "../../packages/prayer_wiring"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_update:
     dependency: "direct main"
     description:

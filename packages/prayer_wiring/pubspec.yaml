@@ -1,0 +1,16 @@
+name: sakina_prayer_wiring
+description: Recompute-on-change wiring between Sakina screens and sakina_prayer_logic, with the concrete configKey/offset composition. No network, no sample data.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  sakina_prayer_logic:
+    path: ../prayer_logic
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.25.0
