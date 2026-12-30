@@ -10,7 +10,7 @@ name: apk
 # default branch, so a push trigger on the build branch is what runs it now.
 on:
   push:
-    branches: ['ci/apk-build', 'fix/usable-app']
+    branches: ['ci/apk-build', 'fix/usable-app', 'instinct2/quran-section', 'instinct2/quran-audio']
   workflow_dispatch:
 
 permissions:

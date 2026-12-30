@@ -648,6 +648,7 @@ class SakinaShell extends StatefulWidget {
     this.headingDegrees,
     this.cities = const <CityOption>[],
     this.selectedCityId = '',
+    this.quranScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -663,6 +664,10 @@ class SakinaShell extends StatefulWidget {
   final double? headingDegrees;
   final List<CityOption> cities;
   final String selectedCityId;
+
+  /// The Quran section, supplied by the app so this package stays free of
+  /// the mushaf assets. Null keeps the placeholder screen.
+  final Widget? quranScreen;
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -673,6 +678,16 @@ class SakinaShell extends StatefulWidget {
 
 class _SakinaShellState extends State<SakinaShell> {
   int _index = 0;
+
+  /// The Quran section is built on first visit, not at app start: its text
+  /// asset is 1.6 MB and nobody needs it parsed while looking at prayer
+  /// times. Until then the tab holds an empty box.
+  bool _quranVisited = false;
+
+  void _select(int i) => setState(() {
+        _index = i;
+        if (i == 1) _quranVisited = true;
+      });
 
   void _notReady(String label) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -701,9 +716,11 @@ class _SakinaShellState extends State<SakinaShell> {
         nextPrayerTime: widget.nextPrayerTime,
         cityName: widget.cityName,
         hijriLabel: widget.hijriLabel,
-        onShortcut: (i) => setState(() => _index = i),
+        onShortcut: _select,
       ),
-      const SakinaQuranScreen(),
+      _quranVisited
+          ? (widget.quranScreen ?? const SakinaQuranScreen())
+          : const SizedBox.shrink(),
       SakinaQiblaScreen(
         qiblaBearingDegrees: widget.qiblaBearingDegrees,
         compassStatus: widget.compassStatus,
@@ -731,7 +748,7 @@ class _SakinaShellState extends State<SakinaShell> {
         body: IndexedStack(index: _index, children: pages),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
-          onDestinationSelected: (i) => setState(() => _index = i),
+          onDestinationSelected: _select,
           destinations: const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
