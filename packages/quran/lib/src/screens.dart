@@ -22,7 +22,7 @@ class QuranCredit extends StatelessWidget {
       Text(
         'المصحف: $complexName',
         style: compact
-            ? SakinaType.caption.copyWith(color: SakinaColors.muted)
+            ? SakinaType.caption.copyWith(color: context.palette.muted)
             : SakinaType.body.copyWith(fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: SakinaSpacing.xs),
@@ -31,7 +31,7 @@ class QuranCredit extends StatelessWidget {
         '${source.ayahCount} آية، ${source.suraCount} سورة. '
         'النص المعتمد والخط من إصدارات المجمع، والاستخدام مسموح به '
         'مجانًا بما في ذلك البرمجيات والنشر.',
-        style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+        style: SakinaType.caption.copyWith(color: context.palette.muted),
       ),
     ],
   );
@@ -136,8 +136,8 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
           width: 40,
           height: 40,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: SakinaColors.mint,
+          decoration: BoxDecoration(
+            color: context.palette.mint,
             shape: BoxShape.circle,
           ),
           child: Text('${sura.number}', style: SakinaType.caption),
@@ -148,11 +148,11 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
         ),
         subtitle: Text(
           '${sura.ayahCount} آية • الجزء ${sura.juz}',
-          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+          style: SakinaType.caption.copyWith(color: context.palette.muted),
         ),
         trailing: Text(
           'صفحة ${sura.firstPage}',
-          style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+          style: SakinaType.caption.copyWith(color: context.palette.muted),
         ),
       );
     },
@@ -164,7 +164,7 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
         padding: const EdgeInsets.all(SakinaSpacing.page),
         child: Text(
           'مفيش نتائج لـ«${_term.trim()}».',
-          style: SakinaType.body.copyWith(color: SakinaColors.muted),
+          style: SakinaType.body.copyWith(color: context.palette.muted),
         ),
       );
     }
@@ -185,7 +185,7 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
           ),
           subtitle: Text(
             '${sura?.nameAr ?? ''} • آية ${ayah.number} • صفحة ${ayah.page}',
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         );
       },
@@ -288,7 +288,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                 Text(
                   '${widget.text.surah(ayah.sura)?.nameAr ?? ''} • '
                   'آية ${ayah.number}',
-                  style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                  style: SakinaType.caption.copyWith(color: context.palette.muted),
                 ),
                 const SizedBox(height: SakinaSpacing.sm),
                 SelectableText(ayah.text, style: SakinaType.title),
@@ -311,7 +311,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               ],
               Text(
                 'صفحة $_page • سطر $line',
-                style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                style: SakinaType.caption.copyWith(color: context.palette.muted),
               ),
             ],
           ),
@@ -504,7 +504,7 @@ class _PageBar extends StatelessWidget {
       horizontal: SakinaSpacing.page,
       vertical: SakinaSpacing.sm,
     ),
-    color: SakinaColors.sand,
+    color: context.palette.sand,
     child: Row(
       children: [
         IconButton(
@@ -516,7 +516,7 @@ class _PageBar extends StatelessWidget {
           child: Text(
             'صفحة $page من $pageCount',
             textAlign: TextAlign.center,
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         ),
         IconButton(
@@ -554,7 +554,7 @@ class _SuraPicker extends StatelessWidget {
                 title: Text(sura.nameAr, style: SakinaType.body),
                 subtitle: Text(
                   '${sura.ayahCount} آية • صفحة ${sura.firstPage}',
-                  style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+                  style: SakinaType.caption.copyWith(color: context.palette.muted),
                 ),
               );
             },
@@ -586,10 +586,10 @@ class _AyahBand extends StatelessWidget {
             padding: EdgeInsets.only(top: topFraction * 0),
             child: Container(
               decoration: BoxDecoration(
-                color: SakinaColors.gold.withValues(alpha: 0.22),
+                color: context.palette.gold.withValues(alpha: 0.22),
                 borderRadius: BorderRadius.circular(SakinaRadius.sm),
                 border: Border.all(
-                  color: SakinaColors.gold.withValues(alpha: 0.5),
+                  color: context.palette.gold.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -650,7 +650,7 @@ class _RecitationBar extends StatelessWidget {
       horizontal: SakinaSpacing.sm,
       vertical: SakinaSpacing.xs,
     ),
-    color: SakinaColors.mint,
+    color: context.palette.mint,
     child: Row(
       children: [
         IconButton(
@@ -658,7 +658,7 @@ class _RecitationBar extends StatelessWidget {
           onPressed: state.isBusy ? null : onPlayPause,
           icon: Icon(
             state.isPlaying ? Icons.pause_circle : Icons.play_circle,
-            color: SakinaColors.deepGreen,
+            color: context.palette.deepGreen,
             size: 32,
           ),
         ),
@@ -673,7 +673,7 @@ class _RecitationBar extends StatelessWidget {
                   Text(
                     state.reciter?.label ?? 'اختار قارئ',
                     style: SakinaType.caption.copyWith(
-                      color: SakinaColors.ink,
+                      color: context.palette.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -683,8 +683,8 @@ class _RecitationBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: SakinaType.caption.copyWith(
                       color: state.status == RecitationStatus.error
-                          ? SakinaColors.danger
-                          : SakinaColors.muted,
+                          ? context.palette.danger
+                          : context.palette.muted,
                     ),
                   ),
                 ],
@@ -696,7 +696,7 @@ class _RecitationBar extends StatelessWidget {
           IconButton(
             tooltip: 'إنهاء',
             onPressed: onStop,
-            icon: const Icon(Icons.close, color: SakinaColors.muted),
+            icon: Icon(Icons.close, color: context.palette.muted),
           ),
       ],
     ),
@@ -723,10 +723,10 @@ class _ReciterPicker extends StatelessWidget {
             title: Text(reciter.label, style: SakinaType.body),
             subtitle: Text(
               'مرتل • حفص عن عاصم',
-              style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+              style: SakinaType.caption.copyWith(color: context.palette.muted),
             ),
             trailing: reciter.code == selected?.code
-                ? const Icon(Icons.check, color: SakinaColors.green)
+                ? Icon(Icons.check, color: context.palette.green)
                 : null,
             onTap: () => Navigator.of(context).pop(reciter),
           ),
@@ -734,7 +734,7 @@ class _ReciterPicker extends StatelessWidget {
           padding: const EdgeInsets.all(SakinaSpacing.md),
           child: Text(
             'الصوت من mp3quran.net',
-            style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
           ),
         ),
       ],
@@ -760,7 +760,7 @@ class RecitationCredit extends StatelessWidget {
       Text(
         'الصوت من mp3quran.net، ويُبثّ من خوادمهم مباشرة؛ التطبيق مش بيحتفظ '
         'بنسخة من التسجيل.',
-        style: SakinaType.caption.copyWith(color: SakinaColors.muted),
+        style: SakinaType.caption.copyWith(color: context.palette.muted),
       ),
     ],
   );
