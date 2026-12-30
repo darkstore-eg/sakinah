@@ -14,9 +14,12 @@ import 'package:sakina_books_search/sakina_books_search.dart';
 /// on the copy is opened directly: searching never touches the asset again,
 /// and nothing is downloaded.
 final class BooksIndex {
-  BooksIndex._(this._search);
+  BooksIndex._(this._search, this.path);
 
   final BookSearch _search;
+
+  /// Where the open index lives on disk, for the quote verifier.
+  final String path;
 
   /// Where the index ships. The search agent's `core.db` goes here; until it
   /// is there the app has no books section, which is honest and quiet.
@@ -63,7 +66,54 @@ final class BooksIndex {
         await file.writeAsBytes(bytes, flush: true);
       }
       if (_sha256Of(file) != expectedSha256) return null;
-      return BooksIndex._(BookSearch(file.path));
+      return BooksIndex._(BookSearch(file.path), file.path);
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Where the Quran verses ship. Beside the books index: the verifier names
+  /// the sura and aya from this file, and the licence file travels with it.
+  static const String quranAssetPath = 'assets/books/quran.db';
+  static const String quranFileName = 'books-quran.db';
+
+  /// The Quran text this build ships, byte for byte (Tanzil, Uthmani).
+  static const String quranExpectedSha256 =
+      '64dc3b0424d8f5eaa1285aa97bd36afc7dc9a3d820aae1fbc2328f6073e8d875';
+
+  /// Opens the quote verifier over the books index and the Quran text.
+  ///
+  /// The Quran file is optional: without it the verifier still answers, but a
+  /// verse is only named when a book itself carries the reference. It never
+  /// guesses a sura or an aya.
+  Future<QuoteVerifier?> openVerifier({
+    Future<ByteData> Function(String key)? loadAsset,
+    Future<Directory> Function()? supportDirectory,
+  }) async {
+    final loader = loadAsset ?? rootBundle.load;
+    String? quranPath;
+    try {
+      final data = await loader(quranAssetPath);
+      final dir = await (supportDirectory ?? getApplicationSupportDirectory)();
+      final file = File('${dir.path}/$quranFileName');
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      final needsCopy =
+          !file.existsSync() ||
+          file.lengthSync() != bytes.length ||
+          _sha256Of(file) != quranExpectedSha256;
+      if (needsCopy) {
+        await dir.create(recursive: true);
+        await file.writeAsBytes(bytes, flush: true);
+      }
+      if (_sha256Of(file) == quranExpectedSha256) quranPath = file.path;
+    } on Object {
+      quranPath = null;
+    }
+    try {
+      return QuoteVerifier(booksPath: path, quranPath: quranPath);
     } on Object {
       return null;
     }
