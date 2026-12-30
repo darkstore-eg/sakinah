@@ -14,7 +14,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # create the release the APK is attached to
+  contents: write # create the release the APK is attached to, and commit the manifest
+
+env:
+  # Where the manifest is committed. main is the only branch the app reads,
+  # so main is the only value that publishes anything to users. A build from a
+  # feature branch may point this at that branch to prove the write path
+  # without advertising unmerged code.
+  MANIFEST_TARGET_BRANCH: main
 
 jobs:
   apk:
@@ -156,36 +163,38 @@ jobs:
             --changelog-file "$RUNNER_TEMP/changelog.txt" \
             --out updates/latest.json
 
-      - name: commit the manifest to main
-        # raw.githubusercontent serves it straight from main, so the file has
-        # to land there. Pushed with the workflow token, which is why it does
-        # not re-trigger this workflow.
+      - name: commit the manifest
+        # raw.githubusercontent serves it straight from the target branch, so
+        # the file has to land there. Pushed with the workflow token, which is
+        # why it does not re-trigger this workflow.
         env:
           TAG: apk-run-${{ github.run_number }}
         run: |
           set -euo pipefail
+          TARGET="${MANIFEST_TARGET_BRANCH:-main}"
+          echo "manifest target branch: $TARGET"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Keep the manifest this run wrote before switching to main: the
+          # Keep the manifest this run wrote before switching branches: the
           # working copy of the file is about to be reset.
           cp updates/latest.json "$RUNNER_TEMP/latest.json"
           for attempt in 1 2 3; do
             git checkout --quiet -- updates/latest.json
-            git fetch --quiet origin main
-            git checkout --quiet -B update-manifest origin/main
+            git fetch --quiet origin "$TARGET"
+            git checkout --quiet -B update-manifest "origin/$TARGET"
             cp "$RUNNER_TEMP/latest.json" updates/latest.json
             git add updates/latest.json
             if git diff --cached --quiet; then
-              echo "manifest already current on main"
+              echo "manifest already current on $TARGET"
               exit 0
             fi
             git commit --quiet -m "updates: manifest for ${TAG} (${{ steps.appversion.outputs.name }}+${{ steps.appversion.outputs.code }})"
-            if git push --quiet origin HEAD:main; then
-              echo "manifest published to main"
+            if git push --quiet origin "HEAD:$TARGET"; then
+              echo "manifest published to $TARGET at $(git rev-parse --short HEAD)"
               exit 0
             fi
-            echo "push rejected, main moved; retrying ($attempt)"
+            echo "push rejected, $TARGET moved; retrying ($attempt)"
             sleep 5
           done
-          echo "::error::could not publish updates/latest.json to main"
+          echo "::error::could not publish updates/latest.json to $TARGET"
           exit 1

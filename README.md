@@ -35,6 +35,13 @@ flutter --version        # يجب أن يظهر 3.50.4 / Dart 3.14.4
 ./scripts/env_check.sh   # فحص البيئة كاملًا
 ```
 
+## التحديثات
+
+التطبيق بيتوزّع كـAPK، وبيقرا ملف واحد صغير على لينك ثابت عشان يعرف إن فيه
+نسخة أحدث: `updates/latest.json`. الملف ده هو المصدر الوحيد لشاشة التحديث،
+وبيتكتب من `.github/workflows/build-apk.yml` مع كل ريلز. التفاصيل وسلوك
+الفشل في `docs/UPDATE.md`.
+
 ## قواعد إلزامية
 
 اقرأ `docs/env/RULES.md` و`docs/env/OWNERSHIP.md` قبل أي تعديل.

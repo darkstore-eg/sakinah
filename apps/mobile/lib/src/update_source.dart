@@ -8,6 +8,11 @@ import 'dart:io';
 /// HTTPS, no login and no API quota. `.github/workflows/build-apk.yml`
 /// rewrites it in the same run that publishes the APK, so it cannot go
 /// stale. The fields and the publishing rule are in `docs/UPDATE.md`.
+///
+/// Not `releases/latest/download/latest.json`: this repo publishes two
+/// families of release (`apk-run-*` and `aab-run-*`), and `latest` returns
+/// whichever came last. One AAB release would make that URL 404 and the app
+/// would go quiet with nobody noticing. A file on main is always there.
 const String updateManifestUrl = String.fromEnvironment(
   'SAKINA_UPDATE_MANIFEST',
   defaultValue: 'https://raw.githubusercontent.com/darkstore-eg/sakinah/main/updates/latest.json',
