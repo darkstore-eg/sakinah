@@ -54,6 +54,7 @@ class SettingsValues {
     this.downloadNote,
     this.appVersion,
     this.booksServiceLabel,
+    this.tafsirCredits = const <String>[],
   });
 
   final String cityName;
@@ -105,6 +106,11 @@ class SettingsValues {
   /// when this build has no such group (the web build has no settings
   /// store to keep an address in).
   final String? booksServiceLabel;
+
+  /// One line per tafsir the build can show: who wrote it, where the text
+  /// came from, and its terms. Read from the text's own record, so a tafsir
+  /// that arrives as a pack is credited without a code change.
+  final List<String> tafsirCredits;
 }
 
 /// Settings, one screen, grouped so a user can find a thing without
@@ -133,6 +139,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onOpenBixel,
     this.onOpenFacebook,
     this.onOpenSupport,
+    this.onOpenLibrary,
   });
 
   final SettingsValues values;
@@ -156,6 +163,10 @@ class SakinaSettingsScreen extends StatelessWidget {
   /// Opens the studio's Facebook page. Null leaves that row badged.
   final VoidCallback? onOpenFacebook;
   final VoidCallback? onOpenSupport;
+
+  /// Opens «المكتبة»: the content packs, their sizes and their state. Null
+  /// in a build with no packs, and the section is then not shown at all.
+  final VoidCallback? onOpenLibrary;
 
   @override
   Widget build(BuildContext context) {
@@ -531,6 +542,24 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (onOpenLibrary != null) ...<Widget>[
+              const SizedBox(height: SakinaSpacing.lg),
+              const SectionTitle('المحتوى'),
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+                child: Column(
+                  children: [
+                    _row(
+                      context,
+                      Icons.library_books_outlined,
+                      'المكتبة',
+                      'حزم الكتب والتفسير: تنزيل، حجم، ومسح',
+                      onTap: onOpenLibrary,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الدعم'),
             SakinaCard(
@@ -548,6 +577,35 @@ class SakinaSettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SakinaSpacing.md),
+            const SizedBox(height: SakinaSpacing.lg),
+            const SectionTitle('عن التطبيق'),
+            SakinaCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(kAppNameAr, style: SakinaType.section),
+                  if (values.appVersion != null)
+                    Text(
+                      'الإصدار ${values.appVersion}',
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                  if (values.tafsirCredits.isNotEmpty) ...[
+                    const SizedBox(height: SakinaSpacing.sm),
+                    Text('التفسير', style: SakinaType.body),
+                    for (final credit in values.tafsirCredits)
+                      Padding(
+                        padding: const EdgeInsets.only(top: SakinaSpacing.xs),
+                        child: Text(
+                          credit,
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
             SakinaCard(
               child: Text(
                 'تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع بيانات '

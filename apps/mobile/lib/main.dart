@@ -8,12 +8,13 @@ import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
 import 'package:path_provider/path_provider.dart';
 import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_books_search/sakina_books_search.dart';
+import 'package:sakina_content_packs/sakina_content_packs.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
-import 'package:sakina_quran/quran.dart' show SavedAyahStore;
+import 'package:sakina_quran/quran.dart' show Ayah, SavedAyahStore;
 import 'package:sakina_update/sakina_update.dart';
 
 import 'src/answer_config.dart';
@@ -24,6 +25,7 @@ import 'src/compass_source.dart';
 import 'src/hadith_actions.dart';
 import 'src/hadith_saved_store.dart';
 import 'src/last_position_store.dart';
+import 'src/packs_host.dart';
 import 'src/quran_host.dart';
 import 'src/quran_saved_store.dart';
 import 'src/settings_store.dart';
@@ -186,6 +188,12 @@ class _SakinaAppState extends State<SakinaApp> {
     clock: DateTime.now,
   );
 
+  /// The content packs and the tafsir. Null until the directories are
+  /// ready, and null for good when the device gives the app no writable
+  /// directory: the app then has no library and no tafsir, and says so,
+  /// instead of a section that fails on the first tap.
+  PacksHost? _packs;
+
   /// The adhan switches and the schedule behind them. One controller for
   /// the whole app: the settings rows read it and write through it.
   late final adhan.AdhanController _adhan = _createAdhanController();
@@ -243,6 +251,19 @@ class _SakinaAppState extends State<SakinaApp> {
     // in the background so a slow notification plugin cannot delay the app
     // opening.
     unawaited(_startAdhan());
+    unawaited(_openPacks());
+  }
+
+  /// Opens the library: the pack directories, the bundled tafsir, and the
+  /// catalog. Never blocks the app: the prayer screen is already up, and a
+  /// slow network only delays the catalog.
+  Future<void> _openPacks() async {
+    final host = await PacksHost.open();
+    if (!mounted) {
+      host?.dispose();
+      return;
+    }
+    setState(() => _packs = host);
   }
 
   /// Loads the adhan switches and rebuilds the schedule if the day, the
@@ -442,6 +463,7 @@ class _SakinaAppState extends State<SakinaApp> {
                 children: [
                   _PrayerShellHost(
                     settings: settings,
+                    packs: _packs,
                     hadithLibrary:
                         widget.hadithLibrary ??
                         BundledHadithLibrary(load: _loadHadithAsset),
@@ -521,6 +543,7 @@ class _LoadingScreen extends StatelessWidget {
 class _PrayerShellHost extends StatefulWidget {
   const _PrayerShellHost({
     required this.settings,
+    this.packs,
     required this.compassStatus,
     required this.headingDegrees,
     required this.onSettingsChanged,
@@ -537,6 +560,11 @@ class _PrayerShellHost extends StatefulWidget {
   });
 
   final AppSettings settings;
+
+  /// The packs and the tafsir. Null leaves the library section out and the
+  /// reader without a tafsir button.
+  final PacksHost? packs;
+
   final BundledHadithLibrary hadithLibrary;
   final CompassStatus compassStatus;
   final double? headingDegrees;
@@ -658,6 +686,86 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     setState(() => _hadithAvailable = true);
   }
 
+  /// Opens the tafsir sheet for one ayah: the texts the device has, the
+  /// ones it could have with their size, and the reader's stored choice
+  /// already selected.
+  Future<void> _openTafsir(Ayah ayah, String suraName) async {
+    final packs = widget.packs;
+    if (packs == null) return;
+    final options = packs.options();
+    if (options.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('مفيش تفسير متاح على الجهاز.')),
+      );
+      return;
+    }
+    final initial = await packs.defaultEdition();
+    if (!mounted) return;
+    final reference = suraName.isEmpty
+        ? 'آية ${ayah.number}'
+        : 'سورة $suraName • آية ${ayah.number}';
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SakinaTafsirSheet(
+        reference: reference,
+        options: options,
+        initialId: initial,
+        arabicDigits: widget.settings.arabicDigits,
+        read: (editionId) => packs.textFor(
+          editionId: editionId,
+          sura: ayah.sura,
+          aya: ayah.number,
+        ),
+        onMakeDefault: (editionId) => unawaited(
+          packs.setDefaultEdition(editionId),
+        ),
+        onDownload: (_) => unawaited(_openLibrary()),
+      ),
+    );
+  }
+
+  /// Opens «المكتبة». The tafsir sheet and the settings row both land here.
+  Future<void> _openLibrary() async {
+    final packs = widget.packs;
+    if (packs == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaLibraryScreen(
+          manager: packs.manager,
+          arabicDigits: widget.settings.arabicDigits,
+        ),
+      ),
+    );
+    // A pack may have been installed or removed: the sheet's list and the
+    // credits change with it, and the reader sees the change without a
+    // restart.
+    if (mounted) setState(() {});
+  }
+
+  /// One credit line per tafsir on the device, from the text's own record:
+  /// the author, the source, and the terms. A pack the reader installs
+  /// later adds its line without a code change.
+  List<String> _tafsirCredits() {
+    final packs = widget.packs;
+    final library = packs?.tafsir;
+    if (packs == null || library == null) return const <String>[];
+    return <String>[
+      for (final edition in library.editions)
+        _creditFor(edition),
+    ];
+  }
+
+  static String _creditFor(TafsirEdition edition) {
+    final parts = <String>[edition.nameAr];
+    if (edition.authorAr.isNotEmpty) parts.add(edition.authorAr);
+    final source = edition.source;
+    if (source.isNotEmpty) {
+      parts.add('المصدر: ${Uri.tryParse(source)?.host ?? source}');
+    }
+    return parts.join(' — ');
+  }
+
   /// Shares the hadith and its source through the system share sheet. When no
   /// sheet can be shown the text goes to the clipboard, so the tap still ends
   /// with something the user can paste.
@@ -760,6 +868,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         savedStore: widget.savedAyahStore,
         lastPage: _position.quranPage,
         onPageChanged: (page, surah) => _remember(page: page, surah: surah),
+        onTafsir: widget.packs == null ? null : _openTafsir,
       ),
       booksScreen: _booksIndex == null
           ? null
@@ -789,10 +898,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         settings.copyWith(arabicDigits: arabicDigits),
       ),
       adhkarScreen: widget.adhkarScreen,
+      onOpenLibrary: widget.packs == null ? null : _openLibrary,
       settingsValues: settingsValuesFor(
         settings: settings,
         city: city,
         appVersion: widget.versionName,
+        tafsirCredits: _tafsirCredits(),
         adhanToggles: [
           for (final prayer in adhan.adhanPrayers)
             AdhanToggle(
