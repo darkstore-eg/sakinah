@@ -96,12 +96,16 @@ def main(argv):
         )
 
     by_abi = {}
-    if args.asset_arm64:
+    # An asset the run did not produce arrives as an empty name or a zero
+    # size: the manifest then names no file for that ABI and the app falls
+    # back to the universal one, instead of the run failing after a build
+    # that already succeeded.
+    if args.asset_arm64 and args.size_arm64:
         by_abi["arm64-v8a"] = {
             "url": url_for(args.asset_arm64),
             "size_bytes": args.size_arm64,
         }
-    if args.asset_armv7:
+    if args.asset_armv7 and args.size_armv7:
         by_abi["armeabi-v7a"] = {
             "url": url_for(args.asset_armv7),
             "size_bytes": args.size_armv7,
