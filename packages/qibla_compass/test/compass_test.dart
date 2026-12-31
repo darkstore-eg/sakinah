@@ -242,6 +242,86 @@ void main() {
     });
   });
 
+  group('a noisy phone in a room', () {
+    test('noise barely moves the needle, and is not called interference', () {
+      final compass = QiblaCompass(calibrationSamples: 1);
+      final random = math.Random(11);
+      final headings = <double>[];
+      // The app's own rate: one sample every 66 ms, with 2 uT of
+      // magnetometer noise, which is an ordinary phone in an ordinary room.
+      for (var i = 0; i < 240; i++) {
+        compass.addSample(
+          withNoise(sampleFor(yawDegrees: 137), random, magNoise: 2.0),
+          at: Duration(milliseconds: 66 * i),
+        );
+        headings.add(compass.headingDegrees!);
+      }
+      final after = headings.skip(20).toList();
+      expect(compass.status, CompassStatus.ready);
+      expect(compass.quality, isNot(CompassQuality.poor));
+      // What the eye sees is the size of one step and how often it happens,
+      // not the range over a quarter of a minute.
+      var biggestStep = 0.0;
+      for (var i = 1; i < after.length; i++) {
+        biggestStep = math.max(biggestStep, travel([after[i - 1], after[i]]));
+      }
+      expect(
+        biggestStep,
+        lessThan(3),
+        reason: 'no jump big enough to read as a twitch',
+      );
+      expect(spread(after), lessThan(6));
+      expect(travel(after), lessThan(16));
+    });
+
+    test('a single bad sample is absorbed instead of moving the needle', () {
+      final compass = QiblaCompass(calibrationSamples: 1);
+      for (var i = 0; i < 20; i++) {
+        compass.addSample(
+          sampleFor(yawDegrees: 137),
+          at: Duration(milliseconds: 66 * i),
+        );
+      }
+      final before = compass.headingDegrees!;
+      // One sample pointing the other way: a magnetometer glitch.
+      compass.addSample(
+        sampleFor(yawDegrees: 300),
+        at: const Duration(milliseconds: 66 * 21),
+      );
+      expect(compass.headingDegrees!, closeTo(before, 0.6));
+      expect(compass.quality, isNot(CompassQuality.poor));
+      expect(compass.status, CompassStatus.ready);
+      // And the phone carries on as if nothing happened.
+      for (var i = 22; i < 40; i++) {
+        compass.addSample(
+          sampleFor(yawDegrees: 137),
+          at: Duration(milliseconds: 66 * i),
+        );
+      }
+      expect(compass.headingDegrees!, closeTo(137, 1.5));
+    });
+
+    test('a real turn still goes through the outlier gate', () {
+      final compass = QiblaCompass(calibrationSamples: 1);
+      for (var i = 0; i < 20; i++) {
+        compass.addSample(
+          sampleFor(yawDegrees: 0),
+          at: Duration(milliseconds: 66 * i),
+        );
+      }
+      // Turning fast: 90 degrees in three samples.
+      for (var i = 20; i < 40; i++) {
+        final yaw = math.min(90.0, (i - 20) * 30.0);
+        compass.addSample(
+          sampleFor(yawDegrees: yaw),
+          at: Duration(milliseconds: 66 * i),
+        );
+      }
+      expect(compass.headingDegrees!, closeTo(90, 8));
+      expect(compass.status, CompassStatus.ready);
+    });
+  });
+
   group('needle travel', () {
     test('the shortest arc crosses north the short way', () {
       expect(shortestArcDegrees(from: 358, to: 2), closeTo(4, 1e-9));

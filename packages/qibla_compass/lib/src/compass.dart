@@ -65,8 +65,8 @@ enum CompassQuality {
 ///   warning.
 final class QiblaCompass {
   QiblaCompass({
-    this.timeConstant = const Duration(milliseconds: 250),
-    this.deadbandDegrees = 1.2,
+    this.timeConstant = const Duration(milliseconds: 350),
+    this.deadbandDegrees = 2.0,
     this.calibrationSamples = 4,
     this.declinationDegrees = 0,
     this.poorQualityAfter = const Duration(seconds: 3),
@@ -81,10 +81,10 @@ final class QiblaCompass {
   /// How long the low-pass takes to cover most of a step, in time. Longer is
   /// steadier and slower to follow a real turn.
   ///
-  /// At the app's 66 ms sample period, 250 ms gives a weight of
-  /// 1 − e^(−66/250) ≈ 0.23 per sample: enough smoothing to hide sensor
-  /// noise, short enough that the needle is not visibly behind the phone.
-  /// 450 ms was the old value and it is what made the needle feel late.
+  /// At the app's 66 ms sample period, 350 ms gives a weight of
+  /// 1 − e^(−66/350) ≈ 0.17 per sample: enough smoothing to hide a noisy
+  /// magnetometer, short enough that the needle is not visibly behind the
+  /// phone. 450 ms is what made it feel late; 250 ms let the noise through.
   final Duration timeConstant;
 
   /// Heading changes smaller than this many degrees do not move the needle.
@@ -118,15 +118,29 @@ final class QiblaCompass {
   static const nominalInterval = Duration(milliseconds: 200);
 
   /// Jumps larger than this between two samples are counted as flips: a
-  /// deliberate turn is smooth, sensor trouble is not.
+  /// deliberate turn is smooth, sensor trouble is not. A single glitch does
+  /// not reach here at all: the outlier gate drops it first, so what this
+  /// counts is a reading that keeps jumping, which is interference.
   static const _flipThresholdDegrees = 40.0;
 
-  /// Small changes need two samples in a row before the needle follows them;
+  /// A sample this far from the smoothed heading is not believed on its own.
+  /// It is held back for one sample: if the next one agrees, the phone really
+  /// did move and both are taken; if it does not, the sample was a glitch and
+  /// the needle never saw it. Without this a single bad magnetometer reading
+  /// pulls the needle a visible number of degrees and leaves it there.
+  static const _outlierDegrees = 60.0;
+
+  /// Small changes need this many samples in a row, all pointing the same
+  /// way, before the needle follows them;
   /// anything this large is a real turn and moves it straight away.
   static const _confirmBelowDegrees = 5.0;
 
+  /// How many agreeing samples a small change needs. Two still let an
+  /// ordinary noisy phone creep; three leaves a still phone still.
+  static const _samplesToConfirm = 3;
+
   /// How many flips within [_flipWindow] make the reading poor.
-  static const _flipsForPoor = 3;
+  static const _flipsForPoor = 4;
   static const _flipWindow = Duration(seconds: 2);
 
   final MagnetometerCalibration _calibration;
@@ -146,6 +160,19 @@ final class QiblaCompass {
   /// clockwise, 0 when it did not ask. Two samples in a row have to agree
   /// before the needle actually moves; see [addSample].
   double _pendingSign = 0;
+  int _pendingCount = 0;
+
+  /// The heading of a sample held back as an outlier, waiting for the next
+  /// sample to say whether it was real, and how many have been held.
+  double? _heldSampleHeading;
+  int _heldCount = 0;
+
+  /// Only samples that arrive close together are compared: a sample after a
+  /// gap has no neighbour to disagree with.
+  static const _gateWithin = Duration(milliseconds: 150);
+
+  /// Held samples taken as real before the reading is trusted anyway.
+  static const _heldBeforeAccept = 3;
   final _flipTimes = <Duration>[];
 
   CompassStatus get status => _status;
@@ -202,9 +229,29 @@ final class QiblaCompass {
     final heading = frame.headingFor(axis);
 
     final switched = axis != _axis;
-    _trackQuality(frame, heading, now, switched: switched);
     _axis = axis;
     if (switched) _pendingSign = 0;
+
+    // One sample is not a direction change. Hold a big jump back until the
+    // next sample agrees with it; a glitch never gets that far. A sample that
+    // arrives after a long gap is believed at once, because there is no
+    // neighbour to compare it with. Three held samples in a row are taken as
+    // real: by then it is the reading, not a glitch, and the quality checks
+    // can judge it.
+    if (_accepted > 0 &&
+        dt <= _gateWithin &&
+        _circularDistance(heading, _filteredHeading) > _outlierDegrees) {
+      final held = _heldSampleHeading;
+      final agrees =
+          held != null && _circularDistance(heading, held) <= _outlierDegrees;
+      if (!agrees) {
+        _heldCount = held == null ? 1 : _heldCount + 1;
+        _heldSampleHeading = heading;
+        if (_heldCount < _heldBeforeAccept) return;
+      }
+    }
+    _heldSampleHeading = null;
+    _heldCount = 0;
     final radians = heading * math.pi / 180;
     final s = math.sin(radians);
     final c = math.cos(radians);
@@ -235,18 +282,31 @@ final class QiblaCompass {
         // like a shaking needle.
         final delta = shortestArcDegrees(from: shown, to: _filteredHeading);
         final pastDeadband = delta.abs() >= deadbandDegrees;
-        final agreed = _pendingSign != 0 && delta.sign == _pendingSign;
+        if (!pastDeadband) {
+          _pendingSign = 0;
+          _pendingCount = 0;
+        } else if (delta.sign == _pendingSign) {
+          _pendingCount++;
+        } else {
+          _pendingSign = delta.sign;
+          _pendingCount = 1;
+        }
         // A step this big is a turn, not noise: it moves the needle at once.
-        final step = delta.abs() >= _confirmBelowDegrees;
-        if (pastDeadband && (step || agreed)) {
+        // Anything smaller has to be asked for by several samples in a row,
+        // all pushing the same way; noise swings either side of where the
+        // needle already is and never gets there.
+        final confirmed =
+            delta.abs() >= _confirmBelowDegrees ||
+            _pendingCount >= _samplesToConfirm;
+        if (pastDeadband && confirmed) {
           _shown = _filteredHeading;
           _pendingSign = 0;
-        } else {
-          _pendingSign = pastDeadband ? delta.sign : 0;
+          _pendingCount = 0;
         }
       }
     }
     _accepted++;
+    _trackQuality(frame, heading, now, switched: switched);
     _updateStatus(now);
   }
 
@@ -262,6 +322,9 @@ final class QiblaCompass {
     _poorSince = null;
     _rawHeading = null;
     _pendingSign = 0;
+    _pendingCount = 0;
+    _heldSampleHeading = null;
+    _heldCount = 0;
     _flipTimes.clear();
   }
 
