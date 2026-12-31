@@ -74,6 +74,27 @@ void main() {
     );
   });
 
+  testWidgets('a book with no page numbers is cited by its chapter heading', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      (query) async => BookSearchSuccess(answerFrom(noPageBody)),
+    );
+    await tester.enterText(find.byType(TextField), 'زكاة الدهب');
+    await tester.tap(find.text('دوّر'));
+    await tester.pumpAndSettle();
+
+    // The heading stands in for the page.
+    expect(find.textContaining('باب زكاة الأثمان'), findsOneWidget);
+    // And «صفحة 0» is never printed: that is the broken citation this covers.
+    expect(find.textContaining('صفحة 0'), findsNothing);
+    expect(find.textContaining('صفحة'), findsNothing);
+    // A passage with no heading is cited by its book alone, so the second
+    // result carries no place at all.
+    expect(find.text('زاد المستقنع'), findsOneWidget);
+  });
+
   testWidgets('an answer with no attribution falls back to the licence line', (
     tester,
   ) async {
