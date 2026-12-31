@@ -12,6 +12,13 @@ import 'preferences.dart';
 /// planner hands out, so a test can never collide with a real prayer.
 const int testNotificationId = 990001;
 
+/// Where a recorded adhan lives as a URI the notification system can read.
+/// The file is written into the app's own directory and shared through the
+/// app's FileProvider, because a `file://` URI is refused on Android 7+.
+String adhanCustomSoundUri(String recordingPath) =>
+    'content://com.sakina.sakina_mobile.fileprovider/adhan/'
+    '${recordingPath.split('/').last}';
+
 abstract interface class AdhanNotificationGateway {
   /// One-time plugin setup (channels, timezone database).
   Future<void> initialize();
@@ -31,12 +38,16 @@ abstract interface class AdhanNotificationGateway {
   /// whether they are allowed afterwards.
   Future<bool> requestExactAlarms();
 
-  Future<void> schedule(AdhanOccurrence occurrence,
-      {required bool exact, required AdhanSound sound});
+  Future<void> schedule(
+    AdhanOccurrence occurrence, {
+    required bool exact,
+    required AdhanSound sound,
+    String? customUri,
+  });
 
   /// Posts one notification immediately, so the user can hear and see
   /// exactly what an adhan alert looks like on their own phone.
-  Future<void> showTest(AdhanSound sound);
+  Future<void> showTest(AdhanSound sound, {String? customUri});
 
   /// Opens the OS screens a user has to visit by hand when the app is not
   /// allowed to notify or is being killed in the background.
@@ -73,6 +84,7 @@ final class RecordingGateway implements AdhanNotificationGateway {
   /// Last sound a schedule call used, and the sound of the last test.
   AdhanSound? lastSound;
   AdhanSound? lastTestSound;
+  String? lastCustomUri;
   int tests = 0;
   int notificationSettingsOpened = 0;
   int batterySettingsOpened = 0;
@@ -103,17 +115,23 @@ final class RecordingGateway implements AdhanNotificationGateway {
   }
 
   @override
-  Future<void> schedule(AdhanOccurrence occurrence,
-      {required bool exact, required AdhanSound sound}) async {
+  Future<void> schedule(
+    AdhanOccurrence occurrence, {
+    required bool exact,
+    required AdhanSound sound,
+    String? customUri,
+  }) async {
     lastExact = exact;
     lastSound = sound;
+    lastCustomUri = customUri;
     scheduled[occurrence.id] = occurrence;
   }
 
   @override
-  Future<void> showTest(AdhanSound sound) async {
+  Future<void> showTest(AdhanSound sound, {String? customUri}) async {
     tests++;
     lastTestSound = sound;
+    lastCustomUri = customUri;
   }
 
   @override
