@@ -90,6 +90,17 @@ jobs:
         id: mushaf
         run: |
           set -uo pipefail
+          # The ubuntu-latest image no longer ships ImageMagick, and the script
+          # needs it (convert/compare) to make the WebP pages and to verify each
+          # one against its PNG. Without it the script stops immediately and the
+          # build silently keeps 604 PNGs (run-24 and run-25: 63,815,558 bytes).
+          # An install failure is not fatal: the script checks for the tools
+          # itself, warns, and the build continues with the PNG pages.
+          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update -qq || true
+            sudo apt-get install -y -qq imagemagick \
+              || echo "::warning::could not install ImageMagick; this build keeps the PNG pages"
+          fi
           if bash ./scripts/optimize_mushaf_pages.sh; then
             echo "MUSHAF_DEFINE=--dart-define=SAKINA_MUSHAF_WEBP=true" >> "$GITHUB_ENV"
           else
