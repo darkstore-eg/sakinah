@@ -77,6 +77,10 @@ dependencies:
     path: ../../packages/hadith
   sakina_books_search:
     path: ../../packages/books_search
+  # Content packs: the library, the download, and the tafsir the Quran
+  # screen opens under an ayah.
+  sakina_content_packs:
+    path: ../../packages/content_packs
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
 
@@ -112,6 +116,10 @@ flutter:
     # 3.0: verbatim copies only, source and link shown in the app.
     - assets/books/quran.db
     - assets/books/quran.db.LICENCE.txt
+    # Al-Muyassar, the tafsir that ships inside the app: 6236 ayat keyed by
+    # sura and aya, 728 KB gzipped. Every other tafsir arrives as a pack.
+    - assets/tafsir/muyassar.db.gz
+    - assets/tafsir/muyassar.db.gz.LICENCE.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:
