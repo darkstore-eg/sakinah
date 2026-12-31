@@ -16,8 +16,14 @@ import 'package:sakina_qibla_compass/qibla_compass.dart';
 
 import 'package:sakina_mobile/main_screenshots.dart';
 import 'package:sakina_mobile/src/compass_source.dart';
+import 'package:sakina_asma/sakina_asma.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _key = Key('shot');
+
+/// Where the eight store shots land. A directory from the environment, so
+/// CI can put them where the artifact step picks them up.
+final String _out = Platform.environment['SAKINA_SHOTS_DIR'] ?? '/tmp/shots';
 
 /// A phone held flat and roughly facing the qibla, so the qibla screen shows
 /// a live needle instead of the "no sensor" line.
@@ -47,10 +53,9 @@ final class _FakeCompass implements CompassSource {
 Future<void> _loadFamily(String family, List<String> paths) async {
   final loader = FontLoader(family);
   for (final path in paths) {
-    final bytes = File(path).readAsBytesSync();
-    loader.addFont(
-      Future.value(ByteData.view(Uint8List.fromList(bytes).buffer)),
-    );
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    loader.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
   }
   await loader.load();
 }
@@ -63,6 +68,7 @@ Future<void> _capture(WidgetTester tester, String path, double ratio) async {
   final bytes = await tester.runAsync(
     () => image!.toByteData(format: ui.ImageByteFormat.png),
   );
+  Directory(path).parent.createSync(recursive: true);
   File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
   image!.dispose();
   // ignore: avoid_print
@@ -74,6 +80,37 @@ Future<void> _settleHome(WidgetTester tester) async {
     if (tester.any(find.text('مواقيت اليوم'))) break;
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// Pumps until [finder] is on screen, without pumpAndSettle: the app runs
+/// timers of its own and a settle would wait for them.
+Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 40; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Scrolls the tools row up until [target] is inside the visible surface.
+Future<void> _dragTo(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 12; i++) {
+    if (target.evaluate().isNotEmpty) {
+      final box = tester.getRect(target);
+      if (box.top > 0 && box.bottom < 790) return;
+    }
+    final scrollable = find.byType(Scrollable);
+    if (scrollable.evaluate().isEmpty) return;
+    await tester.drag(scrollable.last, const Offset(0, -260));
+    await tester.pump(const Duration(milliseconds: 120));
+  }
+}
+
+/// Closes the pushed screen the way the back button does.
+Future<void> _back(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 600));
 }
 
 Future<void> _openTab(WidgetTester tester, String label) async {
@@ -121,8 +158,64 @@ Future<void> _shoot(
   print('DONE');
 }
 
+/// The three screens that open from the tools row on home: fasting, zakat and
+/// the names of Allah. They are pushed routes rather than tabs, so they get
+/// their own pass over the app.
+Future<void> _shootTools(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1080, 1920);
+  tester.view.devicePixelRatio = 2.4;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _key,
+      child: SakinaScreenshotsApp(now: () => DateTime(2026, 12, 31, 12)),
+    ),
+  );
+  await _settleHome(tester);
+
+  await _dragTo(tester, find.text('الصيام'));
+  await tester.ensureVisible(find.text('الصيام'));
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.text('الصيام'));
+  await _pumpUntil(tester, find.text('تسجيل النهاردة'));
+  await tester.pump(const Duration(milliseconds: 400));
+  await _capture(tester, '$_out/06-fasting.png', 2.4);
+  await _back(tester);
+
+  await tester.ensureVisible(find.text('الزكاة'));
+  await tester.tap(find.text('الزكاة'));
+  await _pumpUntil(tester, find.text('الفلوس'));
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.enterText(find.byType(TextField).first, '600000');
+  await tester.pump(const Duration(milliseconds: 200));
+  await _capture(tester, '$_out/07-zakat.png', 2.4);
+  await _back(tester);
+
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.text('الأسماء الحسنى'), warnIfMissed: false);
+  await _pumpUntil(tester, find.text(kAsmaNames.first.nameAr));
+  await tester.pump(const Duration(milliseconds: 400));
+  await _capture(tester, '$_out/08-asma.png', 2.4);
+
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump(const Duration(seconds: 4));
+}
+
 void main() {
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    // The app probes the books index and the packs on the first frame, and the
+    // qibla screen reads its calibration. With no platform behind them the
+    // probe throws MissingPluginException and the capture stops at that
+    // screen. One directory answers all of them.
+    Directory('$_out/support').createSync(recursive: true);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => '$_out/support',
+        );
+
     // flutter_test draws with a glyph-less test font, so a capture taken in it
     // is boxes. Load a real Arabic face under the family the theme asks for,
     // and the icons' own font, and the pixels are the app's own text.
@@ -133,12 +226,31 @@ void main() {
     await _loadFamily('Roboto', [
       '/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf',
     ]);
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/tmp/flutter';
     await _loadFamily('RobotoLatin', [
-      '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
+      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
     ]);
     await _loadFamily('MaterialIcons', [
-      '/tmp/sdk/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+      '$flutterRoot/bin/cache/artifacts/material_fonts/'
+          'MaterialIcons-Regular.otf',
     ]);
+  });
+
+  testWidgets('the eight store screens 1080x1920', (tester) async {
+    await _shoot(
+      tester,
+      physical: const Size(1080, 1920),
+      dpr: 2.4,
+      ratio: 2.4,
+      home: '$_out/01-home.png',
+      tabs: {
+        'القبلة': '$_out/02-qibla.png',
+        'القرآن': '$_out/03-quran.png',
+        'الأذكار': '$_out/04-adhkar.png',
+        'الإعدادات': '$_out/05-settings.png',
+      },
+    );
+    await _shootTools(tester);
   });
 
   testWidgets('store screenshots 1080x1920', (tester) async {

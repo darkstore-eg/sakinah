@@ -1,0 +1,72 @@
+# ياخد لقطات الشاشة الحقيقية للتطبيق من غير جهاز.
+#
+# الاختبار apps/mobile/test/store_screenshots_test.dart بيبني التطبيق بمقاس
+# 1080×1920 وبيصوّر الشاشات بـRepaintBoundary، بس محتاج خط عربي حقيقي
+# (flutter_test بيرسم بخط من غير glyphs، فاللقطة بتبقى مربعات) ومجلد
+# path_provider، وده اللي الموك في الاختبار بيديه.
+#
+# مفيش خطوة هنا بتلمس build-apk.yml ولا updates/latest.json ولا أي APK.
+name: screenshots
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+  # فرع تشغيل للتجربة: التعديل على الـworkflow أو على الاختبار يتجرّب هنا
+  # قبل ما يوصل main، عشان main يفضل أخضر.
+  push:
+    branches: ['ci/screenshots']
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: the Arabic face the captures draw with
+        # الاختبار بيحمّل /usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf
+        # باسم Roboto، اللي الثيم بيطلبه. الملف ده في fonts-noto-core، ولو
+        # ناقص اللقطة بتبقى مربعات بدل نص.
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-core
+          ls -l /usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf
+
+      - name: Point scripts/_env.sh at the runner's Flutter
+        run: |
+          FR="$(dirname "$(dirname "$(command -v flutter || true)")")"
+          if [ -x "$FR/bin/flutter" ]; then
+            echo "FLUTTER_ROOT=$FR" >> "$GITHUB_ENV"
+            echo "FLUTTER_ROOT=$FR"
+          else
+            echo "flutter not resolvable from PATH; scripts will use PATH as is"
+          fi
+
+      - name: pub get
+        run: cd apps/mobile && flutter pub get
+
+      - name: run the screenshot test
+        env:
+          SAKINA_SHOTS_DIR: ${{ github.workspace }}/shots
+        # --run-skipped: الملف متخطّى بـ@Skip لأنه بيكتب ملفات على الجهاز.
+        run: cd apps/mobile && flutter test --run-skipped test/store_screenshots_test.dart
+
+      - name: what came out
+        if: always()
+        run: ls -l shots || true
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: always()
+        with:
+          name: store-screenshots
+          path: shots/*.png
+          if-no-files-found: error
