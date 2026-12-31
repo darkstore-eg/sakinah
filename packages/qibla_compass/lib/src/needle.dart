@@ -14,6 +14,18 @@ double needleRotationDegrees({
   return delta;
 }
 
+/// The shortest signed turn from [from] to [to], in -180..180 degrees.
+///
+/// Positive is clockwise. This is what an animated needle has to travel:
+/// going 358° → 2° is +4°, not −356°, so the needle crosses north instead of
+/// sweeping the long way round the dial.
+double shortestArcDegrees({required double from, required double to}) {
+  var delta = (to - from) % 360;
+  if (delta > 180) delta -= 360;
+  if (delta <= -180) delta += 360;
+  return delta;
+}
+
 /// True when the device is pointing at the qibla within
 /// [toleranceDegrees].
 bool isFacingQibla({

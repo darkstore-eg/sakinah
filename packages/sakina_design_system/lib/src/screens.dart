@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 
@@ -428,6 +429,7 @@ class SakinaQiblaScreen extends StatefulWidget {
     required this.qiblaBearingDegrees,
     this.compassStatus = CompassStatus.unavailable,
     this.headingDegrees,
+    this.headingListenable,
     this.arabicDigits = true,
     this.alignmentToleranceDegrees = 5,
   });
@@ -435,6 +437,12 @@ class SakinaQiblaScreen extends StatefulWidget {
   final double qiblaBearingDegrees;
   final CompassStatus compassStatus;
   final double? headingDegrees;
+
+  /// A heading the app can update without rebuilding the shell around this
+  /// screen. The compass emits several times a second; rebuilt through here,
+  /// only the needle repaints. [headingDegrees] stays the value at build
+  /// time, which is what tests and screenshots drive.
+  final ValueListenable<double?>? headingListenable;
   final bool arabicDigits;
 
   /// How close to the bearing counts as standing on the qibla, in degrees.
@@ -444,41 +452,169 @@ class SakinaQiblaScreen extends StatefulWidget {
   State<SakinaQiblaScreen> createState() => _SakinaQiblaScreenState();
 }
 
-class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
+class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
+    with SingleTickerProviderStateMixin {
+  /// How long the needle takes to reach a new heading: long enough to read as
+  /// movement instead of a jump, short enough to stay attached to the phone.
+  static const needleGlide = Duration(milliseconds: 180);
+
+  /// A change smaller than this does not move the needle at all. On a 300 px
+  /// dial half a degree is about a pixel at the tip: anything less can only
+  /// look like a twitch.
+  static const _minMoveDegrees = 0.5;
+
+  /// Once the needle is on the Kaaba mark it stays there until the reading
+  /// leaves by this much, so a phone held still does not make it shiver
+  /// around a mark it has already reached.
+  static const _holdLeaveDegrees = 3.0;
+
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: needleGlide,
+  );
+
+  /// Where the needle rests, and where the running glide started and how far
+  /// it sweeps. What is drawn is always [drawnAngle], so a heading that
+  /// arrives mid-glide retargets from where the needle is, not from where it
+  /// was heading.
+  double? _needle;
+  double? _glideFrom;
+  double _glideSweep = 0;
+
+  /// The qibla bearing the needle is pinned to, or null while it follows the
+  /// phone.
+  double? _held;
+
+  /// Whether the last heading was on the qibla, for the one-off vibration.
+  bool _wasAligned = false;
+
   /// The heading the needle may follow, or null when there is none worth
   /// following. The compass itself already refuses an untrustworthy reading;
   /// this is the screen refusing to draw one.
-  double? get _liveHeading => switch (widget.compassStatus) {
-        CompassStatus.ready ||
-        CompassStatus.calibrating =>
-          widget.headingDegrees,
-        _ => null,
-      };
+  double? get _liveHeading {
+    final heading = widget.headingListenable?.value ?? widget.headingDegrees;
+    return switch (widget.compassStatus) {
+      CompassStatus.ready || CompassStatus.calibrating => heading,
+      _ => null,
+    };
+  }
 
-  bool get _aligned {
-    final heading = _liveHeading;
-    if (heading == null) return false;
-    return isFacingQibla(
-      qiblaBearingDegrees: widget.qiblaBearingDegrees,
-      headingDegrees: heading,
-      toleranceDegrees: widget.alignmentToleranceDegrees,
-    );
+  bool get _aligned => _isOnQibla(_liveHeading);
+
+  bool _isOnQibla(double? heading) =>
+      heading != null &&
+      isFacingQibla(
+        qiblaBearingDegrees: widget.qiblaBearingDegrees,
+        headingDegrees: heading,
+        toleranceDegrees: widget.alignmentToleranceDegrees,
+      );
+
+  /// The angle the needle is drawn at: the running glide's value, or the
+  /// resting angle when nothing is moving.
+  double? get drawnAngle {
+    final from = _glideFrom;
+    if (from == null) return _needle;
+    final t = Curves.easeOut.transform(_glide.value.clamp(0.0, 1.0));
+    return _normaliseAngle(from + _glideSweep * t);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.headingListenable?.addListener(_onHeadingChanged);
+    _applyHeading();
   }
 
   @override
   void didUpdateWidget(SakinaQiblaScreen old) {
     super.didUpdateWidget(old);
-    // One short vibration as the needle lands on the qibla, not a buzz per
-    // sample while it stays there.
-    final was = old.headingDegrees != null &&
-        (old.compassStatus == CompassStatus.ready ||
-            old.compassStatus == CompassStatus.calibrating) &&
-        isFacingQibla(
-          qiblaBearingDegrees: old.qiblaBearingDegrees,
-          headingDegrees: old.headingDegrees!,
-          toleranceDegrees: old.alignmentToleranceDegrees,
-        );
-    if (_aligned && !was) HapticFeedback.mediumImpact();
+    if (old.headingListenable != widget.headingListenable) {
+      old.headingListenable?.removeListener(_onHeadingChanged);
+      widget.headingListenable?.addListener(_onHeadingChanged);
+    }
+    if (old.headingDegrees != widget.headingDegrees ||
+        old.compassStatus != widget.compassStatus ||
+        old.qiblaBearingDegrees != widget.qiblaBearingDegrees ||
+        old.alignmentToleranceDegrees != widget.alignmentToleranceDegrees ||
+        old.headingListenable != widget.headingListenable) {
+      _applyHeading();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.headingListenable?.removeListener(_onHeadingChanged);
+    _glide.dispose();
+    super.dispose();
+  }
+
+  void _onHeadingChanged() => _applyHeading();
+
+  /// Turns the current heading into a needle position: pin it to the Kaaba
+  /// mark once it is close enough, hold it there, and glide to anything else.
+  void _applyHeading() {
+    final heading = _liveHeading;
+    _glideTo(_targetFor(heading));
+    final aligned = _isOnQibla(heading);
+    if (aligned != _wasAligned) {
+      // One short vibration as the needle lands on the qibla, not a buzz per
+      // sample while it stays there.
+      if (aligned) HapticFeedback.mediumImpact();
+      _wasAligned = aligned;
+      if (mounted) setState(() {});
+    }
+  }
+
+  double? _targetFor(double? heading) {
+    if (heading == null) {
+      _held = null;
+      return null;
+    }
+    if (_isOnQibla(heading)) {
+      // Land on the mark exactly rather than stopping a tolerance short of it,
+      // then stay there.
+      _held ??= _normaliseAngle(widget.qiblaBearingDegrees);
+      return _held;
+    }
+    final held = _held;
+    if (held != null) {
+      final left =
+          shortestArcDegrees(from: held, to: _normaliseAngle(heading)).abs();
+      if (left < _holdLeaveDegrees) return held;
+      _held = null;
+    }
+    return _normaliseAngle(heading);
+  }
+
+  void _glideTo(double? target) {
+    final current = drawnAngle;
+    if (target == null) {
+      if (current == null) return;
+      _needle = null;
+      _glideFrom = null;
+      _glideSweep = 0;
+      _glide.stop();
+      if (mounted) setState(() {});
+      return;
+    }
+    if (current == null) {
+      // The needle appears here for the first time: nothing is animating, so
+      // the paint has to be asked for.
+      _needle = target;
+      _glideFrom = null;
+      _glideSweep = 0;
+      if (mounted) setState(() {});
+      return;
+    }
+    final sweep = shortestArcDegrees(from: current, to: target);
+    if (sweep.abs() < _minMoveDegrees) {
+      _needle = target;
+      return;
+    }
+    _glideFrom = current;
+    _glideSweep = sweep;
+    _needle = target;
+    _glide.forward(from: 0);
   }
 
   String get _bearingText {
@@ -511,7 +647,6 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
     // the screen would be a quarter turn out. Rather than draw a confident
     // wrong needle, ask for portrait.
     final portrait = size.height >= size.width;
-    final heading = portrait ? _liveHeading : null;
     final aligned = _aligned && portrait;
     final palette = context.palette;
     final String message;
@@ -531,17 +666,20 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
           child: SizedBox(
             width: 300,
             height: 300,
-            child: CustomPaint(
-              painter: _CompassPainter(
-                palette: palette,
-                angles: qiblaDialAngles(
-                  qiblaBearingDegrees: widget.qiblaBearingDegrees,
-                  headingDegrees: heading,
+            child: AnimatedBuilder(
+              animation: _glide,
+              builder: (context, _) => CustomPaint(
+                painter: _CompassPainter(
+                  palette: palette,
+                  angles: qiblaDialAngles(
+                    qiblaBearingDegrees: widget.qiblaBearingDegrees,
+                    headingDegrees: portrait ? drawnAngle : null,
+                  ),
+                  aligned: aligned,
+                  arabicDigits: widget.arabicDigits,
+                  kaabaLabel:
+                      '${widget.arabicDigits ? _toArabicIndic(widget.qiblaBearingDegrees.toStringAsFixed(0)) : widget.qiblaBearingDegrees.toStringAsFixed(0)}°',
                 ),
-                aligned: aligned,
-                arabicDigits: widget.arabicDigits,
-                kaabaLabel:
-                    '${widget.arabicDigits ? _toArabicIndic(widget.qiblaBearingDegrees.toStringAsFixed(0)) : widget.qiblaBearingDegrees.toStringAsFixed(0)}°',
               ),
             ),
           ),
@@ -570,6 +708,9 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
 String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
       (c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c,
     ));
+
+/// Any angle as 0..360, so a needle angle and a bearing can be compared.
+double _normaliseAngle(double degrees) => (degrees % 360 + 360) % 360;
 
 class _CompassPainter extends CustomPainter {
   _CompassPainter({
@@ -613,6 +754,10 @@ class _CompassPainter extends CustomPainter {
           color: color,
           fontSize: size,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+          // Same fallback the theme names, for the same reason: the dial's
+          // numbers are painted with no family of their own, and a renderer
+          // with only these faces would draw a box instead of a digit.
+          fontFamilyFallback: const <String>['Roboto', 'RobotoLatin'],
         ),
       ),
       textDirection: TextDirection.rtl,
@@ -623,7 +768,13 @@ class _CompassPainter extends CustomPainter {
     );
   }
 
-  /// The Kaaba: a gold cube with its band, drawn on the dial face.
+  /// The Kaaba: a dark cube with its gold band, drawn on the dial face.
+  ///
+  /// The face is [SakinaPalette.deepGreen] too, so a cube filled with it has
+  /// no edge of its own: only the band and the outline show, and an 18 px
+  /// square of band and outline reads as a solid gold blob. The face is
+  /// [SakinaPalette.ink] instead, which is the near-black the Kaaba is, and
+  /// it stands out from the dial.
   void _cube(Canvas canvas, Offset center, double half) {
     final rect = Rect.fromCenter(
       center: center,
@@ -631,13 +782,13 @@ class _CompassPainter extends CustomPainter {
       height: half * 2,
     );
     final shape = RRect.fromRectAndRadius(rect, const Radius.circular(2));
-    canvas.drawRRect(shape, Paint()..color = palette.deepGreen);
+    canvas.drawRRect(shape, Paint()..color = palette.ink);
     canvas.drawRect(
       Rect.fromLTWH(
         rect.left,
-        rect.top + rect.height * 0.28,
+        rect.top + rect.height * 0.30,
         rect.width,
-        rect.height * 0.20,
+        rect.height * 0.18,
       ),
       Paint()..color = palette.gold,
     );
@@ -645,7 +796,7 @@ class _CompassPainter extends CustomPainter {
       shape,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
+        ..strokeWidth = 1.4
         ..color = palette.gold,
     );
   }
@@ -687,8 +838,10 @@ class _CompassPainter extends CustomPainter {
       );
     }
 
-    // Degrees every 30°.
+    // Degrees every 30°, except the one the bearing label would sit on.
     for (var d = 0; d < 360; d += 30) {
+      final gap = ((d - angles.kaaba).abs() % 360);
+      if (math.min(gap, 360 - gap) < 25) continue;
       _text(
         canvas,
         _number(d),
@@ -716,7 +869,9 @@ class _CompassPainter extends CustomPainter {
 
     // The Kaaba on the dial at its bearing, with the bearing beside it.
     _cube(canvas, c + _unit(ka) * (r - 58), 9);
-    _text(canvas, kaabaLabel, c + _unit(ka) * (r - 86), palette.gold, 12,
+    // The bearing sits outside the cube, not next to it: at 18 px the two
+    // ran together and read as one gold block with a number on it.
+    _text(canvas, kaabaLabel, c + _unit(ka) * (r - 30), palette.gold, 11,
         bold: true);
 
     // The needle: where the phone points. The only thing that moves, so it
@@ -899,6 +1054,7 @@ class SakinaShell extends StatefulWidget {
     this.arabicDigits = true,
     this.compassStatus = CompassStatus.unavailable,
     this.headingDegrees,
+    this.headingListenable,
     this.cities = const <CityOption>[],
     this.selectedCityId = '',
     this.quranScreen,
@@ -944,6 +1100,10 @@ class SakinaShell extends StatefulWidget {
   final bool clockUse24Hour;
   final CompassStatus compassStatus;
   final double? headingDegrees;
+
+  /// The live heading, when the app has one to publish: the qibla screen
+  /// follows it without this shell rebuilding for every sample.
+  final ValueListenable<double?>? headingListenable;
   final List<CityOption> cities;
   final String selectedCityId;
 
@@ -1181,6 +1341,7 @@ class _SakinaShellState extends State<SakinaShell> {
           qiblaBearingDegrees: widget.qiblaBearingDegrees,
           compassStatus: widget.compassStatus,
           headingDegrees: widget.headingDegrees,
+          headingListenable: widget.headingListenable,
           arabicDigits: widget.arabicDigits,
         ),
       SakinaTab.adhkar => built

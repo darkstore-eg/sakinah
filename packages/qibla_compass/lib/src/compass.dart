@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'calibration.dart';
 import 'heading.dart';
+import 'needle.dart';
 
 /// What the qibla screen can honestly say about the compass.
 enum CompassStatus {
@@ -64,7 +65,7 @@ enum CompassQuality {
 ///   warning.
 final class QiblaCompass {
   QiblaCompass({
-    this.timeConstant = const Duration(milliseconds: 450),
+    this.timeConstant = const Duration(milliseconds: 250),
     this.deadbandDegrees = 1.2,
     this.calibrationSamples = 4,
     this.declinationDegrees = 0,
@@ -79,6 +80,11 @@ final class QiblaCompass {
 
   /// How long the low-pass takes to cover most of a step, in time. Longer is
   /// steadier and slower to follow a real turn.
+  ///
+  /// At the app's 66 ms sample period, 250 ms gives a weight of
+  /// 1 − e^(−66/250) ≈ 0.23 per sample: enough smoothing to hide sensor
+  /// noise, short enough that the needle is not visibly behind the phone.
+  /// 450 ms was the old value and it is what made the needle feel late.
   final Duration timeConstant;
 
   /// Heading changes smaller than this many degrees do not move the needle.
@@ -115,6 +121,10 @@ final class QiblaCompass {
   /// deliberate turn is smooth, sensor trouble is not.
   static const _flipThresholdDegrees = 40.0;
 
+  /// Small changes need two samples in a row before the needle follows them;
+  /// anything this large is a real turn and moves it straight away.
+  static const _confirmBelowDegrees = 5.0;
+
   /// How many flips within [_flipWindow] make the reading poor.
   static const _flipsForPoor = 3;
   static const _flipWindow = Duration(seconds: 2);
@@ -131,6 +141,11 @@ final class QiblaCompass {
   Duration? _lastAt;
   Duration? _poorSince;
   double? _rawHeading;
+
+  /// Which way the last sample alone wanted the needle to move: +1 or -1
+  /// clockwise, 0 when it did not ask. Two samples in a row have to agree
+  /// before the needle actually moves; see [addSample].
+  double _pendingSign = 0;
   final _flipTimes = <Duration>[];
 
   CompassStatus get status => _status;
@@ -185,28 +200,50 @@ final class QiblaCompass {
 
     final axis = _chooseAxis(frame);
     final heading = frame.headingFor(axis);
-    _trackQuality(frame, heading, now);
 
     final switched = axis != _axis;
+    _trackQuality(frame, heading, now, switched: switched);
     _axis = axis;
+    if (switched) _pendingSign = 0;
     final radians = heading * math.pi / 180;
     final s = math.sin(radians);
     final c = math.cos(radians);
-    if (_accepted == 0 || switched) {
-      // First sample, or a new pointing axis: start from this reading
-      // rather than smoothing across a change of meaning.
+    if (_accepted == 0) {
+      // First sample: start from this reading.
       _sin = s;
       _cos = c;
       _shown = heading;
     } else {
+      // A change of pointing axis is smoothed like any other change. It used
+      // to snap the needle straight to the new reading, and because the two
+      // axes disagree by tens of degrees near 45° of tilt, that snap is what
+      // read as the needle spinning and then stopping. Both axes measure a
+      // heading in the same frame, so the filter can carry the needle across
+      // at its normal rate instead.
       final alpha = _alpha(dt);
       _sin = _sin * (1 - alpha) + s * alpha;
       _cos = _cos * (1 - alpha) + c * alpha;
       final shown = _shown;
-      // Move the needle only when the smoothed heading has really moved.
-      if (shown == null ||
-          _circularDistance(_filteredHeading, shown) >= deadbandDegrees) {
+      if (shown == null) {
         _shown = _filteredHeading;
+      } else {
+        // The needle moves when two samples in a row agree that it should.
+        // A real turn keeps pointing the same way, so it passes on the second
+        // sample; sensor noise swings either side of where the needle already
+        // is, so it never passes at all. One sample alone used to be enough,
+        // and at a faster sample rate that is what makes a still phone look
+        // like a shaking needle.
+        final delta = shortestArcDegrees(from: shown, to: _filteredHeading);
+        final pastDeadband = delta.abs() >= deadbandDegrees;
+        final agreed = _pendingSign != 0 && delta.sign == _pendingSign;
+        // A step this big is a turn, not noise: it moves the needle at once.
+        final step = delta.abs() >= _confirmBelowDegrees;
+        if (pastDeadband && (step || agreed)) {
+          _shown = _filteredHeading;
+          _pendingSign = 0;
+        } else {
+          _pendingSign = pastDeadband ? delta.sign : 0;
+        }
       }
     }
     _accepted++;
@@ -224,6 +261,7 @@ final class QiblaCompass {
     _lastAt = null;
     _poorSince = null;
     _rawHeading = null;
+    _pendingSign = 0;
     _flipTimes.clear();
   }
 
@@ -267,10 +305,18 @@ final class QiblaCompass {
         : current;
   }
 
-  void _trackQuality(CompassFrame frame, double heading, Duration now) {
+  void _trackQuality(
+    CompassFrame frame,
+    double heading,
+    Duration now, {
+    bool switched = false,
+  }) {
     final previous = _rawHeading;
     _rawHeading = heading;
-    if (previous != null &&
+    // A change of axis moves the heading without the phone turning, so it is
+    // not a flip: counting it would call a good reading poor.
+    if (!switched &&
+        previous != null &&
         _circularDistance(heading, previous) > _flipThresholdDegrees) {
       _flipTimes.add(now);
     }

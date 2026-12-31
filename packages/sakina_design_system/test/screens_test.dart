@@ -10,6 +10,19 @@ void _portrait(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// The angle the dial is drawing the needle at, read off the painter.
+double? _needle(WidgetTester tester) {
+  for (final paint
+      in tester.widgetList<CustomPaint>(find.byType(CustomPaint))) {
+    final painter = paint.painter;
+    if (painter == null) continue;
+    if (painter.runtimeType.toString() != '_CompassPainter') continue;
+    final angles = (painter as dynamic).angles;
+    return (angles as ({double kaaba, double? needle})).needle;
+  }
+  fail('the qibla dial is not on screen');
+}
+
 void main() {
   testWidgets('home renders the prayers/nextPrayer passed in, no SAMPLE', (
     tester,
@@ -149,6 +162,93 @@ void main() {
       ),
     );
     expect(find.textContaining('مفيش حساس بوصلة'), findsOneWidget);
+  });
+
+  testWidgets('the needle glides to a new heading instead of jumping', (
+    tester,
+  ) async {
+    _portrait(tester);
+    final heading = ValueNotifier<double?>(100);
+    addTearDown(heading.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakinaQiblaScreen(
+          qiblaBearingDegrees: 136.1,
+          compassStatus: CompassStatus.ready,
+          headingListenable: heading,
+        ),
+      ),
+    );
+    expect(_needle(tester), closeTo(100, 0.01));
+
+    heading.value = 130;
+    await tester.pump();
+    // One frame in, the needle has barely left where it was: no jump.
+    expect(_needle(tester), closeTo(100, 1.5));
+    await tester.pump(const Duration(milliseconds: 90));
+    final halfway = _needle(tester)!;
+    expect(halfway, greaterThan(101));
+    expect(halfway, lessThan(129));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(_needle(tester), closeTo(130, 0.01));
+  });
+
+  testWidgets('the needle lands on the Kaaba mark and holds it', (
+    tester,
+  ) async {
+    _portrait(tester);
+    final heading = ValueNotifier<double?>(100);
+    addTearDown(heading.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakinaQiblaScreen(
+          qiblaBearingDegrees: 136.1,
+          compassStatus: CompassStatus.ready,
+          headingListenable: heading,
+          alignmentToleranceDegrees: 2,
+        ),
+      ),
+    );
+    // Close enough: the needle goes to the mark itself, not to 135.
+    heading.value = 135;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(_needle(tester), closeTo(136.1, 0.01));
+    expect(find.text('أنت على القبلة.'), findsOneWidget);
+
+    // Off the mark, but not by 3°: it stays where it is.
+    heading.value = 139;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(_needle(tester), closeTo(136.1, 0.01));
+
+    // Clearly off it: it follows again.
+    heading.value = 150;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(_needle(tester), closeTo(150, 0.01));
+  });
+
+  testWidgets('a reading that stops arriving leaves no needle behind', (
+    tester,
+  ) async {
+    _portrait(tester);
+    final heading = ValueNotifier<double?>(100);
+    addTearDown(heading.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SakinaQiblaScreen(
+          qiblaBearingDegrees: 136.1,
+          compassStatus: CompassStatus.ready,
+          headingListenable: heading,
+        ),
+      ),
+    );
+    expect(_needle(tester), isNotNull);
+    heading.value = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 220));
+    expect(_needle(tester), isNull);
   });
 
   testWidgets('settings with no callbacks marks every row as not ready', (
