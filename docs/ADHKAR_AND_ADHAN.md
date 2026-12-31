@@ -222,6 +222,27 @@ all. Every failure in that path is swallowed so a notification problem can
 never stop the app from opening. The adhkar asset is not read at startup at
 all.
 
+## 3. المسبحة (packages/adhkar/src/tasbih.dart)
+
+عدّاد تسبيح بشاشة واحدة: زر كبير، اهتزاز خفيف (`HapticFeedback.selectionClick`)
+مع كل عدة، وتصفير. العدد محفوظ **لكل ذكر على حدة** في
+`sakina.tasbih.v1` على نفس `KeyValueStore` بتاع عدّاد الأذكار، فقفل التطبيق
+مش بيضيّع العد. الهدف ٣٣ أو ١٠٠ أو بدون؛ بلوغ الهدف بيتقال مرة والعدّ بيكمّل.
+
+## 4. تذكيرا أذكار الصباح والمساء (packages/adhan/src/adhkar_reminder.dart)
+
+- **نفس نظام الإشعارات الموجود**، مش نظام جديد: نفس `FlutterLocalNotificationsGateway`،
+  نفس `AdhanNotificationGateway` (اللي اتضاف له `scheduleReminder`)، ونفس
+  صلاحيات الإشعارات والمنبه الدقيق. القناة `sakina_adhkar_reminder_v1`
+  بأهمية `Importance.high` وصوت الإشعار الافتراضي — تنبيه قراءة، مش منبّه أذان.
+- **الوقت:** افتراضيًا بعد الفجر بساعة وبعد العصر بساعة، محسوب من مواقيت
+  المدينة على الجهاز، أو وقت ثابت يختاره المستخدم (`customMinutes`).
+- **الجدولة:** سبعة أيام قدام زي الأذان، وبتُعاد لما يتغيّر اليوم أو المدينة أو
+  طريقة الحساب أو الإعداد (`AdhkarReminderScheduler` بنفس فكرة التوقيع).
+- **الضغط على التنبيه** بيحمل `adhkar:morning` / `adhkar:evening`، والتطبيق
+  بيفتح قسم الأذكار (حتى لو التطبيق كان مقفول: `launchPayload`).
+- **الصفوف** في الإعدادات ← قسم «الأذكار»: سويتش + وقت، وتحته صف «المسبحة».
+
 ## Tests
 
 * `packages/adhkar/test`: shipped-corpus assertions (133 chapters, 302 adhkar,
