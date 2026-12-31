@@ -565,6 +565,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_home_widget:
+    dependency: "direct main"
+    description:
+      path: "../../packages/home_widget"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_prayer_logic:
     dependency: "direct main"
     description:

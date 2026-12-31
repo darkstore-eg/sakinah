@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget on a dark home screen: the app's dark palette, same
+         contrast relationships (ink on surface 15:1, gold 5.6:1). -->
+    <color name="widget_surface">#16211C</color>
+    <color name="widget_ink">#EDE7DA</color>
+    <color name="widget_muted">#B7D9C9</color>
+    <color name="widget_accent">#D9B43C</color>
+    <color name="widget_line">#27352F</color>
+    <color name="widget_pill">#33D9B43C</color>
+    <color name="widget_inset">#1E3A31</color>
+</resources>

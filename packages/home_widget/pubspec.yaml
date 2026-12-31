@@ -1,0 +1,21 @@
+name: sakina_home_widget
+description: >-
+  The Android home-screen widget: today's prayer times, the next prayer, the
+  Hijri date and آية اليوم, prepared from the same on-device settings the app
+  uses. This package builds what the widget shows; drawing it and waking it up
+  is the platform's job (apps/mobile/android).
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  sakina_prayer_logic:
+    path: ../prayer_logic
+  sakina_prayer_wiring:
+    path: ../prayer_wiring
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

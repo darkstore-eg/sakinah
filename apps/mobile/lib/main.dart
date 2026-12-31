@@ -12,6 +12,7 @@ import 'package:sakina_content_packs/sakina_content_packs.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_heart/sakina_heart.dart' as heart;
+import 'package:sakina_home_widget/sakina_home_widget.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
@@ -86,6 +87,7 @@ void main() {
       urlOpener: const PlatformUrlOpener().call,
       lastPositionStore: const SharedPreferencesLastPositionStore(),
       savedAyahStore: const SharedPreferencesSavedAyahStore(),
+      homeWidget: const PlatformHomeWidgetSync(),
     ),
   );
 }
@@ -109,9 +111,14 @@ class SakinaApp extends StatefulWidget {
     this.showDebugBanner = true,
     this.lastPositionStore,
     this.savedAyahStore,
+    this.homeWidget,
   });
 
   final UpdateChecker updateChecker;
+
+  /// The home-screen widget's record. Null where there is no home screen to
+  /// fill (tests, the web app): the app then simply never pushes one.
+  final HomeWidgetSync? homeWidget;
 
   /// The one notice a finished download raises.
   final UpdateNotifier updateNotifier;
@@ -360,6 +367,37 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(_startAdhan());
     unawaited(_startAdhkarReminders());
     unawaited(_openPacks());
+    unawaited(_startHomeWidget());
+  }
+
+  /// The home-screen widget, on launch and after every settings change.
+  ///
+  /// The widget never computes a time: the app hands it the coming weeks of
+  /// the same times it shows itself, so the two cannot disagree. A build with
+  /// no platform side (tests, web) has no widget and this does nothing.
+  Future<void> _pushHomeWidget([AppSettings? settings]) async {
+    final sync = widget.homeWidget;
+    final current = settings ?? _settings;
+    if (sync == null || current == null) return;
+    final payload = buildWidgetPayload(
+      settings: current,
+      now: widget.now?.call() ?? DateTime.now(),
+    );
+    // Null means this build cannot resolve the city's timezone: the widget
+    // keeps the times it already has rather than showing another city's.
+    if (payload == null) return;
+    await sync.push(payload);
+  }
+
+  /// Fills the widget, and honours the one thing a widget tap asks for: open
+  /// on the home screen, not on whichever tab was open last.
+  Future<void> _startHomeWidget() async {
+    final sync = widget.homeWidget;
+    if (sync == null) return;
+    if (await sync.consumeLaunchRequest() && !_tabRequests.isClosed) {
+      _tabRequests.add(SakinaTab.home);
+    }
+    await _pushHomeWidget();
   }
 
   /// Opens the library: the pack directories, the bundled tafsir, and the
@@ -482,8 +520,10 @@ class _SakinaAppState extends State<SakinaApp> {
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
     // A new city, calculation method or madhab means the scheduled adhan is
-    // stale: rebuild it now rather than trust it until the next launch.
+    // stale: rebuild it now rather than trust it until the next launch. The
+    // widget reads the same settings, so it is rebuilt from the same place.
     unawaited(_syncAdhan());
+    unawaited(_pushHomeWidget(settings));
   }
 
   /// Opens the adhkar section when the person taps a reminder, including
