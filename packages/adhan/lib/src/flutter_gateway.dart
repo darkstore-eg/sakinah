@@ -250,8 +250,11 @@ final class FlutterLocalNotificationsGateway
   }) async {
     final recordingId =
         sound == AdhanSound.custom ? _recordingId(customUri) : null;
+    // Android drops a notification whose channel does not exist yet, so the
+    // channel for this exact sound and length is created before the alert
+    // is scheduled, not only when the app starts.
     final android = _android;
-    if (android != null && sound == AdhanSound.custom) {
+    if (android != null) {
       await android.createNotificationChannel(
         channelFor(
           sound,
@@ -275,6 +278,7 @@ final class FlutterLocalNotificationsGateway
           ticker: 'حان وقت الصلاة',
           recordingId: recordingId,
           customUri: customUri,
+          duration: duration,
         ),
         iOS: const DarwinNotificationDetails(presentSound: true),
       ),
@@ -294,28 +298,48 @@ final class FlutterLocalNotificationsGateway
   }
 
   @override
+  Future<void> cancelTest() async {
+    await _plugin.cancel(id: testNotificationId);
+  }
+
+  @override
   Future<void> showTest(
     AdhanSound sound, {
     AdhanDuration duration = AdhanDuration.cut,
     String? customUri,
-  }) =>
-      _plugin.show(
-        id: testNotificationId,
-        title: 'تجربة التنبيه',
-        body: 'كده هيبان تنبيه الأذان بالظبط. لو مش سامع حاجة، افتح '
-            'صلاحيات الإشعارات من نفس الشاشة.',
-        notificationDetails: NotificationDetails(
-          android: _androidDetails(
-            sound,
-            ticker: 'تجربة التنبيه',
-            recordingId: _recordingId(customUri),
-            customUri: customUri,
-            duration: duration,
-          ),
-          iOS: const DarwinNotificationDetails(presentSound: true),
+  }) async {
+    // The channel has to exist before the notification is posted, and the
+    // previous test has to go: a second tap must not ring two adhans.
+    final android = _android;
+    if (android != null) {
+      await android.createNotificationChannel(
+        channelFor(
+          sound,
+          recordingId: _recordingId(customUri),
+          customUri: customUri,
+          duration: duration,
         ),
-        payload: 'test',
       );
+    }
+    await _plugin.cancel(id: testNotificationId);
+    await _plugin.show(
+      id: testNotificationId,
+      title: 'تجربة التنبيه',
+      body: 'كده هيبان تنبيه الأذان بالظبط. لو مش سامع حاجة، افتح '
+          'صلاحيات الإشعارات من نفس الشاشة.',
+      notificationDetails: NotificationDetails(
+        android: _androidDetails(
+          sound,
+          ticker: 'تجربة التنبيه',
+          recordingId: _recordingId(customUri),
+          customUri: customUri,
+          duration: duration,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: true),
+      ),
+      payload: 'test',
+    );
+  }
 
   @override
   Future<void> cancel(Iterable<int> ids) async {
