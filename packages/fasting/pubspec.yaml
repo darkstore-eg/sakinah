@@ -1,0 +1,24 @@
+name: sakina_fasting
+description: >-
+  تذكير الصيام: what today is, the coming Monday/Thursday and white days, and
+  one local reminder the night before. Computed on the device from the app's
+  own Hijri calendar — no network, no account, no analytics.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  shared_preferences: ^2.3.0
+  sakina_prayer_logic:
+    path: ../prayer_logic
+  sakina_design_system:
+    path: ../sakina_design_system
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

@@ -116,6 +116,9 @@ class SakinaHomeScreen extends StatelessWidget {
     required this.hijriLabel,
     this.showHeart = false,
     this.onShortcut,
+    this.onOpenFasting,
+    this.onOpenZakat,
+    this.onOpenAsma,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -131,6 +134,14 @@ class SakinaHomeScreen extends StatelessWidget {
   /// the bar gains and loses optional sections, and a number written here
   /// would point at the wrong one the day a tab is added.
   final void Function(SakinaTab tab)? onShortcut;
+
+  /// The three tools that are screens of their own rather than sections in
+  /// the bar. Null leaves the shortcut out: a tile that opens a screen this
+  /// build does not have is worse than no tile.
+  final VoidCallback? onOpenFasting;
+  final VoidCallback? onOpenZakat;
+  final VoidCallback? onOpenAsma;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -256,6 +267,44 @@ class SakinaHomeScreen extends StatelessWidget {
             if (showHeart) ...[
               const SizedBox(height: SakinaSpacing.md),
               _HeartShortcut(onTap: () => onShortcut?.call(SakinaTab.heart)),
+            ],
+            if (onOpenFasting != null ||
+                onOpenZakat != null ||
+                onOpenAsma != null) ...[
+              const SizedBox(height: SakinaSpacing.lg),
+              const SectionTitle('أدوات'),
+              Row(
+                children: [
+                  if (onOpenFasting != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.nightlight_outlined,
+                        label: 'الصيام',
+                        onTap: onOpenFasting,
+                      ),
+                    ),
+                  if (onOpenFasting != null && onOpenZakat != null)
+                    const SizedBox(width: SakinaSpacing.sm),
+                  if (onOpenZakat != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.calculate_outlined,
+                        label: 'الزكاة',
+                        onTap: onOpenZakat,
+                      ),
+                    ),
+                  if (onOpenZakat != null && onOpenAsma != null)
+                    const SizedBox(width: SakinaSpacing.sm),
+                  if (onOpenAsma != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.auto_awesome_outlined,
+                        label: 'الأسماء الحسنى',
+                        onTap: onOpenAsma,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ],
         ),
@@ -878,6 +927,9 @@ class SakinaShell extends StatefulWidget {
     this.adhkarScreen,
     this.heartScreen,
     this.booksScreen,
+    this.fastingScreen,
+    this.zakatScreen,
+    this.asmaScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -937,6 +989,15 @@ class SakinaShell extends StatefulWidget {
   /// build has no books service and the bar does not offer the tab: a tab
   /// that opens a service which is not there is worse than no tab.
   final Widget? booksScreen;
+
+  /// The fasting section, the zakat calculator and the names of Allah.
+  /// They are screens of their own, opened from home and closed with the
+  /// back button, not sections in the bar: the bar is already the shape it
+  /// should be, and none of the three is a place a person lives in.
+  final Widget? fastingScreen;
+  final Widget? zakatScreen;
+  final Widget? asmaScreen;
+
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -1080,6 +1141,13 @@ class _SakinaShellState extends State<SakinaShell> {
     );
   }
 
+  /// Opens a screen that is not a section of the bar. It goes on the
+  /// navigator, so the back button returns to the section the person was
+  /// on, and the section underneath stays alive.
+  void _push(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = _tabs;
@@ -1118,6 +1186,15 @@ class _SakinaShellState extends State<SakinaShell> {
           hijriLabel: widget.hijriLabel,
           showHeart: widget.heartScreen != null,
           onShortcut: _select,
+          onOpenFasting: widget.fastingScreen == null
+              ? null
+              : () => _push(widget.fastingScreen!),
+          onOpenZakat: widget.zakatScreen == null
+              ? null
+              : () => _push(widget.zakatScreen!),
+          onOpenAsma: widget.asmaScreen == null
+              ? null
+              : () => _push(widget.asmaScreen!),
         ),
       SakinaTab.quran => built
           ? (widget.quranScreen ?? const SakinaQuranScreen())
