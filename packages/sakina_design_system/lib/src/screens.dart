@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 
@@ -832,6 +834,7 @@ class SakinaShell extends StatefulWidget {
     this.onOpenFacebook,
     this.initialTab,
     this.onTabSelected,
+    this.tabRequests,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -902,6 +905,10 @@ class SakinaShell extends StatefulWidget {
   /// Reports every section the reader moves to, so the app can remember it.
   final void Function(SakinaTab tab)? onTabSelected;
 
+  /// Sections the app asks for, outside the bar: a tapped reminder opens
+  /// the adhkar section from here, exactly as if the person had picked it.
+  final Stream<SakinaTab>? tabRequests;
+
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
@@ -912,6 +919,23 @@ class _SakinaShellState extends State<SakinaShell> {
   /// finishing its load), and a stored number would then point at a
   /// neighbour.
   late SakinaTab _selected = widget.initialTab ?? SakinaTab.home;
+
+  StreamSubscription<SakinaTab>? _tabRequests;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabRequests = widget.tabRequests?.listen((tab) {
+      if (!mounted) return;
+      _select(tab);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabRequests?.cancel();
+    super.dispose();
+  }
 
   /// The sections whose content has been built. A section is built on its
   /// first visit and then stays alive in the [IndexedStack]: the Quran's
@@ -1061,6 +1085,8 @@ class _SakinaShellState extends State<SakinaShell> {
           onOpenBatterySettings: widget.onOpenBatterySettings,
           onRequestExactAlarms: widget.onRequestExactAlarms,
           onOpenSupport: widget.onOpenSupport,
+          onOpenBixel: widget.onOpenBixel,
+          onOpenFacebook: widget.onOpenFacebook,
         ),
     };
   }
@@ -1097,174 +1123,4 @@ class _SakinaShellState extends State<SakinaShell> {
             label: 'الإعدادات',
           ),
       };
-}
-
-/// The update surface: shown when the release manifest names a newer build
-/// than the one running.
-///
-/// It offers the download link and nothing else. It never downloads, never
-/// installs, and never blocks the app: it is dismissible and the screens
-/// underneath keep working. The copy says out loud that installing is
-/// manual and that this is not Play's in-app update flow, so nobody waits
-/// for the app to install itself.
-class SakinaUpdateScreen extends StatelessWidget {
-  const SakinaUpdateScreen({
-    super.key,
-    required this.currentVersion,
-    required this.latestVersion,
-    this.changelog,
-    this.updateRequired = false,
-    this.onOpenDownload,
-    this.onDismiss,
-  });
-
-  /// Version the running build reports, e.g. `1.0.0`.
-  final String currentVersion;
-
-  /// Version the manifest names, e.g. `1.1.0`.
-  final String latestVersion;
-
-  /// Short "what is new" text from the manifest, shown as written.
-  final String? changelog;
-
-  /// True when the running build is below the minimum supported version.
-  /// The screen says so, and stays dismissible: a prayer app must not lock
-  /// someone out of their prayer times.
-  final bool updateRequired;
-
-  final VoidCallback? onOpenDownload;
-  final VoidCallback? onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final notes = changelog?.trim();
-    final palette = context.palette;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              SakinaSpacing.page,
-              SakinaSpacing.lg,
-              SakinaSpacing.page,
-              SakinaSpacing.xl,
-            ),
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Text('تحديث متاح', style: SakinaType.display),
-                  ),
-                  IconButton(
-                    tooltip: 'إغلاق',
-                    onPressed: onDismiss,
-                    icon: Icon(Icons.close, color: palette.muted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: SakinaSpacing.md),
-              Container(
-                padding: const EdgeInsets.all(SakinaSpacing.lg),
-                decoration: BoxDecoration(
-                  color: palette.deepGreen,
-                  borderRadius: BorderRadius.circular(SakinaRadius.lg),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'فيه نسخة أحدث من \$kAppNameAr',
-                      style: SakinaType.caption.copyWith(color: palette.mint),
-                    ),
-                    const SizedBox(height: SakinaSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            latestVersion,
-                            style: SakinaType.display.copyWith(
-                              color: palette.onDeepGreen,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          'عندك $currentVersion',
-                          style: SakinaType.caption.copyWith(
-                            color: palette.mint,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if (updateRequired) ...[
-                const SizedBox(height: SakinaSpacing.md),
-                SakinaCard(
-                  child: Text(
-                    'النسخة اللي عندك بقت قديمة، وممكن حاجات فيها متشتغلش. '
-                    'نزّل الجديدة عشان تكمل.',
-                    style: SakinaType.body.copyWith(
-                      color: palette.danger,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: SakinaSpacing.lg),
-              const SectionTitle('الجديد في النسخة دي'),
-              SakinaCard(
-                child: Text(
-                  notes == null || notes.isEmpty
-                      ? 'مفيش تفاصيل مكتوبة للنسخة دي.'
-                      : notes,
-                  style: SakinaType.body,
-                ),
-              ),
-              const SizedBox(height: SakinaSpacing.lg),
-              const SectionTitle('إزاي تحدّث'),
-              SakinaCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '١. اضغط «افتح لينك التحميل» — بيفتح صفحة تنزيل '
-                      'الـAPK في المتصفح.',
-                      style: SakinaType.body,
-                    ),
-                    const SizedBox(height: SakinaSpacing.sm),
-                    Text(
-                      '٢. نزّل الملف وافتحه. أول مرة، أندرويد هيسألك تسمح '
-                      'للمصدر ده إنه يثبّت تطبيقات.',
-                      style: SakinaType.body,
-                    ),
-                    const SizedBox(height: SakinaSpacing.sm),
-                    Text(
-                      '٣. ثبّت عادي — مدينتك وإعداداتك بتفضل زي ما هي.',
-                      style: SakinaType.body,
-                    ),
-                    const SizedBox(height: SakinaSpacing.md),
-                    Text(
-                      'ده مش تحديث من متجر Play: التطبيق مش بينزّل ولا '
-                      'بيثبّت حاجة لوحده، وإنت اللي بتنزّل وبتثبّت.',
-                      style: SakinaType.caption.copyWith(color: palette.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: SakinaSpacing.lg),
-              FilledButton.icon(
-                onPressed: onOpenDownload,
-                icon: const Icon(Icons.download_outlined),
-                label: const Text('افتح لينك التحميل'),
-              ),
-              const SizedBox(height: SakinaSpacing.xs),
-              TextButton(onPressed: onDismiss, child: const Text('مش دلوقتي')),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
