@@ -579,6 +579,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_recitations:
+    dependency: "direct main"
+    description:
+      path: "../../packages/recitations"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_update:
     dependency: "direct main"
     description:

@@ -49,6 +49,7 @@ class QuranIndexScreen extends StatefulWidget {
     required this.onOpenPage,
     this.saved,
     this.lastPage,
+    this.onOpenRecitations,
   });
 
   final QuranText text;
@@ -66,6 +67,10 @@ class QuranIndexScreen extends StatefulWidget {
   /// history yet. Shown as one card at the top of the index so the reader
   /// resumes in one tap instead of hunting for the page.
   final int? lastPage;
+
+  /// Opens the recitations section. Null hides the card, so a build with no
+  /// audio wiring shows no door into a room that is not there.
+  final VoidCallback? onOpenRecitations;
 
   @override
   State<QuranIndexScreen> createState() => _QuranIndexScreenState();
@@ -152,13 +157,19 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
 
   Widget _suraList() {
     final lastPage = widget.lastPage;
-    final header = lastPage == null ? 0 : 1;
+    final recitations = widget.onOpenRecitations != null;
+    final header = (lastPage == null ? 0 : 1) + (recitations ? 1 : 0);
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: SakinaSpacing.lg),
       itemCount: widget.text.suras.length + 1 + header,
       itemBuilder: (context, index) {
-        if (header == 1 && index == 0) return _continueCard(lastPage!);
-        final position = index - header;
+        var slot = index;
+        if (recitations) {
+          if (slot == 0) return _recitationsCard();
+          slot -= 1;
+        }
+        if (lastPage != null && slot == 0) return _continueCard(lastPage);
+        final position = slot - (lastPage == null ? 0 : 1);
         if (position == widget.text.suras.length) {
           return Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -234,6 +245,47 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
       },
     );
   }
+
+  /// «تلاوات القرآن»: the door into the recitations section, above the sura
+  /// list. It says what is behind it: eight reciters, and the choice between
+  /// streaming and downloading.
+  Widget _recitationsCard() => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      SakinaSpacing.page,
+      SakinaSpacing.sm,
+      SakinaSpacing.page,
+      SakinaSpacing.xs,
+    ),
+    child: SakinaCard(
+      child: Row(
+        children: [
+          Icon(Icons.headphones, color: context.palette.deepGreen),
+          const SizedBox(width: SakinaSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'تلاوات القرآن',
+                  style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  'ثمانية قراء • اسمع من الإنترنت أو نزّل السورة',
+                  style: SakinaType.caption.copyWith(
+                    color: context.palette.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: widget.onOpenRecitations,
+            child: const Text('افتح'),
+          ),
+        ],
+      ),
+    ),
+  );
 
   /// «كمّل قراءتك»: the page the reader stopped on, above the sura list, so
   /// resuming costs one tap instead of a search through 604 pages.
