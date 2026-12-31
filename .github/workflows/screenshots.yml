@@ -55,10 +55,16 @@ jobs:
         run: cd apps/mobile && flutter pub get
 
       - name: run the screenshot test
+        # حد زمني لكل اختبار: اختبار بيعلّق لازم يفشل ويقول ليه، مش يعلّق
+        # الـjob كله لحد ما الـtimeout يقتله من غير أي رسالة.
+        timeout-minutes: 15
         env:
           SAKINA_SHOTS_DIR: ${{ github.workspace }}/shots
         # --run-skipped: الملف متخطّى بـ@Skip لأنه بيكتب ملفات على الجهاز.
-        run: cd apps/mobile && flutter test --run-skipped test/store_screenshots_test.dart
+        run: |
+          cd apps/mobile
+          flutter test --run-skipped --reporter expanded --timeout 180s \
+            test/store_screenshots_test.dart
 
       - name: what came out
         if: always()
