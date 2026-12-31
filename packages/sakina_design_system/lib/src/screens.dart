@@ -830,6 +830,9 @@ class SakinaShell extends StatefulWidget {
     this.onSettingsFieldTap,
     this.onAdhanToggle,
     this.onAdhanSound,
+    this.onPreviewAdhanSound,
+    this.onRecordAdhan,
+    this.onImportAdhan,
     this.onTestAdhan,
     this.onOpenNotificationSettings,
     this.onOpenBatterySettings,
@@ -882,6 +885,9 @@ class SakinaShell extends StatefulWidget {
   final void Function(SettingsField field)? onSettingsFieldTap;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final void Function(String soundId)? onAdhanSound;
+  final void Function(String soundId)? onPreviewAdhanSound;
+  final VoidCallback? onRecordAdhan;
+  final VoidCallback? onImportAdhan;
   final VoidCallback? onTestAdhan;
   final VoidCallback? onOpenNotificationSettings;
   final VoidCallback? onOpenBatterySettings;
@@ -1049,6 +1055,9 @@ class _SakinaShellState extends State<SakinaShell> {
               : () => widget.onDigitsChanged!(!widget.arabicDigits),
           onAdhanToggle: widget.onAdhanToggle,
           onAdhanSound: widget.onAdhanSound,
+          onPreviewAdhanSound: widget.onPreviewAdhanSound,
+          onRecordAdhan: widget.onRecordAdhan,
+          onImportAdhan: widget.onImportAdhan,
           onTestAdhan: widget.onTestAdhan,
           onOpenNotificationSettings: widget.onOpenNotificationSettings,
           onOpenBatterySettings: widget.onOpenBatterySettings,

@@ -49,8 +49,21 @@ void main() {
     );
   });
 
+  test('every bundled recording is offered, with its own id', () {
+    final bundled = AdhanSound.values.where((s) => s.soundResource != null);
+    expect(bundled.length, greaterThanOrEqualTo(4));
+    expect(
+      bundled.map((s) => s.id).toSet().length,
+      bundled.length,
+      reason: 'a repeated id would share one channel',
+    );
+    for (final sound in bundled) {
+      expect(sound.playsSound, isTrue, reason: sound.id);
+    }
+  });
+
   test('the full adhan is a bundled recording, and it is offered', () {
-    expect(AdhanSound.full.rawResource, 'adhan_full');
+    expect(AdhanSound.full.soundResource, 'adhan_full_28s');
     expect(AdhanSound.full.playsSound, isTrue);
     expect(AdhanSound.values.map((s) => s.id), contains('full'));
     expect(AdhanSound.fromId('full'), AdhanSound.full);

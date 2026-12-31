@@ -36,12 +36,7 @@ final class Dhikr {
     if (rawCount is! int || rawCount < 1) {
       throw FormatException('dhikr $id has no usable repeat count: $rawCount');
     }
-    return Dhikr(
-      id: id,
-      text: text,
-      count: rawCount,
-      reference: reference,
-    );
+    return Dhikr(id: id, text: text, count: rawCount, reference: reference);
   }
 
   static String _string(Map<String, Object?> json, String key) {

@@ -243,6 +243,14 @@ void main() {
     await pumpApp(tester, supportActions: actions);
     await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
+    // The notifications section is long enough that the support row is now
+    // below the fold, and a lazy list does not build what is off screen.
+    await tester.scrollUntilVisible(
+      find.text('ساعدنا على النشر'),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('ساعدنا على النشر'));
     await tester.pumpAndSettle();
     expect(find.text('sakina.app.su@gmail.com'), findsOneWidget);

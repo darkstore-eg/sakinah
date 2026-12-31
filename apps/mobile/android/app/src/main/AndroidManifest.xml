@@ -20,6 +20,9 @@
          is what a full-screen intent is for. Android 14+ lets the user
          take it back; the notification still arrives, just quietly. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+    <!-- The user can record an adhan in their own voice and use it as the
+         alert. The recording stays in the app's own files directory. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="سَكِينَة"
         android:name="${applicationName}"
@@ -68,6 +71,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- A recorded adhan is played by the notification system, which
+             needs a content URI: a file:// URI is refused on Android 7+. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

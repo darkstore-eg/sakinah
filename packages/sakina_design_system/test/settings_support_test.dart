@@ -194,6 +194,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(picked, 'silent');
     });
+
+    testWidgets('the user can record or import a sound, and is told why not', (
+      tester,
+    ) async {
+      var recorded = 0;
+      var imported = 0;
+      await pumpTall(
+        tester,
+        MaterialApp(
+          theme: sakinaTheme(),
+          home: SakinaSettingsScreen(
+            values: SettingsValues(
+              cityName: 'القاهرة',
+              use24Hour: false,
+              arabicDigits: true,
+              methodLabel: 'م',
+              madhabLabel: 'م',
+              themeLabel: 'م',
+              textSizeLabel: 'م',
+              hijriLabel: 'م',
+              adhanToggles: const [
+                AdhanToggle(id: 'fajr', name: 'الفجر', on: true),
+              ],
+              customSoundLabel: 'تسجيلي ١',
+              importError: 'الملف ٣٠ ميجا، والحد الأقصى ٢٠ ميجا.',
+            ),
+            onRecordAdhan: () => recorded++,
+            onImportAdhan: () => imported++,
+          ),
+        ),
+      );
+      expect(find.text('سجّل أذانك'), findsOneWidget);
+      expect(find.textContaining('تسجيلي ١'), findsWidgets);
+      expect(find.textContaining('٢٠ ميجا'), findsWidgets);
+      // «افتح» appears on the permission rows too; the recording row is the
+      // last one that uses it.
+      await tester.tap(find.widgetWithText(TextButton, 'افتح').last);
+      await tester.tap(find.text('اختار'));
+      expect(recorded, 1);
+      expect(imported, 1);
+    });
   });
 
   group('choice screen', () {

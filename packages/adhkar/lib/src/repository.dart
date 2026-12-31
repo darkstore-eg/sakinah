@@ -20,10 +20,8 @@ abstract interface class AdhkarRepository {
 /// works from inside the package's own tests (plain key) and from the app
 /// (package-prefixed key).
 final class AssetAdhkarRepository implements AdhkarRepository {
-  AssetAdhkarRepository({
-    AssetBundle? bundle,
-    List<String>? assetKeys,
-  })  : _bundle = bundle,
+  AssetAdhkarRepository({AssetBundle? bundle, List<String>? assetKeys})
+      : _bundle = bundle,
         assetKeys = assetKeys ??
             const [
               'packages/sakina_adhkar/assets/adhkar_hisn_almuslim.json',

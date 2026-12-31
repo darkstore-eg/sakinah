@@ -190,14 +190,13 @@ class _CategoryTile extends StatelessWidget {
                 color: complete ? context.palette.green : context.palette.muted,
               ),
               const SizedBox(width: SakinaSpacing.md),
-              Expanded(
-                child: Text(category.title, style: SakinaType.body),
-              ),
+              Expanded(child: Text(category.title, style: SakinaType.body)),
               const SizedBox(width: SakinaSpacing.sm),
               Text(
                 '${_number(done, arabicDigits)}/${_number(total, arabicDigits)}',
-                style:
-                    SakinaType.caption.copyWith(color: context.palette.muted),
+                style: SakinaType.caption.copyWith(
+                  color: context.palette.muted,
+                ),
               ),
             ],
           ),
@@ -252,8 +251,9 @@ class _AdhkarCategoryScreenState extends State<AdhkarCategoryScreen> {
       // A storage failure must not lose the tap the user just made; the
       // counter still moves on screen and the next tap retries the write.
       if (!mounted) return;
-      setState(() =>
-          _progress = (_progress ?? AdhkarProgress(day: '')).withTap(dhikr));
+      setState(
+        () => _progress = (_progress ?? AdhkarProgress(day: '')).withTap(dhikr),
+      );
     } finally {
       _saving = false;
     }

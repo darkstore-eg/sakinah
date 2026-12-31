@@ -124,9 +124,14 @@ final class AdhanScheduler {
     );
 
     await gateway.cancel(state.ids);
+    final customUri = _customUriFor(preferences);
     for (final occurrence in occurrences) {
-      await gateway.schedule(occurrence,
-          exact: exact, sound: preferences.sound);
+      await gateway.schedule(
+        occurrence,
+        exact: exact,
+        sound: preferences.effectiveSound,
+        customUri: customUri,
+      );
     }
     final ids = [for (final occurrence in occurrences) occurrence.id];
     await _saveState(_PlanState(signature: signature, ids: ids));
@@ -153,7 +158,19 @@ final class AdhanScheduler {
   Future<void> testNotification() async {
     await gateway.initialize();
     final preferences = await preferencesStore.load();
-    await gateway.showTest(preferences.sound);
+    await gateway.showTest(
+      preferences.effectiveSound,
+      customUri: _customUriFor(preferences),
+    );
+  }
+
+  /// The URI of the user's own recording, when that is the sound.
+  String? _customUriFor(AdhanPreferences preferences) {
+    final path = preferences.customRecordingId;
+    if (preferences.effectiveSound != AdhanSound.custom || path == null) {
+      return null;
+    }
+    return adhanCustomSoundUri(path);
   }
 
   /// What the settings screen shows next to each permission row.
