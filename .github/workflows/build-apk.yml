@@ -371,10 +371,29 @@ jobs:
           wc -l "$RUNNER_TEMP/changelog.txt"
           {
             printf 'Built from %s on %s.\n\n' "$GITHUB_SHA" "$GITHUB_REF_NAME"
-            printf 'app-debug.apk is a debug build. app-release.apk is the universal release build the in-app update links to. app-*-release.apk are the same build split per ABI. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
+            printf 'sakina-<version>-universal.apk is the build that runs on any phone. sakina-<version>-arm64.apk, -armv7.apk and -x86_64.apk are the same build split per ABI, and the in-app update links to the arm64 one. sakina-<version>-debug.apk is a debug build. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
             sed 's/^/- /' "$RUNNER_TEMP/changelog.txt"
             printf '\n'
           } > "$RUNNER_TEMP/notes.md"
+
+      - name: name the apks after the app
+        # The file a person downloads carries the app's name and version, not
+        # Flutter's build output name: someone who saves the APK to their phone
+        # should see «sakina-1.1.0-arm64.apk», not «app-arm64-v8a-release.apk».
+        # The manifest below names the same files, so the in-app update keeps
+        # pointing at something that exists.
+        run: |
+          set -euo pipefail
+          V="${{ steps.appversion.outputs.name }}"
+          D=apps/mobile/build/app/outputs/flutter-apk
+          OUT="$RUNNER_TEMP/apks"
+          mkdir -p "$OUT"
+          cp "$D/app-debug.apk"               "$OUT/sakina-$V-debug.apk"
+          cp "$D/app-release.apk"             "$OUT/sakina-$V-universal.apk"
+          cp "$D/app-arm64-v8a-release.apk"   "$OUT/sakina-$V-arm64.apk"
+          cp "$D/app-armeabi-v7a-release.apk" "$OUT/sakina-$V-armv7.apk"
+          cp "$D/app-x86_64-release.apk"      "$OUT/sakina-$V-x86_64.apk"
+          ls -l "$OUT"
 
       - name: attach apks to a release
         # The repo is public, so release assets give plain download links with
@@ -382,13 +401,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          D=apps/mobile/build/app/outputs/flutter-apk
+          OUT="$RUNNER_TEMP/apks"
           gh release create "apk-run-${GITHUB_RUN_NUMBER}" \
-            "$D/app-debug.apk" \
-            "$D/app-release.apk" \
-            "$D/app-arm64-v8a-release.apk" \
-            "$D/app-armeabi-v7a-release.apk" \
-            "$D/app-x86_64-release.apk" \
+            "$OUT"/*.apk \
             --title "SAKINA APKs (build ${GITHUB_RUN_NUMBER})" \
             --notes-file "$RUNNER_TEMP/notes.md"
 
@@ -403,7 +418,7 @@ jobs:
         # release page for anything that is not arm64.
         run: |
           set -euo pipefail
-          APK=apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          APK="$RUNNER_TEMP/apks/sakina-${{ steps.appversion.outputs.name }}-arm64.apk"
           ls -l "$APK"
           python3 scripts/write_update_manifest.py \
             --version-name "${{ steps.appversion.outputs.name }}" \
