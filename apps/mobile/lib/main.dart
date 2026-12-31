@@ -250,6 +250,7 @@ class _SakinaAppState extends State<SakinaApp> {
   /// The clock the heart records count days by, and the one the app's
   /// tests and screenshots freeze.
   DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
+
   /// The content packs and the tafsir. Null until the directories are
   /// ready, and null for good when the device gives the app no writable
   /// directory: the app then has no library and no tafsir, and says so,
@@ -783,6 +784,7 @@ class _PrayerShellHost extends StatefulWidget {
   /// lives on home, so the app has to know when home is the section on
   /// screen.
   final void Function(String tab)? onTabChanged;
+
   /// The packs and the tafsir. Null leaves the library section out and the
   /// reader without a tafsir button.
   final PacksHost? packs;

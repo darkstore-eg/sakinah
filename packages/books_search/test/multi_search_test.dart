@@ -93,7 +93,9 @@ void main() {
     final pack = '${work.path}/pack.db';
     buildIndex(
       core,
-      passages: <(String, String, String)>[('رياض الصالحين', '12', 'باب الزكاة')],
+      passages: <(String, String, String)>[
+        ('رياض الصالحين', '12', 'باب الزكاة'),
+      ],
     );
     buildIndex(
       pack,

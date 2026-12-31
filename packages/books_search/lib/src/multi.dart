@@ -17,9 +17,7 @@ import 'engine.dart';
 final class MultiBookSearch {
   MultiBookSearch(Iterable<String> paths)
     : _paths = <String>[...paths],
-      _searches = <BookSearch>[
-        for (final path in paths) BookSearch(path),
-      ];
+      _searches = <BookSearch>[for (final path in paths) BookSearch(path)];
 
   final List<String> _paths;
   List<BookSearch> _searches;
@@ -86,9 +84,7 @@ final class MultiBookSearch {
         merged.add(hit);
       }
     }
-    merged.sort(
-      (a, b) => _score(a).compareTo(_score(b)),
-    );
+    merged.sort((a, b) => _score(a).compareTo(_score(b)));
     final kept = merged.length > limit ? merged.sublist(0, limit) : merged;
     final took = (DateTime.now().microsecondsSinceEpoch - started) ~/ 1000;
     return <String, dynamic>{
