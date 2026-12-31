@@ -295,6 +295,27 @@ class SakinaQuranScreen extends StatelessWidget {
       );
 }
 
+/// The two angles the dial is drawn from, in degrees clockwise from up.
+///
+/// The card does not move: the degrees and the Kaaba sit at their true
+/// angles, so north is always up. Only the needle moves, and it shows where
+/// the phone is pointing. That is what makes the dial readable: the needle
+/// reaches the Kaaba mark only when the phone really is facing it.
+///
+/// (Both moving together is the bug this replaced: the needle was drawn
+/// relative to the phone and the card was turned by the same amount, so the
+/// needle sat on the Kaaba whatever the phone did.)
+({double kaaba, double? needle}) qiblaDialAngles({
+  required double qiblaBearingDegrees,
+  double? headingDegrees,
+}) {
+  double normalise(double degrees) => (degrees % 360 + 360) % 360;
+  return (
+    kaaba: normalise(qiblaBearingDegrees),
+    needle: headingDegrees == null ? null : normalise(headingDegrees),
+  );
+}
+
 /// Qibla compass. [qiblaBearingDegrees] is computed by prayer_logic
 /// (`qiblaBearingDegrees(lat, lng)`) for the current city.
 ///
@@ -399,12 +420,6 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
     final portrait = size.height >= size.width;
     final heading = portrait ? _liveHeading : null;
     final aligned = _aligned && portrait;
-    final needle = heading == null
-        ? widget.qiblaBearingDegrees
-        : needleRotationDegrees(
-            qiblaBearingDegrees: widget.qiblaBearingDegrees,
-            headingDegrees: heading,
-          );
     final palette = context.palette;
     final String message;
     if (!portrait && _liveHeading != null) {
@@ -426,10 +441,10 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
             child: CustomPaint(
               painter: _CompassPainter(
                 palette: palette,
-                needleDegrees: needle,
-                dialRotationDegrees: heading == null ? 0 : -heading,
-                qiblaOnDialDegrees: widget.qiblaBearingDegrees,
-                live: heading != null,
+                angles: qiblaDialAngles(
+                  qiblaBearingDegrees: widget.qiblaBearingDegrees,
+                  headingDegrees: heading,
+                ),
                 aligned: aligned,
                 arabicDigits: widget.arabicDigits,
                 kaabaLabel:
@@ -466,23 +481,23 @@ String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
 class _CompassPainter extends CustomPainter {
   _CompassPainter({
     required this.palette,
-    required this.needleDegrees,
-    required this.dialRotationDegrees,
-    required this.qiblaOnDialDegrees,
-    required this.live,
+    required this.angles,
     required this.aligned,
     required this.arabicDigits,
     required this.kaabaLabel,
   });
 
   final SakinaPalette palette;
-  final double needleDegrees;
-  final double dialRotationDegrees;
-  final double qiblaOnDialDegrees;
-  final bool live;
+
+  /// Where the Kaaba sits on the card, and where the phone points. The card
+  /// does not move; see [qiblaDialAngles].
+  final ({double kaaba, double? needle}) angles;
+
   final bool aligned;
   final bool arabicDigits;
   final String kaabaLabel;
+
+  double _rad(double degrees) => degrees * math.pi / 180;
 
   /// A direction in degrees clockwise from up, as a unit offset.
   Offset _unit(double radians) => Offset(math.sin(radians), -math.cos(radians));
@@ -510,7 +525,9 @@ class _CompassPainter extends CustomPainter {
       textDirection: TextDirection.rtl,
     )..layout();
     painter.paint(
-        canvas, center - Offset(painter.width / 2, painter.height / 2));
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
   }
 
   /// Text on its own card-coloured pill, so it stays readable over the dial
@@ -535,15 +552,13 @@ class _CompassPainter extends CustomPainter {
     )..layout();
     final box = Rect.fromCenter(
       center: center,
-      width: painter.width + 12,
+      width: painter.width + 10,
       height: painter.height + 4,
     );
+    final shape = RRect.fromRectAndRadius(box, const Radius.circular(7));
+    canvas.drawRRect(shape, Paint()..color = palette.card);
     canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(8)),
-      Paint()..color = palette.card,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(8)),
+      shape,
       Paint()
         ..color = palette.line
         ..style = PaintingStyle.stroke
@@ -556,14 +571,15 @@ class _CompassPainter extends CustomPainter {
   }
 
   /// The Kaaba: a dark cube with its gold band, small enough to sit on the
-  /// dial without hiding the numbers.
+  /// card without hiding the numbers.
   void _kaaba(Canvas canvas, Offset center, double half) {
     final rect = Rect.fromCenter(
       center: center,
       width: half * 2,
       height: half * 2,
     );
-    canvas.drawRect(rect, Paint()..color = palette.ink);
+    final shape = RRect.fromRectAndRadius(rect, const Radius.circular(2));
+    canvas.drawRRect(shape, Paint()..color = palette.ink);
     canvas.drawRect(
       Rect.fromLTWH(
         rect.left,
@@ -573,8 +589,8 @@ class _CompassPainter extends CustomPainter {
       ),
       Paint()..color = palette.gold,
     );
-    canvas.drawRect(
-      rect,
+    canvas.drawRRect(
+      shape,
       Paint()
         ..color = palette.card
         ..style = PaintingStyle.stroke
@@ -586,6 +602,7 @@ class _CompassPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
+
     canvas.drawCircle(c, r, Paint()..color = palette.card);
     canvas.drawCircle(
       c,
@@ -593,72 +610,71 @@ class _CompassPainter extends CustomPainter {
       Paint()
         ..color = aligned ? palette.green : palette.line
         ..style = PaintingStyle.stroke
-        ..strokeWidth = aligned ? 3 : 2,
+        ..strokeWidth = aligned ? 2.5 : 1.5,
+    );
+    // A hairline inside the numbers, so the card reads as a card rather than
+    // a scatter of marks.
+    canvas.drawCircle(
+      c,
+      r - 40,
+      Paint()
+        ..color = palette.line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
     );
 
-    final dial = dialRotationDegrees * math.pi / 180;
-
-    // Ticks: a short one every 5°, a long one every 30°.
+    // Ticks: a short one every 5°, a longer one every 30°. Fixed to the card.
     for (var i = 0; i < 72; i++) {
-      final a = i * math.pi / 36 + dial;
+      final a = _rad(i * 5);
       final major = i % 6 == 0;
       canvas.drawLine(
-        c + _unit(a) * (r - (major ? 20 : 12)),
-        c + _unit(a) * (r - 6),
+        c + _unit(a) * (r - (major ? 18 : 10)),
+        c + _unit(a) * (r - 4),
         Paint()
           ..color = major ? palette.green : palette.line
-          ..strokeWidth = major ? 3 : 1.2,
+          ..strokeWidth = major ? 2 : 1,
       );
     }
 
-    // Degrees round the dial, every 30°, kept upright so they can be read
-    // while the dial turns.
+    // Degrees round the card, every 30°.
     for (var d = 0; d < 360; d += 30) {
-      final a = d * math.pi / 180 + dial;
-      _text(canvas, _number(d), c + _unit(a) * (r - 30), palette.muted, 11);
+      _text(canvas, _number(d), c + _unit(_rad(d.toDouble())) * (r - 29),
+          palette.muted, 11,
+          bold: true);
     }
 
-    // The Kaaba, where it sits from here, with its bearing written beside
-    // it inside the dial.
-    final kaabaAngle = qiblaOnDialDegrees * math.pi / 180 + dial;
-    _kaaba(canvas, c + _unit(kaabaAngle) * (r - 16), 8);
-    // The label sits inside the marker with its own background, so the
-    // needle passing over it cannot make either of them unreadable.
-    _labelled(
-      canvas,
-      kaabaLabel,
-      c + _unit(kaabaAngle) * (r - 58),
-      palette.ink,
-      11,
-    );
+    // The Kaaba, at its bearing on the card, with the bearing written beside
+    // it. It does not move.
+    final ka = _rad(angles.kaaba);
+    _kaaba(canvas, c + _unit(ka) * (r - 54), 9);
+    _labelled(canvas, kaabaLabel, c + _unit(ka) * (r - 74), palette.ink, 10);
 
-    // The needle: a filled triangle pointing at the qibla relative to where
-    // the phone points, with a short tail so it reads as a needle.
-    final a = needleDegrees * math.pi / 180;
-    final tip = c + _unit(a) * (r - 80);
-    final side = Offset(math.cos(a), math.sin(a)) * 7;
-    final path = Path()
-      ..moveTo(tip.dx, tip.dy)
-      ..lineTo(c.dx + side.dx, c.dy + side.dy)
-      ..lineTo(c.dx - side.dx, c.dy - side.dy)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = aligned
-            ? palette.green
-            : live
-                ? palette.gold
-                : palette.muted,
-    );
-    canvas.drawLine(
-      c,
-      c - _unit(a) * 22,
-      Paint()
-        ..color = aligned ? palette.green : palette.muted
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round,
-    );
+    // The needle: where the phone points, on a card that stays put. It is
+    // the only thing that moves, so it reaches the Kaaba mark only when the
+    // phone really is facing the qibla.
+    final needle = angles.needle;
+    if (needle != null) {
+      final a = _rad(needle);
+      final tip = c + _unit(a) * (r - 84);
+      final side = Offset(math.cos(a), math.sin(a)) * 7;
+      canvas.drawPath(
+        Path()
+          ..moveTo(tip.dx, tip.dy)
+          ..lineTo(c.dx + side.dx, c.dy + side.dy)
+          ..lineTo(c.dx - side.dx, c.dy - side.dy)
+          ..close(),
+        Paint()..color = aligned ? palette.green : palette.gold,
+      );
+      canvas.drawLine(
+        c,
+        c - _unit(a) * 24,
+        Paint()
+          ..color = aligned ? palette.green : palette.muted
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
     canvas.drawCircle(c, 9, Paint()..color = palette.deepGreen);
     canvas.drawCircle(c, 4, Paint()..color = palette.card);
   }
@@ -666,10 +682,7 @@ class _CompassPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CompassPainter old) =>
       old.palette != palette ||
-      old.needleDegrees != needleDegrees ||
-      old.dialRotationDegrees != dialRotationDegrees ||
-      old.qiblaOnDialDegrees != qiblaOnDialDegrees ||
-      old.live != live ||
+      old.angles != angles ||
       old.aligned != aligned ||
       old.arabicDigits != arabicDigits ||
       old.kaabaLabel != kaabaLabel;
