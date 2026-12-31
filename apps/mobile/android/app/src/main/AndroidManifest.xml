@@ -23,6 +23,11 @@
     <!-- The user can record an adhan in their own voice and use it as the
          alert. The recording stays in the app's own files directory. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- The update row downloads the new APK and opens the system installer
+         on it. Android refuses to start that install for an app without this
+         permission, and the user still confirms the install themselves: the
+         app never installs anything silently. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="سَكِينَة"
         android:name="${applicationName}"
