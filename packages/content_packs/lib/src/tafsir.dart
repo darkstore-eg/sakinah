@@ -87,6 +87,48 @@ final class TafsirLibrary {
     return trimmed.isEmpty ? null : trimmed;
   }
 
+  /// The run of ayat this text covers, when the edition repeats one text
+  /// across a group of ayat.
+  ///
+  /// Saadi and Ibn Kathir explain a group of ayat together and the source
+  /// carries that group's text on every ayah in it. Showing «تفسير الآية ٣»
+  /// over a text that is really about 1–7 would be a small lie, so the
+  /// sheet can say which ayat the text covers. Returns null when the text
+  /// is this ayah's alone, and when the edition has nothing for it.
+  ({int from, int to})? coveredAyat({
+    required String editionId,
+    required int sura,
+    required int aya,
+  }) {
+    final open = _editions[editionId];
+    if (open == null) return null;
+    final rows = open.db.select(
+      'select aya from tafsir where edition_id = ? and sura = ? and text = ('
+      'select text from tafsir where edition_id = ? and sura = ? and aya = ?)'
+      ' order by aya',
+      <Object?>[open.rowId, sura, open.rowId, sura, aya],
+    );
+    if (rows.isEmpty) return null;
+    final ayat = <int>[
+      for (final row in rows)
+        if (row['aya'] case final int value) value,
+    ];
+    if (ayat.length <= 1) return null;
+    // The contiguous run around this ayah: a text that happens to repeat
+    // further down the sura is a different group, not this one.
+    var from = aya;
+    var to = aya;
+    final set = ayat.toSet();
+    while (set.contains(from - 1)) {
+      from--;
+    }
+    while (set.contains(to + 1)) {
+      to++;
+    }
+    if (from == to) return null;
+    return (from: from, to: to);
+  }
+
   /// Opens a pack's database and adds its editions. Called after an install,
   /// and for every pack already on the device at start-up.
   ///
