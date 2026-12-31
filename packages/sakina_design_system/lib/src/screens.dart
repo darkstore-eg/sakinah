@@ -112,6 +112,7 @@ class SakinaHomeScreen extends StatelessWidget {
     required this.nextPrayerTime,
     required this.cityName,
     required this.hijriLabel,
+    this.showHeart = false,
     this.onShortcut,
   });
   final List<PrayerEntry> prayers;
@@ -119,6 +120,10 @@ class SakinaHomeScreen extends StatelessWidget {
   final String nextPrayerTime;
   final String cityName;
   final String hijriLabel;
+
+  /// Whether this build has the heart section. False leaves home exactly as
+  /// it was, with no card pointing at a section the bar does not offer.
+  final bool showHeart;
 
   /// A home shortcut. It names the section, not a position in the bar:
   /// the bar gains and loses optional sections, and a number written here
@@ -246,7 +251,65 @@ class SakinaHomeScreen extends StatelessWidget {
                 ),
               ],
             ),
+            if (showHeart) ...[
+              const SizedBox(height: SakinaSpacing.md),
+              _HeartShortcut(onTap: () => onShortcut?.call(SakinaTab.heart)),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The heart section, one tap from home.
+///
+/// It is a wide card rather than a fifth tile: the shortcuts row already
+/// holds four targets, and a fifth would squeeze them. The daily check-in
+/// and the day's deed are the app's daily habit, so home names them.
+class _HeartShortcut extends StatelessWidget {
+  const _HeartShortcut({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return SakinaCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(SakinaRadius.md),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: SakinaSpacing.minTouch),
+          padding: const EdgeInsets.symmetric(
+            horizontal: SakinaSpacing.md,
+            vertical: SakinaSpacing.md,
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.self_improvement, color: palette.green),
+              const SizedBox(width: SakinaSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'مرآة القلب',
+                      style: SakinaType.body.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'مراجعة هادية ليومك وعمل خير واحد',
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: palette.muted),
+            ],
+          ),
         ),
       ),
     );
@@ -782,7 +845,7 @@ class SakinaCityPickerScreen extends StatelessWidget {
 /// by name, never by position. That is what lets the hadith dataset, the
 /// books service and the adhkar corpus arrive or leave without touching a
 /// single index.
-enum SakinaTab { home, quran, hadith, books, qibla, adhkar, settings }
+enum SakinaTab { home, quran, hadith, books, qibla, adhkar, heart, settings }
 
 /// What the books section is called in the bar and on its screen. It says
 /// what the screen does — searching books — and not what it does not do.
@@ -811,6 +874,7 @@ class SakinaShell extends StatefulWidget {
     this.quranScreen,
     this.hadithScreen,
     this.adhkarScreen,
+    this.heartScreen,
     this.booksScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
@@ -857,6 +921,11 @@ class SakinaShell extends StatefulWidget {
   /// The adhkar section, supplied by the app so this package stays free of
   /// the corpus asset. Null keeps the placeholder screen.
   final Widget? adhkarScreen;
+
+  /// The heart section (مرآة القلب وبوصلة الخير), supplied by the app so this
+  /// package stays free of the feature's records. Null means the build has
+  /// no heart section, and then the bar has no entry for it either.
+  final Widget? heartScreen;
 
   /// The books search section, supplied by the app because it needs a
   /// service address this package knows nothing about. Null means the
@@ -935,6 +1004,7 @@ class _SakinaShellState extends State<SakinaShell> {
         if (widget.booksScreen != null) SakinaTab.books,
         SakinaTab.qibla,
         SakinaTab.adhkar,
+        if (widget.heartScreen != null) SakinaTab.heart,
         SakinaTab.settings,
       ];
 
@@ -1013,6 +1083,7 @@ class _SakinaShellState extends State<SakinaShell> {
           nextPrayerTime: widget.nextPrayerTime,
           cityName: widget.cityName,
           hijriLabel: widget.hijriLabel,
+          showHeart: widget.heartScreen != null,
           onShortcut: _select,
         ),
       SakinaTab.quran => built
@@ -1032,6 +1103,9 @@ class _SakinaShellState extends State<SakinaShell> {
         ),
       SakinaTab.adhkar => built
           ? (widget.adhkarScreen ?? const SakinaAdhkarScreen())
+          : const SizedBox.shrink(),
+      SakinaTab.heart => built
+          ? (widget.heartScreen ?? const SizedBox.shrink())
           : const SizedBox.shrink(),
       SakinaTab.settings => SakinaSettingsScreen(
           values: widget.settingsValues ?? _valuesWithoutStore,
@@ -1091,6 +1165,10 @@ class _SakinaShellState extends State<SakinaShell> {
         SakinaTab.adhkar => const NavigationDestination(
             icon: Icon(Icons.favorite_outline),
             label: 'الأذكار',
+          ),
+        SakinaTab.heart => const NavigationDestination(
+            icon: Icon(Icons.self_improvement),
+            label: 'القلب',
           ),
         SakinaTab.settings => const NavigationDestination(
             icon: Icon(Icons.settings_outlined),

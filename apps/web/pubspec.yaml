@@ -47,6 +47,10 @@ dependencies:
     path: ../../packages/prayer_logic
   sakina_prayer_wiring:
     path: ../../packages/prayer_wiring
+  # مرآة القلب وبوصلة الخير: the daily check-in and the day's good deed,
+  # kept in the browser's own storage.
+  sakina_heart:
+    path: ../../packages/heart
 
 dev_dependencies:
   flutter_test:

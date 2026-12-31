@@ -17,7 +17,7 @@ const SettingsValues _values = SettingsValues(
   hijriLabel: 'بدون تعديل',
 );
 
-Widget shell({Widget? hadith, Widget? books}) => MaterialApp(
+Widget shell({Widget? hadith, Widget? books, Widget? heart}) => MaterialApp(
       theme: sakinaTheme(),
       home: SakinaShell(
         prayers: const [PrayerEntry('الفجر', '٥:٠٠', isNext: true)],
@@ -30,6 +30,7 @@ Widget shell({Widget? hadith, Widget? books}) => MaterialApp(
         hadithScreen: hadith,
         booksScreen: books,
         adhkarScreen: const Text('ADHKAR-SECTION'),
+        heartScreen: heart,
         settingsValues: _values,
       ),
     );
@@ -163,6 +164,46 @@ void main() {
 
     await tapShortcut(tester, 'الإعدادات');
     expect(selected(tester), 6);
+  });
+
+  testWidgets('the heart section adds one tab, just before settings', (
+    tester,
+  ) async {
+    await tester.pumpWidget(shell(heart: const Text('HEART-SECTION')));
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
+      hasLength(6),
+    );
+    expect(inBar('القلب'), findsOneWidget);
+
+    await tester.tap(inBar('القلب'));
+    await tester.pumpAndSettle();
+    expect(find.text('HEART-SECTION'), findsOneWidget);
+    expect(selected(tester), 4, reason: 'home, quran, qibla, adhkar, heart');
+  });
+
+  testWidgets('without a heart section there is no tab and no home card', (
+    tester,
+  ) async {
+    await tester.pumpWidget(shell());
+    expect(inBar('القلب'), findsNothing);
+    expect(find.text('مرآة القلب'), findsNothing);
+  });
+
+  testWidgets('home names the heart section, and the card opens it', (
+    tester,
+  ) async {
+    // Tall enough for the home list to build the card under the shortcuts.
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(shell(heart: const Text('HEART-SECTION')));
+    expect(find.text('مرآة القلب'), findsOneWidget);
+
+    await tester.tap(find.text('مرآة القلب'));
+    await tester.pumpAndSettle();
+    expect(find.text('HEART-SECTION'), findsOneWidget);
+    expect(selected(tester), 4);
   });
 
   testWidgets('a visited section keeps its state when the bar changes', (

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
+import 'package:sakina_heart/sakina_heart.dart' as heart;
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
@@ -99,6 +100,20 @@ class _PrayerShellHost extends StatefulWidget {
 class _PrayerShellHostState extends State<_PrayerShellHost> {
   final _controller = createPrayerScheduleController();
 
+  /// مرآة القلب وبوصلة الخير. Both records live in this browser's own
+  /// storage: no account, no server, and nothing sent anywhere.
+  late final heart.MirrorStore _mirrorStore = heart.MirrorStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+  late final heart.CompassStore _compassStore = heart.CompassStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+
+  /// The clock the heart records count days by.
+  DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
+
   @override
   Widget build(BuildContext context) {
     final now = widget.now?.call() ?? DateTime.now();
@@ -139,6 +154,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       qiblaBearingDegrees: qiblaBearingDegrees(
         widget.city.lat,
         widget.city.lng,
+      ),
+      heartScreen: heart.HeartDailyScreen(
+        mirrorStore: _mirrorStore,
+        compassStore: _compassStore,
       ),
     );
   }
