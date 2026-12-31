@@ -12,11 +12,14 @@
 /// without the screen waking up.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'adhkar_reminder.dart';
 import 'gateway.dart';
 import 'plan.dart';
 import 'preferences.dart';
@@ -46,6 +49,17 @@ final class FlutterLocalNotificationsGateway
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
+
+  final _taps = StreamController<String>.broadcast();
+
+  /// The adhkar reminder channel: high importance, the phone's own
+  /// notification sound, no alarm usage. A reminder to read is not an
+  /// alarm, and it must not ring like the adhan does.
+  static const reminderChannelId = 'sakina_adhkar_reminder_v1';
+
+  static const _reminderChannelName = 'تذكير أذكار الصباح والمساء';
+  static const _reminderChannelDescription =
+      'تذكير بقراءة أذكار الصباح والمساء، في الوقت اللي تختاره';
 
   /// The settings screens are opened by the app's own platform channel: no
   /// plugin in this app can open "app notification settings" or "battery
@@ -144,6 +158,10 @@ final class FlutterLocalNotificationsGateway
       _timeZonesReady = true;
     }
     await _plugin.initialize(
+      onDidReceiveNotificationResponse: (response) {
+        final payload = response.payload;
+        if (payload != null && payload.isNotEmpty) _taps.add(payload);
+      },
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
@@ -163,6 +181,16 @@ final class FlutterLocalNotificationsGateway
         if (sound == AdhanSound.custom) continue;
         await android.createNotificationChannel(channelFor(sound));
       }
+      await android.createNotificationChannel(
+        const AndroidNotificationChannel(
+          reminderChannelId,
+          _reminderChannelName,
+          description: _reminderChannelDescription,
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
     }
     _initialized = true;
   }
@@ -338,6 +366,56 @@ final class FlutterLocalNotificationsGateway
         iOS: const DarwinNotificationDetails(presentSound: true),
       ),
       payload: 'test',
+    );
+  }
+
+  @override
+  Stream<String> get notificationTaps => _taps.stream;
+
+  @override
+  Future<String?> launchPayload() async {
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details == null || !details.didNotificationLaunchApp) return null;
+      return details.notificationResponse?.payload;
+    } on Object {
+      // A platform without the call (tests, web): nothing launched the app.
+      return null;
+    }
+  }
+
+  @override
+  Future<void> scheduleReminder(
+    AdhkarReminderOccurrence occurrence, {
+    required bool exact,
+  }) async {
+    await _plugin.zonedSchedule(
+      id: occurrence.id,
+      title: occurrence.kind.labelAr,
+      body: 'وقت ${occurrence.kind.labelAr} — افتح الأذكار واقراها',
+      scheduledDate: tz.TZDateTime.from(
+        occurrence.when,
+        tz.getLocation(occurrence.timezoneId),
+      ),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          reminderChannelId,
+          _reminderChannelName,
+          channelDescription: _reminderChannelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+          category: AndroidNotificationCategory.reminder,
+          visibility: NotificationVisibility.public,
+          playSound: true,
+          enableVibration: true,
+          autoCancel: true,
+        ),
+        iOS: DarwinNotificationDetails(presentSound: true),
+      ),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: occurrence.payload,
     );
   }
 
