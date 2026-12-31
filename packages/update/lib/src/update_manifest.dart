@@ -26,6 +26,7 @@ final class UpdateManifest {
     required this.minimumSupportedVersion,
     this.latestVersionCode,
     this.downloadUrl,
+    this.downloadSizeBytes,
     this.changelog,
     this.releaseDate,
   });
@@ -47,6 +48,11 @@ final class UpdateManifest {
 
   /// HTTPS URL of the APK to download. Anything else is rejected.
   final Uri? downloadUrl;
+
+  /// Size of the published APK in bytes, when the manifest carries one.
+  /// The in-app download compares the file it got against this: a file that
+  /// ends short is deleted instead of being offered to the installer.
+  final int? downloadSizeBytes;
 
   /// Short "what is new" text, shown as written.
   final String? changelog;
@@ -102,11 +108,25 @@ final class UpdateManifest {
       if (url.host.isEmpty) return null;
     }
 
+    final rawSize = decoded['download_size_bytes'];
+    final int? size;
+    if (rawSize == null) {
+      size = null;
+    } else if (rawSize is int && rawSize > 0) {
+      size = rawSize;
+    } else {
+      // A size that is not a positive integer is not a size this build can
+      // check against, and refusing the whole manifest over it would take
+      // the update away for a cosmetic field.
+      size = null;
+    }
+
     return UpdateManifest(
       latestVersion: latest,
       minimumSupportedVersion: minimum,
       latestVersionCode: code,
       downloadUrl: url,
+      downloadSizeBytes: size,
       changelog: _text(decoded['changelog']),
       releaseDate: _date(_text(decoded['release_date'])),
     );
