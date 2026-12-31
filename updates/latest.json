@@ -3,8 +3,8 @@
   "latest_version": "1.1.0",
   "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-25/app-release.apk",
-  "download_size_bytes": 102096453,
-  "changelog": "• ci: run the mushaf script through bash\n• updates: manifest for apk-run-24 (1.1.0+2)",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-26/app-release.apk",
+  "download_size_bytes": 94797857,
+  "changelog": "• ci: install ImageMagick before the mushaf step\n• updates: manifest for apk-run-25 (1.1.0+2)",
   "release_date": "2026-12-31"
 }
