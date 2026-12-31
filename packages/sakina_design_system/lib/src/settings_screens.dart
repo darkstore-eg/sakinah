@@ -198,6 +198,15 @@ class SakinaSettingsScreen extends StatelessWidget {
                 credit,
                 style: SakinaType.caption.copyWith(color: palette.muted),
               ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'تلاوات القرآن:',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
+            Text(
+              'mp3quran.net — بثّ وتنزيل، والصوت من سيرفراتهم مباشرة',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الموقع'),
             SakinaCard(
