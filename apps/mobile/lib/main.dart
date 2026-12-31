@@ -10,6 +10,7 @@ import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
+import 'package:sakina_heart/sakina_heart.dart' as heart;
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
@@ -187,6 +188,21 @@ class _SakinaAppState extends State<SakinaApp> {
     store: adhkar.SharedPreferencesKeyValueStore(),
     clock: DateTime.now,
   );
+
+  /// مرآة القلب وبوصلة الخير. Both records live in this device's own
+  /// storage: no account, no server, and nothing sent anywhere.
+  late final heart.MirrorStore _mirrorStore = heart.MirrorStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+  late final heart.CompassStore _compassStore = heart.CompassStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+
+  /// The clock the heart records count days by, and the one the app's
+  /// tests and screenshots freeze.
+  DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
 
   /// The adhan switches and the schedule behind them. One controller for
   /// the whole app: the settings rows read it and write through it.
@@ -451,32 +467,56 @@ class _SakinaAppState extends State<SakinaApp> {
           ? const _LoadingScreen()
           : Directionality(
               textDirection: TextDirection.rtl,
-              child: _PrayerShellHost(
-                settings: settings,
-                hadithLibrary:
-                    widget.hadithLibrary ??
-                    BundledHadithLibrary(load: _loadHadithAsset),
-                compassStatus: _compass.status,
-                headingDegrees: _compass.headingDegrees,
-                now: widget.now,
-                supportActions: widget.supportActions,
-                urlOpener: widget.urlOpener ?? const PlatformUrlOpener().call,
-                versionName: widget.versionName,
-                versionCode: widget.versionCode,
-                adhanController: _adhan,
-                position: _position,
-                lastPositionStore: widget.lastPositionStore,
-                savedAyahStore: widget.savedAyahStore,
-                adhkarScreen: adhkar.AdhkarScreen(
-                  repository: _adhkarRepository,
-                  progressStore: _adhkarProgress,
-                  arabicDigits: settings.arabicDigits,
-                ),
-                updateChecker: widget.updateChecker,
-                updateInstaller: widget.updateInstaller,
-                adhkarReminders: _adhkarReminders,
-                tabRequests: _tabRequests.stream,
-                onSettingsChanged: _update,
+              child: Stack(
+                children: [
+                  _PrayerShellHost(
+                    settings: settings,
+                    hadithLibrary:
+                        widget.hadithLibrary ??
+                        BundledHadithLibrary(load: _loadHadithAsset),
+                    compassStatus: _compass.status,
+                    headingDegrees: _compass.headingDegrees,
+                    now: widget.now,
+                    supportActions: widget.supportActions,
+                    urlOpener:
+                        widget.urlOpener ?? const PlatformUrlOpener().call,
+                    versionName: widget.versionName,
+                    versionCode: widget.versionCode,
+                    adhanController: _adhan,
+                    position: _position,
+                    lastPositionStore: widget.lastPositionStore,
+                    savedAyahStore: widget.savedAyahStore,
+                    adhkarScreen: adhkar.AdhkarScreen(
+                      repository: _adhkarRepository,
+                      progressStore: _adhkarProgress,
+                      arabicDigits: settings.arabicDigits,
+                    ),
+                    heartScreen: heart.HeartDailyScreen(
+                      mirrorStore: _mirrorStore,
+                      compassStore: _compassStore,
+                      arabicDigits: settings.arabicDigits,
+                    ),
+                    updateChecker: widget.updateChecker,
+                    updateInstaller: widget.updateInstaller,
+                    adhkarReminders: _adhkarReminders,
+                    tabRequests: _tabRequests.stream,
+                    onSettingsChanged: _update,
+                  ),
+                  // The update surface sits on top of the running app and
+                  // covers it without replacing it: dismissing it puts the
+                  // person back exactly where they were.
+                  if (_pendingUpdate case final update?)
+                    Positioned.fill(
+                      child: SakinaUpdateScreen(
+                        currentVersion: widget.versionName,
+                        latestVersion: update.latestVersion ?? '',
+                        changelog: update.releaseNotes,
+                        updateRequired: update.mustUpdate,
+                        onOpenDownload: () => unawaited(_openDownload(update)),
+                        onDismiss: _dismissUpdate,
+                      ),
+                    ),
+                ],
               ),
             ),
     );
@@ -529,6 +569,7 @@ class _PrayerShellHost extends StatefulWidget {
     required this.versionCode,
     required this.adhanController,
     required this.adhkarScreen,
+    required this.heartScreen,
     required this.updateChecker,
     required this.adhkarReminders,
     required this.tabRequests,
@@ -563,6 +604,9 @@ class _PrayerShellHost extends StatefulWidget {
   /// of the corpus asset.
   final Widget adhkarScreen;
 
+  /// The heart section, built by the app so the design system stays free of
+  /// the feature's records.
+  final Widget heartScreen;
   /// The update check the settings row runs when the user asks for it.
   final UpdateChecker updateChecker;
 
@@ -893,6 +937,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         settings.copyWith(arabicDigits: arabicDigits),
       ),
       adhkarScreen: widget.adhkarScreen,
+      heartScreen: widget.heartScreen,
       settingsValues: settingsValuesFor(
         settings: settings,
         city: city,
