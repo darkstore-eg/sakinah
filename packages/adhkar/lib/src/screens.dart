@@ -74,50 +74,50 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: FutureBuilder<AdhkarCorpus>(
-      future: _corpus,
-      builder: (context, snapshot) {
-        final corpus = snapshot.data;
-        return ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: SakinaSpacing.page,
-            vertical: SakinaSpacing.lg,
-          ),
-          children: [
-            const Text('الأذكار', style: SakinaType.title),
-            const SizedBox(height: SakinaSpacing.md),
-            if (corpus != null) _SourceCard(source: corpus.source),
-            const SizedBox(height: SakinaSpacing.lg),
-            if (snapshot.hasError)
-              const SakinaCard(
-                child: Text(
-                  'تعذّر تحميل نصوص الأذكار من التطبيق. '
-                  'مش بنعرض نص بديل عشان ما يبقاش فيه نص غلط.',
-                  style: SakinaType.body,
-                ),
-              )
-            else if (corpus == null)
-              const Padding(
-                padding: EdgeInsets.all(SakinaSpacing.lg),
-                child: Center(child: Text('…', style: SakinaType.body)),
-              )
-            else ...[
-              const SectionTitle('الأبواب'),
-              for (final category in corpus.categories) ...[
-                _CategoryTile(
-                  category: category,
-                  progress: _progress,
-                  arabicDigits: widget.arabicDigits,
-                  onTap: () => _openCategory(category),
-                ),
-                const SizedBox(height: SakinaSpacing.sm),
+        child: FutureBuilder<AdhkarCorpus>(
+          future: _corpus,
+          builder: (context, snapshot) {
+            final corpus = snapshot.data;
+            return ListView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SakinaSpacing.page,
+                vertical: SakinaSpacing.lg,
+              ),
+              children: [
+                const Text('الأذكار', style: SakinaType.title),
+                const SizedBox(height: SakinaSpacing.md),
+                if (corpus != null) _SourceCard(source: corpus.source),
+                const SizedBox(height: SakinaSpacing.lg),
+                if (snapshot.hasError)
+                  const SakinaCard(
+                    child: Text(
+                      'تعذّر تحميل نصوص الأذكار من التطبيق. '
+                      'مش بنعرض نص بديل عشان ما يبقاش فيه نص غلط.',
+                      style: SakinaType.body,
+                    ),
+                  )
+                else if (corpus == null)
+                  const Padding(
+                    padding: EdgeInsets.all(SakinaSpacing.lg),
+                    child: Center(child: Text('…', style: SakinaType.body)),
+                  )
+                else ...[
+                  const SectionTitle('الأبواب'),
+                  for (final category in corpus.categories) ...[
+                    _CategoryTile(
+                      category: category,
+                      progress: _progress,
+                      arabicDigits: widget.arabicDigits,
+                      onTap: () => _openCategory(category),
+                    ),
+                    const SizedBox(height: SakinaSpacing.sm),
+                  ],
+                ],
               ],
-            ],
-          ],
-        );
-      },
-    ),
-  );
+            );
+          },
+        ),
+      );
 }
 
 /// The credit the section must carry: book, author, and the exact copy of
@@ -129,29 +129,29 @@ class _SourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SakinaCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text('المصدر', style: SakinaType.section),
-        const SizedBox(height: SakinaSpacing.xs),
-        Text(source.creditLine, style: SakinaType.body),
-        const SizedBox(height: SakinaSpacing.xs),
-        Text(adhkarReviewLineAr, style: SakinaType.body),
-        const SizedBox(height: SakinaSpacing.xs),
-        Text(
-          'النص من نسخة رقمية موثّقة (${source.dataset})، '
-          'مثبّتة على ${source.datasetCommit.substring(0, 7)} '
-          'وبصمة ${source.datasetSha256.substring(0, 12)}…',
-          style: SakinaType.caption.copyWith(color: context.palette.muted),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('المصدر', style: SakinaType.section),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(source.creditLine, style: SakinaType.body),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(adhkarReviewLineAr, style: SakinaType.body),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'النص من نسخة رقمية موثّقة (${source.dataset})، '
+              'مثبّتة على ${source.datasetCommit.substring(0, 7)} '
+              'وبصمة ${source.datasetSha256.substring(0, 12)}…',
+              style: SakinaType.caption.copyWith(color: context.palette.muted),
+            ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'الترخيص: ${source.datasetLicense}.',
+              style: SakinaType.caption.copyWith(color: context.palette.muted),
+            ),
+          ],
         ),
-        const SizedBox(height: SakinaSpacing.xs),
-        Text(
-          'الترخيص: ${source.datasetLicense}.',
-          style: SakinaType.caption.copyWith(color: context.palette.muted),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _CategoryTile extends StatelessWidget {
@@ -350,7 +350,7 @@ class _DhikrCard extends StatelessWidget {
                 complete
                     ? 'تم'
                     : 'التكرار ${_number(dhikr.count, arabicDigits)} — '
-                          'باقي ${_number(remaining, arabicDigits)}',
+                        'باقي ${_number(remaining, arabicDigits)}',
                 style: SakinaType.caption.copyWith(
                   color: complete ? context.palette.green : context.palette.ink,
                   fontWeight: FontWeight.w700,
@@ -369,17 +369,15 @@ class _DhikrCard extends StatelessWidget {
                     horizontal: SakinaSpacing.lg,
                   ),
                   decoration: BoxDecoration(
-                    color: complete
-                        ? context.palette.mint
-                        : context.palette.green,
+                    color:
+                        complete ? context.palette.mint : context.palette.green,
                     borderRadius: BorderRadius.circular(SakinaRadius.md),
                   ),
                   child: Text(
                     complete ? 'تم ✓' : 'اذكر',
                     style: SakinaType.body.copyWith(
-                      color: complete
-                          ? context.palette.deepGreen
-                          : Colors.white,
+                      color:
+                          complete ? context.palette.deepGreen : Colors.white,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
