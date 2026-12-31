@@ -467,56 +467,37 @@ class _SakinaAppState extends State<SakinaApp> {
           ? const _LoadingScreen()
           : Directionality(
               textDirection: TextDirection.rtl,
-              child: Stack(
-                children: [
-                  _PrayerShellHost(
-                    settings: settings,
-                    hadithLibrary:
-                        widget.hadithLibrary ??
-                        BundledHadithLibrary(load: _loadHadithAsset),
-                    compassStatus: _compass.status,
-                    headingDegrees: _compass.headingDegrees,
-                    now: widget.now,
-                    supportActions: widget.supportActions,
-                    urlOpener:
-                        widget.urlOpener ?? const PlatformUrlOpener().call,
-                    versionName: widget.versionName,
-                    versionCode: widget.versionCode,
-                    adhanController: _adhan,
-                    position: _position,
-                    lastPositionStore: widget.lastPositionStore,
-                    savedAyahStore: widget.savedAyahStore,
-                    adhkarScreen: adhkar.AdhkarScreen(
-                      repository: _adhkarRepository,
-                      progressStore: _adhkarProgress,
-                      arabicDigits: settings.arabicDigits,
-                    ),
-                    heartScreen: heart.HeartDailyScreen(
-                      mirrorStore: _mirrorStore,
-                      compassStore: _compassStore,
-                      arabicDigits: settings.arabicDigits,
-                    ),
-                    updateChecker: widget.updateChecker,
-                    updateInstaller: widget.updateInstaller,
-                    adhkarReminders: _adhkarReminders,
-                    tabRequests: _tabRequests.stream,
-                    onSettingsChanged: _update,
-                  ),
-                  // The update surface sits on top of the running app and
-                  // covers it without replacing it: dismissing it puts the
-                  // person back exactly where they were.
-                  if (_pendingUpdate case final update?)
-                    Positioned.fill(
-                      child: SakinaUpdateScreen(
-                        currentVersion: widget.versionName,
-                        latestVersion: update.latestVersion ?? '',
-                        changelog: update.releaseNotes,
-                        updateRequired: update.mustUpdate,
-                        onOpenDownload: () => unawaited(_openDownload(update)),
-                        onDismiss: _dismissUpdate,
-                      ),
-                    ),
-                ],
+              child: _PrayerShellHost(
+                settings: settings,
+                hadithLibrary:
+                    widget.hadithLibrary ??
+                    BundledHadithLibrary(load: _loadHadithAsset),
+                compassStatus: _compass.status,
+                headingDegrees: _compass.headingDegrees,
+                now: widget.now,
+                supportActions: widget.supportActions,
+                urlOpener: widget.urlOpener ?? const PlatformUrlOpener().call,
+                versionName: widget.versionName,
+                versionCode: widget.versionCode,
+                adhanController: _adhan,
+                position: _position,
+                lastPositionStore: widget.lastPositionStore,
+                savedAyahStore: widget.savedAyahStore,
+                adhkarScreen: adhkar.AdhkarScreen(
+                  repository: _adhkarRepository,
+                  progressStore: _adhkarProgress,
+                  arabicDigits: settings.arabicDigits,
+                ),
+                heartScreen: heart.HeartDailyScreen(
+                  mirrorStore: _mirrorStore,
+                  compassStore: _compassStore,
+                  arabicDigits: settings.arabicDigits,
+                ),
+                updateChecker: widget.updateChecker,
+                updateInstaller: widget.updateInstaller,
+                adhkarReminders: _adhkarReminders,
+                tabRequests: _tabRequests.stream,
+                onSettingsChanged: _update,
               ),
             ),
     );
