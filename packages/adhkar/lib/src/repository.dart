@@ -21,13 +21,12 @@ abstract interface class AdhkarRepository {
 /// (package-prefixed key).
 final class AssetAdhkarRepository implements AdhkarRepository {
   AssetAdhkarRepository({AssetBundle? bundle, List<String>? assetKeys})
-    : _bundle = bundle,
-      assetKeys =
-          assetKeys ??
-          const [
-            'packages/sakina_adhkar/assets/adhkar_hisn_almuslim.json',
-            'assets/adhkar_hisn_almuslim.json',
-          ];
+      : _bundle = bundle,
+        assetKeys = assetKeys ??
+            const [
+              'packages/sakina_adhkar/assets/adhkar_hisn_almuslim.json',
+              'assets/adhkar_hisn_almuslim.json',
+            ];
 
   final AssetBundle? _bundle;
   final List<String> assetKeys;
