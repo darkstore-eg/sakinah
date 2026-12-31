@@ -187,7 +187,14 @@ sound.
 Adding another recording is a data change, not a code change: drop the file
 into `res/raw/`, add a value to `AdhanSound` in
 `packages/adhan/lib/src/preferences.dart` whose `rawResource` is that file
-name, and the channel, the schedule and the settings list pick it up.
+name, add it to `res/raw/keep.xml`, and the channel, the schedule and the
+settings list pick it up.
+
+`res/raw/keep.xml` is not optional. The release build shrinks resources, and
+a sound the app only names at run time looks unreferenced to the shrinker:
+without that file both mp3s are stripped from the APK and the alert arrives
+silently. It lists every sound in `AdhanSound`, and it is the only place that
+list exists.
 
 Android never changes the sound of a channel that already exists, so the sound
 is part of the channel id (`sakina_adhan_<sound>_v2`): changing the sound

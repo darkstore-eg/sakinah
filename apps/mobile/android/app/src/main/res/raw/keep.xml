@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The two adhan sounds are never referenced from code by id: the
+  notification plugin looks them up by name at run time
+  (`RawResourceAndroidNotificationSound('adhan_full')` becomes a
+  `getIdentifier` call inside the plugin). The release build shrinks
+  resources, so without this file the shrinker sees no reference and strips
+  both mp3s out of the APK, and the alert then arrives silently.
+
+  `tools:keep` is the shrinker's own directive, which is why this is a
+  resource file and not a code reference: a reference in Kotlin is dead code
+  and R8 removes it before the shrinker ever runs.
+
+  Anything added to AdhanSound in packages/adhan/lib/src/preferences.dart has
+  to be listed here too.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/adhan_chime,@raw/adhan_full" />
