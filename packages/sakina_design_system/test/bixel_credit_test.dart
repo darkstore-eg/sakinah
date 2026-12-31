@@ -34,8 +34,7 @@ void main() {
     expect(facebook, 1);
   });
 
-  testWidgets(
-      'without an opener the row still taps, and says why nothing '
+  testWidgets('without an opener the row still taps, and says why nothing '
       'opened', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -67,7 +66,7 @@ void main() {
   ) async {
     var opened = 0;
     var facebook = 0;
-    tester.view.physicalSize = const Size(1200, 4200);
+    tester.view.physicalSize = const Size(1200, 6000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
