@@ -7,6 +7,7 @@ import 'tokens.dart';
 
 /// A row in the settings screen that opens a list of choices.
 enum SettingsField {
+  booksService,
   city,
   method,
   madhab,
@@ -17,7 +18,6 @@ enum SettingsField {
   /// The books search address. It sits in the advanced group at the bottom:
   /// a reader has no reason to know a service exists, and a build with no
   /// address simply has no books section.
-  booksService,
 }
 
 /// One prayer's notification switch.
@@ -46,6 +46,8 @@ class SettingsValues {
     this.notificationsAllowed,
     this.exactAlarmsAllowed,
     this.adhanSounds = const <SakinaChoice>[],
+    this.customSoundLabel,
+    this.importError,
     this.adhanSoundId,
     this.appVersion,
     this.booksServiceLabel,
@@ -80,6 +82,12 @@ class SettingsValues {
   final List<SakinaChoice> adhanSounds;
   final String? adhanSoundId;
 
+  /// The name of the user's own sound, when there is one.
+  final String? customSoundLabel;
+
+  /// Why the last import was refused, when it was.
+  final String? importError;
+
   final String? appVersion;
 
   /// What the advanced group says about the books search address, or null
@@ -103,12 +111,15 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onDigitsToggle,
     this.onAdhanToggle,
     this.onAdhanSound,
+    this.onPreviewAdhanSound,
+    this.onRecordAdhan,
+    this.onImportAdhan,
     this.onTestAdhan,
     this.onOpenNotificationSettings,
     this.onOpenBatterySettings,
     this.onRequestExactAlarms,
-    this.onOpenSupport,
     this.onOpenBixel,
+    this.onOpenSupport,
   });
 
   final SettingsValues values;
@@ -117,15 +128,15 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onDigitsToggle;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final void Function(String soundId)? onAdhanSound;
+  final void Function(String soundId)? onPreviewAdhanSound;
+  final VoidCallback? onRecordAdhan;
+  final VoidCallback? onImportAdhan;
   final VoidCallback? onTestAdhan;
   final VoidCallback? onOpenNotificationSettings;
   final VoidCallback? onOpenBatterySettings;
   final VoidCallback? onRequestExactAlarms;
-  final VoidCallback? onOpenSupport;
-
-  /// Opens the studio's site. Null leaves the row badged instead of doing
-  /// nothing when tapped.
   final VoidCallback? onOpenBixel;
+  final VoidCallback? onOpenSupport;
 
   @override
   Widget build(BuildContext context) {
@@ -152,9 +163,22 @@ class SakinaSettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: SakinaSpacing.xs),
             Text(
-              'الأذان: Aaqib Azeez — CC0، ويكيميديا كومنز',
+              'أصوات الأذان:',
               style: SakinaType.caption.copyWith(color: palette.muted),
             ),
+            for (final credit in const [
+              'Aaqib Azeez — CC0 (ويكيميديا كومنز)',
+              'Asim Javed — CC0',
+              'Andrewler — CC BY-SA 4.0، مقصوص '
+                  '(creativecommons.org/licenses/by-sa/4.0)',
+              'تسجيل ميداني: Fraguando — CC BY-SA 4.0، مقصوص '
+                  '(creativecommons.org/licenses/by-sa/4.0)',
+              'تسجيلات أذان: الجمهرة للمحتوى الإسلامي (islamhouse.com)',
+            ])
+              Text(
+                credit,
+                style: SakinaType.caption.copyWith(color: palette.muted),
+              ),
             const SizedBox(height: SakinaSpacing.lg),
             const SectionTitle('الموقع'),
             SakinaCard(
@@ -325,26 +349,97 @@ class SakinaSettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    for (final sound in values.adhanSounds)
-                      ListTile(
-                        minTileHeight: SakinaSpacing.minTouch,
-                        title: Text(sound.label, style: SakinaType.body),
-                        subtitle: sound.note == null
-                            ? null
-                            : Text(
-                                sound.note!,
-                                style: SakinaType.caption.copyWith(
-                                  color: palette.muted,
+                    for (var i = 0; i < values.adhanSounds.length; i++)
+                      ...() {
+                        final sound = values.adhanSounds[i];
+                        final previous =
+                            i == 0 ? null : values.adhanSounds[i - 1].group;
+                        final tiles = <Widget>[];
+                        if (sound.group != null && sound.group != previous) {
+                          tiles.add(
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                SakinaSpacing.md,
+                                SakinaSpacing.sm,
+                                SakinaSpacing.md,
+                                0,
+                              ),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  sound.group!,
+                                  style: SakinaType.caption.copyWith(
+                                    color: palette.green,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                        trailing: sound.id == values.adhanSoundId
-                            ? Icon(Icons.check_circle, color: palette.green)
-                            : const Icon(Icons.circle_outlined),
-                        onTap: onAdhanSound == null
-                            ? null
-                            : () => onAdhanSound!(sound.id),
-                      ),
+                            ),
+                          );
+                        }
+                        tiles.add(
+                          ListTile(
+                            minTileHeight: SakinaSpacing.minTouch,
+                            title: Text(sound.label, style: SakinaType.body),
+                            subtitle: sound.note == null
+                                ? null
+                                : Text(
+                                    sound.note!,
+                                    style: SakinaType.caption.copyWith(
+                                      color: palette.muted,
+                                    ),
+                                  ),
+                            trailing: sound.id == values.adhanSoundId
+                                ? Icon(Icons.check_circle, color: palette.green)
+                                : const Icon(Icons.circle_outlined),
+                            onTap: onAdhanSound == null
+                                ? null
+                                : () {
+                                    onAdhanSound!(sound.id);
+                                    onPreviewAdhanSound?.call(sound.id);
+                                  },
+                          ),
+                        );
+                        return tiles;
+                      }(),
                   ],
+                  const Divider(height: 1),
+                  ListTile(
+                    minTileHeight: SakinaSpacing.minTouch,
+                    leading:
+                        Icon(Icons.mic_none_outlined, color: palette.green),
+                    title: Text('سجّل أذانك', style: SakinaType.body),
+                    subtitle: Text(
+                      values.customSoundLabel == null
+                          ? 'سجّل بصوتك واستخدمه في التنبيه — بيتخزن على الموبايل بس'
+                          : 'عندك: ${values.customSoundLabel}',
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                    trailing: TextButton(
+                      onPressed: onRecordAdhan,
+                      child: const Text('افتح'),
+                    ),
+                  ),
+                  ListTile(
+                    minTileHeight: SakinaSpacing.minTouch,
+                    leading: Icon(Icons.library_music_outlined,
+                        color: palette.green),
+                    title: Text('اختار ملف أذان من الجهاز',
+                        style: SakinaType.body),
+                    subtitle: Text(
+                      values.importError ??
+                          'mp3 أو wav أو m4a، والحد الأقصى ٢٠ ميجا',
+                      style: SakinaType.caption.copyWith(
+                        color: values.importError == null
+                            ? palette.muted
+                            : palette.green,
+                      ),
+                    ),
+                    trailing: TextButton(
+                      onPressed: onImportAdhan,
+                      child: const Text('اختار'),
+                    ),
+                  ),
                   const Divider(height: 1),
                   Padding(
                     padding: const EdgeInsets.all(SakinaSpacing.md),
@@ -407,6 +502,27 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ),
               ),
             ],
+            if (values.booksServiceLabel != null) ...[
+              const SizedBox(height: SakinaSpacing.lg),
+              // The last group on the screen, under everything a reader
+              // needs: an address is set once, by whoever runs the build,
+              // and nobody else should have to meet it.
+              const SectionTitle('متقدم'),
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+                child: Column(
+                  children: [
+                    _row(
+                      context,
+                      Icons.dns_outlined,
+                      'خدمة البحث في الكتب',
+                      values.booksServiceLabel!,
+                      onTap: _field(SettingsField.booksService),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -445,10 +561,20 @@ class SakinaSettingsScreen extends StatelessWidget {
 
 /// One option in [SakinaChoiceScreen].
 class SakinaChoice {
-  const SakinaChoice({required this.id, required this.label, this.note});
+  const SakinaChoice({
+    required this.id,
+    required this.label,
+    this.note,
+    this.group,
+  });
   final String id;
   final String label;
   final String? note;
+
+  /// The heading this option sits under, when the list is grouped. A flat
+  /// list of twenty recitations is a wall; the mosques are how people look
+  /// for one.
+  final String? group;
 }
 
 /// A plain list of choices that pops with the picked id. Used for the
