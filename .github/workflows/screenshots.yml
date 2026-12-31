@@ -72,7 +72,7 @@ jobs:
               test/store_screenshots_test.dart || \
             echo "::warning::flutter test did not exit cleanly (see the log); the captures are checked below"
           cd ../..
-          want="01-home 02-qibla 03-quran 04-adhkar 05-settings 06-fasting 07-zakat 08-asma"
+          want="01-home 02-qibla 03-quran 04-adhkar 05-settings 06-fasting 07-zakat 08-zakat-result 09-asma"
           missing=0
           for n in $want; do
             f="shots/$n.png"
@@ -84,10 +84,10 @@ jobs:
             echo "$f $(stat -c%s "$f") bytes"
           done
           if [ "$missing" -ne 0 ]; then
-            echo "::error::$missing of the eight store screens were not written"
+            echo "::error::$missing of the nine store screens were not written"
             exit 1
           fi
-          echo "all eight store screens written at 1080x1920"
+          echo "all nine store screens written at 1080x1920"
 
       - name: what came out
         if: always()

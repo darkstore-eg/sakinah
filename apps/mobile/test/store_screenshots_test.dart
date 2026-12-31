@@ -105,6 +105,15 @@ Future<void> _dragTo(WidgetTester tester, Finder target) async {
   }
 }
 
+/// Drops the keyboard focus, so a capture does not carry the text caret. A
+/// TextField draws its cursor while it owns the focus, and the shutter cannot
+/// tell the difference between that and a real user's typing.
+Future<void> _unfocus(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 /// Closes the pushed screen the way the back button does.
 Future<void> _back(WidgetTester tester) async {
   tester.state<NavigatorState>(find.byType(Navigator).first).pop();
@@ -195,7 +204,16 @@ Future<void> _shootTools(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
   await tester.enterText(find.byType(TextField).first, '600000');
   await tester.pump(const Duration(milliseconds: 200));
+  await _unfocus(tester);
   await _capture(tester, '$_out/07-zakat.png', 2.4);
+
+  // The answer needs the gold price the nisab is measured against.
+  await _dragTo(tester, find.text('سعر جرام الذهب عيار ٢٤'));
+  await tester.enterText(find.byType(TextField).at(2), '6000');
+  await tester.pump(const Duration(milliseconds: 200));
+  await _unfocus(tester);
+  await _dragTo(tester, find.text('الزكاة الواجبة'));
+  await _capture(tester, '$_out/08-zakat-result.png', 2.4);
   await _back(tester);
 
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -160));
@@ -203,7 +221,7 @@ Future<void> _shootTools(WidgetTester tester) async {
   await tester.tap(find.text('الأسماء الحسنى'), warnIfMissed: false);
   await _pumpUntil(tester, find.text(kAsmaNames.first.nameAr));
   await tester.pump(const Duration(milliseconds: 400));
-  await _capture(tester, '$_out/08-asma.png', 2.4);
+  await _capture(tester, '$_out/09-asma.png', 2.4);
 
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pump(const Duration(seconds: 4));
