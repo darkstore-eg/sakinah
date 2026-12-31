@@ -45,6 +45,11 @@ void main() {
     expect(find.text(deedForDay(now).titleAr), findsOneWidget);
     expect(find.textContaining('محفوظة على جهازك'), findsOneWidget);
 
+    // The section opens with its own line, and the deed card carries the
+    // one line that says what the suggestion is and is not.
+    expect(find.text(kHeartIntroAr), findsOneWidget);
+    expect(find.text(kDeedLineAr), findsOneWidget);
+
     // Nothing on this screen is a score, a streak or a comparison.
     expect(find.textContaining('٪'), findsNothing);
     expect(find.textContaining('درجة'), findsNothing);

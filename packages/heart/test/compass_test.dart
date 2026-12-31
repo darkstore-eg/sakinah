@@ -149,6 +149,47 @@ void main() {
     expect(log.single.deedId, 'retired_deed');
   });
 
+  test('the list holds the eighteen deeds, the original six first', () {
+    expect(kGoodDeeds, hasLength(18));
+    expect(
+      kGoodDeeds.take(6).map((deed) => deed.titleAr),
+      [
+        'صدقة',
+        'بر الوالدين',
+        'صلة رحم',
+        'مساعدة حد',
+        'ذكر',
+        'عمل مش محتاج فلوس'
+      ],
+      reason: 'the first six were here before and keep their places',
+    );
+    expect(
+      kGoodDeeds.skip(6).map((deed) => deed.titleAr),
+      [
+        'إفطار صائم',
+        'زيارة مريض',
+        'إماطة الأذى عن الطريق',
+        'الكلمة الطيبة',
+        'استغفار',
+        'دعاء لحد بتحبه',
+        'تعليم حد حاجة نافعة',
+        'إصلاح بين الناس',
+        'إكرام الضيف',
+        'العفو عمّن قدر عليه',
+        'قضاء حاجة حد',
+        'صلة الجار',
+      ],
+    );
+  });
+
+  test('every one of the eighteen comes up within one cycle', () {
+    final seen = <String>{};
+    for (var day = 0; day < kGoodDeeds.length; day++) {
+      seen.add(deedForDay(DateTime(2026, 3, 1 + day)).id);
+    }
+    expect(seen, hasLength(18));
+  });
+
   test('the list itself carries no ranking and no repeated id', () {
     final ids = kGoodDeeds.map((deed) => deed.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
