@@ -667,9 +667,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     _probeHadithCatalog();
     _openBooksIndex();
     widget.adhanController.addListener(_onAdhanChanged);
+    WidgetsBinding.instance.addObserver(this);
     widget.adhkarReminders.addListener(_onRemindersChanged);
     _update.addListener(_onUpdateChanged);
-    WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshPermissionState());
   }
 
