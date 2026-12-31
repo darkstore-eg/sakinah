@@ -13,6 +13,18 @@ import 'compass.dart';
 import 'day.dart';
 import 'mirror.dart';
 
+/// The line the section opens with: what this place is, and what it is
+/// not. Shown once, above both cards.
+const kHeartIntroAr =
+    'مساحة هادية ليك لوحدك. تسأل نفسك سؤال أو اتنين، وتلاقي عمل صغير '
+    'تعمله النهاردة. مفيش درجات ولا مقارنة، ومفيش حد بيشوف حاجة. '
+    'اللي مش عايز تجاوبه سيبه فاضي.';
+
+/// The line under the deed card: one deed a day, chosen by the date, and
+/// nothing more than a reminder.
+const kDeedLineAr =
+    'عمل واحد كل يوم، بيتغيّر مع التاريخ. مش فريضة ولا فتوى، مجرد تذكير.';
+
 /// The daily heart screen: today's check-in, today's good deed, and a
 /// short log of the days before.
 class HeartDailyScreen extends StatefulWidget {
@@ -179,16 +191,16 @@ class _HeartDailyScreenState extends State<HeartDailyScreen> {
                 child: Center(child: Text('…', style: SakinaType.body)),
               )
             else ...[
+              Text(
+                kHeartIntroAr,
+                style: SakinaType.body.copyWith(color: palette.muted),
+              ),
+              const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('مرآة القلب'),
               SakinaCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'مساحة ليك لوحدك. مفيش درجات ولا مقارنة، '
-                      'وأي سؤال مش عايز تجاوبه سيبه فاضي.',
-                      style: SakinaType.caption.copyWith(color: palette.muted),
-                    ),
                     for (final question in MirrorQuestion.values) ...[
                       const SizedBox(height: SakinaSpacing.md),
                       Text(
@@ -286,8 +298,7 @@ class _HeartDailyScreenState extends State<HeartDailyScreen> {
                       _PrimaryButton(label: 'عملته', onTap: _markDone),
                     const SizedBox(height: SakinaSpacing.sm),
                     Text(
-                      'الاقتراح بيتغير كل يوم من تاريخ اليوم، '
-                      'ومفيش ترتيب بين الأعمال.',
+                      kDeedLineAr,
                       style: SakinaType.caption.copyWith(color: palette.muted),
                     ),
                   ],
