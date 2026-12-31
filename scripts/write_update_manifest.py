@@ -66,6 +66,7 @@ def main(argv):
     parser.add_argument("--tag", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--changelog-file", required=True)
+    parser.add_argument("--asset", default="app-release.apk")
     parser.add_argument("--size-bytes", type=int, default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--minimum", default=None)
@@ -88,7 +89,7 @@ def main(argv):
         "minimum_supported_version": minimum,
         "download_url": (
             f"https://github.com/{args.repository}"
-            f"/releases/download/{args.tag}/app-release.apk"
+            f"/releases/download/{args.tag}/{args.asset}"
         ),
         "download_size_bytes": args.size_bytes,
         "changelog": read_changelog(args.changelog_file),
