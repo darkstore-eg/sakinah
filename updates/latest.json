@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "latest_version": "1.1.0",
-  "latest_version_code": 131,
+  "latest_version_code": 132,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-31/app-arm64-v8a-release.apk",
-  "download_size_bytes": 66976074,
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-32/Sakina-1.1.0-universal.apk",
+  "download_size_bytes": 106895729,
   "changelog": "• بوصلة الخير بقت ١٨ عمل، وكل يوم عمل مختلف\n• نبذة جديدة في أول قسم «القلب»\n• إعلانات وإشعارات بتوصلك من غير ما تحدّث التطبيق\n• تفسير السعدي وابن كثير بينزلوا من جوه التطبيق (اختياري)\n• تفسير الميسر جوه التطبيق تحت كل آية\n• زرار «تفسير» تحت الآية في المصحف",
   "release_date": "2026-12-31"
 }
