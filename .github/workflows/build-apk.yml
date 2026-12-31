@@ -350,13 +350,20 @@ jobs:
           retention-days: 90
 
       - name: collect what is new
-        # "What is new" is the commits since the previous apk release, not a
-        # hand-written note: a note written by hand drifts from what shipped.
+        # "What is new" is the commits since the previous apk release, unless
+        # the repo carries a hand-written list in updates/changelog-next.md:
+        # commit titles describe the work, not what a person needs to read.
         run: |
           set -euo pipefail
           PREV="$(git describe --tags --abbrev=0 --match 'apk-run-*' 2>/dev/null || true)"
           echo "previous apk release: ${PREV:-none}"
-          if [ -n "$PREV" ]; then
+          # A hand-written list wins when the repo carries one: the commits
+          # since the last release describe the work, not what a person
+          # installing the build needs to read.
+          if [ -s updates/changelog-next.md ]; then
+            echo "using the hand-written list in updates/changelog-next.md"
+            sed -n 's/^-[[:space:]]*//p' updates/changelog-next.md > "$RUNNER_TEMP/changelog.txt"
+          elif [ -n "$PREV" ]; then
             git log --no-merges --pretty=format:'%s' "$PREV..HEAD" > "$RUNNER_TEMP/changelog.txt"
           else
             git log --no-merges --max-count=15 --pretty=format:'%s' HEAD > "$RUNNER_TEMP/changelog.txt"
