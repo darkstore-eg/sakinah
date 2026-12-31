@@ -34,7 +34,8 @@ void main() {
     expect(facebook, 1);
   });
 
-  testWidgets('without an opener the row still taps, and says why nothing '
+  testWidgets(
+      'without an opener the row still taps, and says why nothing '
       'opened', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
