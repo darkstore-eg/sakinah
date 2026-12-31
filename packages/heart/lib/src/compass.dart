@@ -1,8 +1,8 @@
 /// بوصلة الخير: one good deed suggested for today, and the record of the
 /// ones done.
 ///
-/// The suggestion comes from a fixed list that ships inside the app, so it
-/// works with no network at all. Which deed a day gets is decided by the
+/// The suggestion comes from a fixed list of eighteen that ships inside the
+/// app, so it works with no network at all. Which deed a day gets is decided by the
 /// date itself, never by chance: the same date gives the same deed on
 /// every device, on every open, and it moves on when the date does.
 library;
@@ -55,6 +55,66 @@ const kGoodDeeds = <GoodDeed>[
     id: 'no_money',
     titleAr: 'عمل مش محتاج فلوس',
     noteAr: 'تشيل حاجة من الطريق، أو تبتسم في وش حد.',
+  ),
+  GoodDeed(
+    id: 'iftar_fasting',
+    titleAr: 'إفطار صائم',
+    noteAr: 'لو تقدر، إفطار لحد صايم النهاردة.',
+  ),
+  GoodDeed(
+    id: 'visit_sick',
+    titleAr: 'زيارة مريض',
+    noteAr: 'زيارة قصيرة، أو سؤال واطمنان.',
+  ),
+  GoodDeed(
+    id: 'remove_harm',
+    titleAr: 'إماطة الأذى عن الطريق',
+    noteAr: 'تشيل حاجة بتأذي الناس من الطريق.',
+  ),
+  GoodDeed(
+    id: 'kind_word',
+    titleAr: 'الكلمة الطيبة',
+    noteAr: 'كلمة حلوة لحد محتاجها.',
+  ),
+  GoodDeed(
+    id: 'istighfar',
+    titleAr: 'استغفار',
+    noteAr: 'دقيقة استغفار بالقلب أو باللسان.',
+  ),
+  GoodDeed(
+    id: 'dua_for_someone',
+    titleAr: 'دعاء لحد بتحبه',
+    noteAr: 'ادعي لحد بتحبه بالخير.',
+  ),
+  GoodDeed(
+    id: 'teach_something',
+    titleAr: 'تعليم حد حاجة نافعة',
+    noteAr: 'علّم حد حاجة بسيطة تعرفها.',
+  ),
+  GoodDeed(
+    id: 'reconcile',
+    titleAr: 'إصلاح بين الناس',
+    noteAr: 'كلمة تقرّب بين اتنين متخاصمين.',
+  ),
+  GoodDeed(
+    id: 'honor_guest',
+    titleAr: 'إكرام الضيف',
+    noteAr: 'استقبال طيب وقهوة لحد بيزورك.',
+  ),
+  GoodDeed(
+    id: 'forgive',
+    titleAr: 'العفو عمّن قدر عليه',
+    noteAr: 'تسامح حد زعّلك وانت قادر ترد.',
+  ),
+  GoodDeed(
+    id: 'meet_need',
+    titleAr: 'قضاء حاجة حد',
+    noteAr: 'خلّص مشوار أو حاجة حد محتاجها.',
+  ),
+  GoodDeed(
+    id: 'neighbor',
+    titleAr: 'صلة الجار',
+    noteAr: 'اطمن على جارك أو ابعتله حاجة.',
   ),
 ];
 
