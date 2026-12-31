@@ -74,6 +74,11 @@ dependencies:
   sakina_books_search:
     path: ../../packages/books_search
   url_launcher: ^6.3.3
+  # The one local notification an announcement can ask for (`notify: true`
+  # in the remote config). It is the same plugin the adhan uses, on its own
+  # channel: nothing leaves the phone, there is no push service and no
+  # server. See `docs/REMOTE_CONFIG.md`.
+  flutter_local_notifications: ^23.2.0
   share_plus: ^13.3.1
 
 dev_dependencies:
