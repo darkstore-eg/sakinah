@@ -73,10 +73,7 @@ final class PacksHost {
     final store = PackStore(root: packsRoot);
     final manager = PackManager(
       store: store,
-      downloader: PackDownloader(
-        get: HttpPackGet().call,
-        directory: packsRoot,
-      ),
+      downloader: PackDownloader(get: HttpPackGet().call, directory: packsRoot),
       catalogUrl: catalogUrl,
       catalogFetch: _fetchCatalog,
       catalogCachePath: '${packsRoot.path}/catalog.json',
@@ -175,10 +172,24 @@ final class PacksHost {
 
   /// The text of one ayah, or null when this edition has no row for it or
   /// is not on the device.
-  String? textFor({required String editionId, required int sura, required int aya}) {
+  String? textFor({
+    required String editionId,
+    required int sura,
+    required int aya,
+  }) {
     final library = tafsir;
     if (library == null) return null;
     return library.textFor(editionId: editionId, sura: sura, aya: aya);
+  }
+
+  /// The run of ayat an edition's text covers, when it explains a group of
+  /// them together. Null when the text is this ayah's alone.
+  ({int from, int to})? coveredAyat({
+    required String editionId,
+    required int sura,
+    required int aya,
+  }) {
+    return tafsir?.coveredAyat(editionId: editionId, sura: sura, aya: aya);
   }
 
   /// The credit line for one edition, for «عن التطبيق».
@@ -190,7 +201,8 @@ final class PacksHost {
   }
 
   static Future<String> _fetchCatalog(Uri url) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15);
     try {
       final request = await client.getUrl(url);
       final response = await request.close();
