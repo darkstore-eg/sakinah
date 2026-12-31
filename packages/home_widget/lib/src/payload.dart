@@ -159,6 +159,10 @@ WidgetPayload? buildWidgetPayload({
     built.add(
       WidgetDay(
         date: date,
+        // The Hijri line is the app's own: the same call, with the same
+        // adjustment setting, that the home screen makes. The widget shows
+        // this string and never derives a date itself, so the two cannot
+        // disagree about which day it is.
         hijriLabel: format.hijri(
           HijriDate.fromGregorian(
             date,

@@ -31,8 +31,27 @@ void main() {
       expect(day.minutes[Prayer.asr], 886);
       expect(day.clocks[Prayer.fajr], '٥:١٨ ص');
       expect(day.clocks[Prayer.asr], '٢:٤٦ م');
+      // 2026-12-30 is 21 Rajab 1448 in the pinned Umm al-Qura table the
+      // whole repo uses (prayer_logic/test/prayer_logic_test.dart).
       expect(day.hijriLabel, '٢١ رجب ١٤٤٨ هـ');
     });
+
+    test(
+      'the Hijri line turns over with the date, and it is the app\'s own',
+      () {
+        final payload = _payload();
+        expect(payload.days.first.isoDate, '2026-12-30');
+        expect(payload.days.first.hijriLabel, '٢١ رجب ١٤٤٨ هـ');
+        expect(payload.days[1].isoDate, '2026-12-31');
+        expect(payload.days[1].hijriLabel, '٢٢ رجب ١٤٤٨ هـ');
+        // Not a second calculation: exactly the call the home screen makes.
+        expect(
+          payload.days[1].hijriLabel,
+          DisplayFormat.fromSettings(const AppSettings())
+              .hijri(HijriDate.fromGregorian(DateTime(2026, 12, 31))),
+        );
+      },
+    );
 
     test('follows the settings the person chose, not the defaults', () {
       const settings = AppSettings(use24Hour: true, arabicDigits: false);
