@@ -60,6 +60,7 @@ SettingsValues settingsValuesFor({
   String? downloadNote,
   String? customSoundLabel,
   String? importError,
+  List<String> tafsirCredits = const <String>[],
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -82,6 +83,7 @@ SettingsValues settingsValuesFor({
   downloadNote: downloadNote,
   customSoundLabel: customSoundLabel,
   importError: importError,
+  tafsirCredits: tafsirCredits,
 );
 
 /// The options behind each settings row.
