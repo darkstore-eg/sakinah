@@ -80,8 +80,7 @@ final class ZakatInput {
   /// Debts due now. Not a future instalment.
   final double debts;
 
-  double get goldValue =>
-      goldGrams * goldKarat.purity * goldPricePerGram;
+  double get goldValue => goldGrams * goldKarat.purity * goldPricePerGram;
 
   double get silverValue =>
       silverGrams * silverPurity.purity * silverPricePerGram;
@@ -135,7 +134,8 @@ ZakatResult calculateZakat(ZakatInput input) {
   final net = total - input.debts;
   final netWealth = net < 0 ? 0.0 : net;
   final nisab = input.nisab;
-  final meets = input.goldPricePerGram > 0 && netWealth >= nisab && netWealth > 0;
+  final meets =
+      input.goldPricePerGram > 0 && netWealth >= nisab && netWealth > 0;
   return ZakatResult(
     input: input,
     goldValue: goldValue,

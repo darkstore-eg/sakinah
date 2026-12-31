@@ -17,6 +17,16 @@ import 'dart:convert';
 /// ```
 ///
 /// [tryParse] is strict about everything that decides an update and
+/// One APK a manifest points at.
+final class UpdateAsset {
+  const UpdateAsset({required this.url, this.sizeBytes});
+
+  final Uri url;
+
+  /// The published size in bytes, when the manifest carries one.
+  final int? sizeBytes;
+}
+
 /// ignores keys it does not know: a manifest this build cannot fully
 /// understand is no manifest at all, because "no update known" is the only
 /// safe answer to data that may be newer than the reader.
@@ -27,6 +37,7 @@ final class UpdateManifest {
     this.latestVersionCode,
     this.downloadUrl,
     this.downloadSizeBytes,
+    this.downloadByAbi = const <String, UpdateAsset>{},
     this.changelog,
     this.releaseDate,
   });
@@ -48,6 +59,25 @@ final class UpdateManifest {
 
   /// HTTPS URL of the APK to download. Anything else is rejected.
   final Uri? downloadUrl;
+
+  /// The same build split by ABI, when the manifest names them: `arm64-v8a`
+  /// and `armeabi-v7a` are the keys the app asks for. Empty on a manifest
+  /// that predates them, and then [downloadUrl] is the only file.
+  final Map<String, UpdateAsset> downloadByAbi;
+
+  /// The file to fetch on a phone whose primary ABI is [abi]: the file for
+  /// that ABI when the manifest names one, and the universal file otherwise.
+  /// A 32-bit phone that is handed the arm64 build cannot install it at all,
+  /// so this never guesses.
+  UpdateAsset? assetFor(String? abi) {
+    if (abi != null) {
+      final exact = downloadByAbi[abi];
+      if (exact != null) return exact;
+    }
+    final fallback = downloadUrl;
+    if (fallback == null) return null;
+    return UpdateAsset(url: fallback, sizeBytes: downloadSizeBytes);
+  }
 
   /// Size of the published APK in bytes, when the manifest carries one.
   /// The in-app download compares the file it got against this: a file that
@@ -121,14 +151,45 @@ final class UpdateManifest {
       size = null;
     }
 
+    // The per-ABI files are optional: a manifest that names none is read
+    // exactly as before, and one entry that fails the HTTPS rule is dropped
+    // rather than taking the whole update away.
+    final byAbi = <String, UpdateAsset>{};
+    final rawByAbi = decoded['download_by_abi'];
+    if (rawByAbi is Map<Object?, Object?>) {
+      for (final entry in rawByAbi.entries) {
+        final key = _text(entry.key);
+        final value = entry.value;
+        if (key == null || value is! Map<Object?, Object?>) continue;
+        final asset = _asset(value);
+        if (asset != null) byAbi[key] = asset;
+      }
+    }
+
     return UpdateManifest(
       latestVersion: latest,
       minimumSupportedVersion: minimum,
       latestVersionCode: code,
       downloadUrl: url,
       downloadSizeBytes: size,
+      downloadByAbi: byAbi,
       changelog: _text(decoded['changelog']),
       releaseDate: _date(_text(decoded['release_date'])),
+    );
+  }
+
+  /// One APK the manifest points at: the HTTPS link and the size the app
+  /// checks the downloaded file against.
+  static UpdateAsset? _asset(Map<Object?, Object?> raw) {
+    final text = _text(raw['url']);
+    if (text == null) return null;
+    final uri = Uri.tryParse(text);
+    if (uri == null || !uri.isAbsolute || !uri.isScheme('https')) return null;
+    if (uri.host.isEmpty) return null;
+    final rawSize = raw['size_bytes'];
+    return UpdateAsset(
+      url: uri,
+      sizeBytes: rawSize is int && rawSize > 0 ? rawSize : null,
     );
   }
 

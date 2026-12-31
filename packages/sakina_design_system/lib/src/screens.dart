@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -627,8 +628,10 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
     }
     final held = _held;
     if (held != null) {
-      final left =
-          shortestArcDegrees(from: held, to: _normaliseAngle(heading)).abs();
+      final left = shortestArcDegrees(
+        from: held,
+        to: _normaliseAngle(heading),
+      ).abs();
       if (left < _holdLeaveDegrees) return held;
       _held = null;
     }
@@ -754,9 +757,9 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
   }
 }
 
-String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
-      (c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c,
-    ));
+String _toArabicIndic(String value) => String.fromCharCodes(
+      value.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c),
+    );
 
 /// Any angle as 0..360, so a needle angle and a bearing can be compared.
 double _normaliseAngle(double degrees) => (degrees % 360 + 360) % 360;
@@ -920,8 +923,14 @@ class _CompassPainter extends CustomPainter {
     _cube(canvas, c + _unit(ka) * (r - 58), 9);
     // The bearing sits outside the cube, not next to it: at 18 px the two
     // ran together and read as one gold block with a number on it.
-    _text(canvas, kaabaLabel, c + _unit(ka) * (r - 30), palette.gold, 11,
-        bold: true);
+    _text(
+      canvas,
+      kaabaLabel,
+      c + _unit(ka) * (r - 30),
+      palette.gold,
+      11,
+      bold: true,
+    );
 
     // The needle: where the phone points. The only thing that moves, so it
     // reaches the Kaaba only when the phone really is facing it.
@@ -945,8 +954,9 @@ class _CompassPainter extends CustomPainter {
         c,
         c - u * 26,
         Paint()
-          ..color = (aligned ? palette.mint : palette.onDeepGreen)
-              .withValues(alpha: 0.7)
+          ..color = (aligned ? palette.mint : palette.onDeepGreen).withValues(
+            alpha: 0.7,
+          )
           ..strokeWidth = 1.5,
       );
       canvas.drawCircle(c - u * 26, 3.5, Paint()..color = color);
@@ -1031,9 +1041,8 @@ class SakinaCityPickerScreen extends StatelessWidget {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: SakinaSpacing.sm,
-                    ),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
                     itemCount: cities.length,
                     itemBuilder: (context, index) {
                       final city = cities[index];
@@ -1056,9 +1065,8 @@ class SakinaCityPickerScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           city.governorateAr,
-                          style: SakinaType.caption.copyWith(
-                            color: palette.muted,
-                          ),
+                          style:
+                              SakinaType.caption.copyWith(color: palette.muted),
                         ),
                         onTap: () {
                           onSelect(city.id);
@@ -1122,6 +1130,7 @@ class SakinaShell extends StatefulWidget {
     this.onAdhanToggle,
     this.onAdhanSound,
     this.onAdhanDuration,
+    this.onOpenAdhanSound,
     this.onPreviewAdhanSound,
     this.onRecordAdhan,
     this.onImportAdhan,
@@ -1207,6 +1216,10 @@ class SakinaShell extends StatefulWidget {
 
   /// Called with the chosen alert duration: `10s`, `28s` or `full`.
   final void Function(String durationId)? onAdhanDuration;
+
+  /// Opens «صوت الأذان» on a screen of its own. Null leaves the sound list
+  /// inline in settings.
+  final VoidCallback? onOpenAdhanSound;
   final void Function(String soundId)? onPreviewAdhanSound;
   final VoidCallback? onRecordAdhan;
   final VoidCallback? onImportAdhan;
@@ -1447,6 +1460,7 @@ class _SakinaShellState extends State<SakinaShell> {
           onAdhanToggle: widget.onAdhanToggle,
           onAdhanSound: widget.onAdhanSound,
           onAdhanDuration: widget.onAdhanDuration,
+          onOpenAdhanSound: widget.onOpenAdhanSound,
           onPreviewAdhanSound: widget.onPreviewAdhanSound,
           onRecordAdhan: widget.onRecordAdhan,
           onImportAdhan: widget.onImportAdhan,

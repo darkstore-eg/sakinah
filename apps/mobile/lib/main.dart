@@ -1445,33 +1445,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         adhanNote: _adhanNote,
         notificationsAllowed: _notificationsAllowed,
         exactAlarmsAllowed: _exactAlarmsAllowed,
-        adhanSounds: [
-          for (final sound in adhan.AdhanSound.values)
-            // «تسجيلي» appears only once the user has a recording: a choice
-            // that cannot work is worse than no choice.
-            if (sound != adhan.AdhanSound.custom ||
-                widget.adhanController.preferences.customRecordingId != null)
-              SakinaChoice(
-                id: sound.id,
-                label: sound.labelAr,
-                note: sound.noteAr,
-                group: sound.groupAr,
-              ),
-        ],
+        adhanSounds: _adhanSoundChoices(),
         adhanSoundId: widget.adhanController.preferences.sound.id,
-        adhanDurations: [
-          for (final duration in adhan.AdhanDuration.values)
-            SakinaChoice(
-              id: duration.id,
-              label: duration.labelAr,
-              note: switch (duration) {
-                adhan.AdhanDuration.ten => 'رنّة قصيرة تكفي تنبّهك',
-                adhan.AdhanDuration.cut => 'نصف دقيقة — نفس الصوت المسجّل',
-                adhan.AdhanDuration.full =>
-                  'الأذان كامل (٢–٣ دقايق)، بيتنزّل مرة واحدة على الموبايل',
-              },
-            ),
-        ],
+        adhanDurations: _adhanDurationChoices(),
         adhanDurationId: widget.adhanController.preferences.duration.id,
         downloadNote: _downloadNote,
         customSoundLabel: widget.adhanController.customSoundLabel,
@@ -1483,6 +1459,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onAdhanToggle: _toggleAdhan,
       onAdhanSound: _setAdhanSound,
       onAdhanDuration: _setAdhanDuration,
+      onOpenAdhanSound: _openAdhanSound,
       onPreviewAdhanSound: _previewAdhanSound,
       onRecordAdhan: _openRecorder,
       onImportAdhan: _importAdhan,
@@ -1497,8 +1474,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onOpenFacebook: () => _openLink(kBixelFacebookUrl),
       onOpenPrivacy: () => _openLink(kPrivacyUrl),
       onOpenTerms: () => _openLink(kTermsUrl),
-      onContactDeveloper: () => _openLink(_mailto(kContactSubject)),
-      onContribute: () => _openLink(_mailto(kContributeSubject)),
+      onContactDeveloper: () =>
+          _openContact(title: 'تواصل مع المطور', subject: kContactSubject),
+      onContribute: () =>
+          _openContact(title: 'ساهم في سكينة', subject: kContributeSubject),
     );
   }
 
@@ -1926,6 +1905,74 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   /// the same thread.
   String _mailto(String subject) =>
       'mailto:$kSupportEmail?subject=${Uri.encodeComponent(subject)}';
+
+  /// The sounds this build can play. «تسجيلي» appears only once the person
+  /// has a recording: a choice that cannot work is worse than no choice.
+  List<SakinaChoice> _adhanSoundChoices() => [
+    for (final sound in adhan.AdhanSound.values)
+      if (sound != adhan.AdhanSound.custom ||
+          widget.adhanController.preferences.customRecordingId != null)
+        SakinaChoice(
+          id: sound.id,
+          label: sound.labelAr,
+          note: sound.noteAr,
+          group: sound.groupAr,
+        ),
+  ];
+
+  List<SakinaChoice> _adhanDurationChoices() => [
+    for (final duration in adhan.AdhanDuration.values)
+      SakinaChoice(
+        id: duration.id,
+        label: duration.labelAr,
+        note: switch (duration) {
+          adhan.AdhanDuration.ten => 'رنّة قصيرة تكفي تنبّهك',
+          adhan.AdhanDuration.cut => 'نصف دقيقة — نفس الصوت المسجّل',
+          adhan.AdhanDuration.full =>
+            'الأذان كامل (٢–٣ دقايق)، بيتنزّل مرة واحدة على الموبايل',
+        },
+      ),
+  ];
+
+  /// Opens «صوت الأذان» on a screen of its own: the list of sounds, the
+  /// duration, the recorder and the import, instead of all of it sitting in
+  /// the settings page.
+  void _openAdhanSound() {
+    final preferences = widget.adhanController.preferences;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaAdhanSoundScreen(
+          sounds: _adhanSoundChoices(),
+          soundId: preferences.sound.id,
+          durations: _adhanDurationChoices(),
+          durationId: preferences.duration.id,
+          downloadNote: _downloadNote,
+          customSoundLabel: widget.adhanController.customSoundLabel,
+          importError: widget.adhanController.importError,
+          onSound: _setAdhanSound,
+          onPreviewSound: _previewAdhanSound,
+          onDuration: _setAdhanDuration,
+          onRecord: _openRecorder,
+          onImport: _importAdhan,
+        ),
+      ),
+    );
+  }
+
+  /// Opens the address screen: the email in text, a copy button that works
+  /// with no mail app installed, and the mail app as one option.
+  void _openContact({required String title, required String subject}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaContactScreen(
+          title: title,
+          email: kSupportEmail,
+          subject: subject,
+          onOpenMail: () => _openLink(_mailto(subject)),
+        ),
+      ),
+    );
+  }
 
   /// Opens the studio's site from the credit in settings. When the phone has
   /// nothing to open a link with, the row says so instead of swallowing the

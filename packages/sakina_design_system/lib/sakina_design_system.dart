@@ -11,4 +11,6 @@ export 'src/theme.dart';
 export 'src/components.dart';
 export 'src/screens.dart';
 export 'src/settings_screens.dart';
+export 'src/adhan_sound_screen.dart';
+export 'src/contact_screen.dart';
 export 'package:sakina_qibla_compass/qibla_compass.dart' show CompassStatus;

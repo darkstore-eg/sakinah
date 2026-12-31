@@ -68,6 +68,13 @@ def main(argv):
     parser.add_argument("--changelog-file", required=True)
     parser.add_argument("--asset", default="app-release.apk")
     parser.add_argument("--size-bytes", type=int, default=None)
+    # One file per ABI, so the app fetches the build for the phone it is on
+    # instead of the universal one: the arm64 file is 40 MiB smaller, and a
+    # 32-bit phone cannot install it at all.
+    parser.add_argument("--asset-arm64", default=None)
+    parser.add_argument("--size-arm64", type=int, default=None)
+    parser.add_argument("--asset-armv7", default=None)
+    parser.add_argument("--size-armv7", type=int, default=None)
     parser.add_argument("--out", required=True)
     parser.add_argument("--minimum", default=None)
     parser.add_argument("--date", default=None)
@@ -82,6 +89,24 @@ def main(argv):
     if not SEMVER.match(minimum):
         sys.exit(f"minimum supported version is not SemVer: {minimum!r}")
 
+    def url_for(asset):
+        return (
+            f"https://github.com/{args.repository}"
+            f"/releases/download/{args.tag}/{asset}"
+        )
+
+    by_abi = {}
+    if args.asset_arm64:
+        by_abi["arm64-v8a"] = {
+            "url": url_for(args.asset_arm64),
+            "size_bytes": args.size_arm64,
+        }
+    if args.asset_armv7:
+        by_abi["armeabi-v7a"] = {
+            "url": url_for(args.asset_armv7),
+            "size_bytes": args.size_armv7,
+        }
+
     manifest = {
         "schema": 1,
         "latest_version": args.version_name,
@@ -95,6 +120,8 @@ def main(argv):
         "changelog": read_changelog(args.changelog_file),
         "release_date": args.date or datetime.date.today().isoformat(),
     }
+    if by_abi:
+        manifest["download_by_abi"] = by_abi
 
     out = pathlib.Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

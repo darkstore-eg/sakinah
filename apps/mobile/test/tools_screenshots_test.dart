@@ -27,18 +27,14 @@ Future<void> _loadFamily(String family, List<String> paths) async {
   for (final path in paths) {
     final file = File(path);
     if (!file.existsSync()) continue;
-    loader.addFont(
-      Future.value(ByteData.view(file.readAsBytesSync().buffer)),
-    );
+    loader.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
   }
   await loader.load();
 }
 
 Future<void> _capture(WidgetTester tester, String name) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = await tester.runAsync(
-    () => boundary.toImage(pixelRatio: 2.4),
-  );
+  final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 2.4));
   final bytes = await tester.runAsync(
     () => image!.toByteData(format: ui.ImageByteFormat.png),
   );

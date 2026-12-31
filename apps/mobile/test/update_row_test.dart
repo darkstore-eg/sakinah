@@ -59,6 +59,12 @@ final class _FakeInstaller implements UpdateInstaller {
   @override
   bool supported;
 
+  /// What the fake phone reports as its primary ABI.
+  String? abiName;
+
+  @override
+  Future<String?> abi() async => abiName;
+
   bool canInstall;
   int downloadCalls = 0;
   int installs = 0;

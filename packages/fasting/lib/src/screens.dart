@@ -52,7 +52,7 @@ class FastingScreen extends StatefulWidget {
   /// schedule; a build without notifications leaves it null and the screen
   /// still works.
   final Future<void> Function(FastingPreferences preferences)?
-  onPreferencesChanged;
+      onPreferencesChanged;
 
   @override
   State<FastingScreen> createState() => _FastingScreenState();

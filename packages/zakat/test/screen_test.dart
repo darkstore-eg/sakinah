@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_zakat/sakina_zakat.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
-  locale: const Locale('ar'),
-  home: Directionality(textDirection: TextDirection.rtl, child: child),
-);
+      locale: const Locale('ar'),
+      home: Directionality(textDirection: TextDirection.rtl, child: child),
+    );
 
 /// A tall surface, so the whole form is laid out at once and the result card
 /// is in the tree without scrolling the test through it.

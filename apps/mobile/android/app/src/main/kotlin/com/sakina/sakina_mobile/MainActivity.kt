@@ -89,6 +89,13 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(true)
                     }
+                    // Which APK to fetch: the manifest carries a file per
+                    // ABI, and the one for this phone is 40 MiB smaller than
+                    // the universal build. Read from the platform because
+                    // Dart has no way to ask the device.
+                    "abi" -> result.success(
+                        android.os.Build.SUPPORTED_ABIS?.firstOrNull() ?: "",
+                    )
                     "install" -> result.success(installUpdate())
                     "cancel" -> {
                         cancelDownload()

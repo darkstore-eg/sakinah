@@ -436,6 +436,10 @@ jobs:
             --changelog-file "$RUNNER_TEMP/changelog.txt" \
             --asset "$(basename "$APK")" \
             --size-bytes "$(stat -c%s "$APK")" \
+            --asset-arm64 "Sakina-${{ steps.appversion.outputs.name }}.apk" \
+            --size-arm64 "$(stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk")" \
+            --asset-armv7 "Sakina-${{ steps.appversion.outputs.name }}-armv7.apk" \
+            --size-armv7 "$(stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk")" \
             --out updates/latest.json
 
       - name: commit the manifest

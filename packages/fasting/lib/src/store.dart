@@ -18,7 +18,7 @@ abstract interface class KeyValueStore {
 /// In-memory store for tests and for a build with no persistence.
 final class InMemoryKeyValueStore implements KeyValueStore {
   InMemoryKeyValueStore([Map<String, String>? seed])
-    : _values = <String, String>{...?seed};
+      : _values = <String, String>{...?seed};
 
   final Map<String, String> _values;
 

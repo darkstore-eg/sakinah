@@ -75,7 +75,13 @@ ThemeData sakinaTheme({Brightness brightness = Brightness.light}) {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(SakinaRadius.md),
         ),
-        textStyle: SakinaType.section,
+        // The same fallback the text theme names: a style passed here
+        // replaces the theme's, and without it a button label is the one
+        // place on the page that loses the Latin face for «( ) %» and the
+        // like.
+        textStyle: SakinaType.section.copyWith(
+          fontFamilyFallback: const <String>['Roboto', 'RobotoLatin'],
+        ),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

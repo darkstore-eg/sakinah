@@ -163,10 +163,12 @@ jobs:
           AAB=apps/mobile/build/app/outputs/bundle/release/app-release.aab
           ls -l "$AAB"
           sha256sum "$AAB"
-          META=apps/mobile/build/app/outputs/bundle/release/output-metadata.json
+          # An .aab has no output-metadata.json: that file belongs to APK
+          # outputs. The version code is read from the bundle's own protobuf
+          # manifest, which is the number Play will see.
           echo "== version code in the bundle"
-          cat "$META"
-          CODE="$(sed -n 's/.*"versionCode":[[:space:]]*\([0-9]*\).*/\1/p' "$META" | head -1)"
+          python3 scripts/aab_version_code.py "$AAB" | tee "$RUNNER_TEMP/aab_version.txt"
+          CODE="$(cut -d' ' -f1 < "$RUNNER_TEMP/aab_version.txt")"
           echo "versionCode=$CODE (pubspec declares +${{ steps.appversion.outputs.declared_code }})"
           if [ -z "$CODE" ] || [ "$CODE" -le "${{ steps.appversion.outputs.declared_code }}" ]; then
             echo "::error::the bundle carries versionCode '$CODE', which is not above the pubspec code +${{ steps.appversion.outputs.declared_code }}: Play would refuse it as not newer"

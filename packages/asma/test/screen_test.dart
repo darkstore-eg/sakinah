@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_asma/sakina_asma.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
-  locale: const Locale('ar'),
-  home: Directionality(textDirection: TextDirection.rtl, child: child),
-);
+      locale: const Locale('ar'),
+      home: Directionality(textDirection: TextDirection.rtl, child: child),
+    );
 
 void _tallSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 9000);

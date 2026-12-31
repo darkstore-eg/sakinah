@@ -6,14 +6,7 @@ import 'components.dart';
 import 'tokens.dart';
 
 /// A row in the settings screen that opens a list of choices.
-enum SettingsField {
-  city,
-  method,
-  madhab,
-  theme,
-  textSize,
-  hijriAdjustment,
-}
+enum SettingsField { city, method, madhab, theme, textSize, hijriAdjustment }
 
 /// One prayer's notification switch.
 class AdhanToggle {
@@ -196,6 +189,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onAdhanSound,
     this.onPreviewAdhanSound,
     this.onAdhanDuration,
+    this.onOpenAdhanSound,
     this.onRecordAdhan,
     this.onImportAdhan,
     this.onTestAdhan,
@@ -222,6 +216,11 @@ class SakinaSettingsScreen extends StatelessWidget {
   /// Called with the chosen duration id: `10s`, `28s` or `full`.
   final void Function(String durationId)? onAdhanDuration;
   final void Function(String soundId)? onPreviewAdhanSound;
+
+  /// Opens «صوت الأذان»: the sound, its duration, and the recorder, on a
+  /// screen of their own. Null leaves the card as the list it used to be, so
+  /// a caller that has no route to push keeps working.
+  final VoidCallback? onOpenAdhanSound;
   final VoidCallback? onRecordAdhan;
   final VoidCallback? onImportAdhan;
   final VoidCallback? onTestAdhan;
@@ -434,176 +433,25 @@ class SakinaSettingsScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
               child: Column(
                 children: [
-                  if (values.adhanSounds.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        SakinaSpacing.md,
-                        SakinaSpacing.sm,
-                        SakinaSpacing.md,
-                        0,
+                  if (onOpenAdhanSound != null)
+                    ListTile(
+                      minTileHeight: SakinaSpacing.minTouch,
+                      leading: Icon(
+                        Icons.notifications_active_outlined,
+                        color: palette.green,
                       ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          'صوت التنبيه',
-                          style: SakinaType.caption.copyWith(
-                            color: palette.muted,
-                          ),
+                      title: Text('صوت الأذان', style: SakinaType.body),
+                      subtitle: Text(
+                        _adhanSoundSummary(values),
+                        style: SakinaType.caption.copyWith(
+                          color: palette.muted,
                         ),
                       ),
-                    ),
-                    for (var i = 0; i < values.adhanSounds.length; i++)
-                      ...() {
-                        final sound = values.adhanSounds[i];
-                        final previous =
-                            i == 0 ? null : values.adhanSounds[i - 1].group;
-                        final tiles = <Widget>[];
-                        if (sound.group != null && sound.group != previous) {
-                          tiles.add(
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                SakinaSpacing.md,
-                                SakinaSpacing.sm,
-                                SakinaSpacing.md,
-                                0,
-                              ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  sound.group!,
-                                  style: SakinaType.caption.copyWith(
-                                    color: palette.green,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                        tiles.add(
-                          ListTile(
-                            minTileHeight: SakinaSpacing.minTouch,
-                            title: Text(sound.label, style: SakinaType.body),
-                            subtitle: sound.note == null
-                                ? null
-                                : Text(
-                                    sound.note!,
-                                    style: SakinaType.caption.copyWith(
-                                      color: palette.muted,
-                                    ),
-                                  ),
-                            trailing: sound.id == values.adhanSoundId
-                                ? Icon(Icons.check_circle, color: palette.green)
-                                : const Icon(Icons.circle_outlined),
-                            onTap: onAdhanSound == null
-                                ? null
-                                : () {
-                                    onAdhanSound!(sound.id);
-                                    onPreviewAdhanSound?.call(sound.id);
-                                  },
-                          ),
-                        );
-                        return tiles;
-                      }(),
-                    const Divider(height: 1),
-                  ],
-                  if (values.adhanDurations.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        SakinaSpacing.md,
-                        SakinaSpacing.sm,
-                        SakinaSpacing.md,
-                        0,
-                      ),
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          'مدة التنبيه',
-                          style: SakinaType.caption.copyWith(
-                            color: palette.muted,
-                          ),
-                        ),
-                      ),
-                    ),
-                    for (final duration in values.adhanDurations)
-                      ListTile(
-                        minTileHeight: SakinaSpacing.minTouch,
-                        title: Text(duration.label, style: SakinaType.body),
-                        subtitle: duration.note == null
-                            ? null
-                            : Text(
-                                duration.note!,
-                                style: SakinaType.caption.copyWith(
-                                  color: palette.muted,
-                                ),
-                              ),
-                        trailing: duration.id == values.adhanDurationId
-                            ? Icon(Icons.check_circle, color: palette.green)
-                            : const Icon(Icons.circle_outlined),
-                        onTap: onAdhanDuration == null
-                            ? null
-                            : () => onAdhanDuration!(duration.id),
-                      ),
-                    if (values.downloadNote != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          SakinaSpacing.md,
-                          0,
-                          SakinaSpacing.md,
-                          SakinaSpacing.sm,
-                        ),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            values.downloadNote!,
-                            style: SakinaType.caption.copyWith(
-                              color: palette.green,
-                            ),
-                          ),
-                        ),
-                      ),
-                    const Divider(height: 1),
-                  ],
-                  ListTile(
-                    minTileHeight: SakinaSpacing.minTouch,
-                    leading:
-                        Icon(Icons.mic_none_outlined, color: palette.green),
-                    title: Text('سجّل أذانك', style: SakinaType.body),
-                    subtitle: Text(
-                      values.customSoundLabel == null
-                          ? 'سجّل بصوتك واستخدمه في التنبيه — بيتخزن على الموبايل بس'
-                          : 'عندك: ${values.customSoundLabel}',
-                      style: SakinaType.caption.copyWith(color: palette.muted),
-                    ),
-                    trailing: TextButton(
-                      onPressed: onRecordAdhan,
-                      child: const Text('افتح'),
-                    ),
-                  ),
-                  ListTile(
-                    minTileHeight: SakinaSpacing.minTouch,
-                    leading: Icon(
-                      Icons.library_music_outlined,
-                      color: palette.green,
-                    ),
-                    title: Text(
-                      'اختار ملف أذان من الجهاز',
-                      style: SakinaType.body,
-                    ),
-                    subtitle: Text(
-                      values.importError ??
-                          'mp3 أو wav أو m4a، والحد الأقصى ٢٠ ميجا',
-                      style: SakinaType.caption.copyWith(
-                        color: values.importError == null
-                            ? palette.muted
-                            : palette.green,
-                      ),
-                    ),
-                    trailing: TextButton(
-                      onPressed: onImportAdhan,
-                      child: const Text('اختار'),
-                    ),
-                  ),
+                      trailing: Icon(Icons.chevron_left, color: palette.muted),
+                      onTap: onOpenAdhanSound,
+                    )
+                  else
+                    ..._adhanSoundList(context),
                   const Divider(height: 1),
                   Padding(
                     padding: const EdgeInsets.all(SakinaSpacing.md),
@@ -924,6 +772,49 @@ class SakinaSettingsScreen extends StatelessWidget {
     );
   }
 
+  /// The sound and the duration in one line: what the person chose, in the
+  /// place where they would look for it.
+  String _adhanSoundSummary(SettingsValues values) {
+    String? labelOf(List<SakinaChoice> choices, String? id) {
+      for (final choice in choices) {
+        if (choice.id == id) return choice.label;
+      }
+      return null;
+    }
+
+    final sound = labelOf(values.adhanSounds, values.adhanSoundId);
+    final duration = labelOf(values.adhanDurations, values.adhanDurationId);
+    return [sound, duration].whereType<String>().join(' • ');
+  }
+
+  /// The choice list as it used to sit in the card, for a caller that has no
+  /// screen to open. It is the same rows [SakinaAdhanSoundScreen] shows.
+  List<Widget> _adhanSoundList(BuildContext context) {
+    final palette = context.palette;
+    return [
+      for (final sound in values.adhanSounds)
+        ListTile(
+          minTileHeight: SakinaSpacing.minTouch,
+          title: Text(sound.label, style: SakinaType.body),
+          subtitle: sound.note == null
+              ? null
+              : Text(
+                  sound.note!,
+                  style: SakinaType.caption.copyWith(color: palette.muted),
+                ),
+          trailing: sound.id == values.adhanSoundId
+              ? Icon(Icons.check_circle, color: palette.green)
+              : const Icon(Icons.circle_outlined),
+          onTap: onAdhanSound == null
+              ? null
+              : () {
+                  onAdhanSound!(sound.id);
+                  onPreviewAdhanSound?.call(sound.id);
+                },
+        ),
+    ];
+  }
+
   VoidCallback? _field(SettingsField field) =>
       onFieldTap == null ? null : () => onFieldTap!(field);
 
@@ -1120,9 +1011,7 @@ class SakinaSupportScreen extends StatelessWidget {
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('تواصل مع المطور'),
               SakinaCard(
-                padding: const EdgeInsets.symmetric(
-                  vertical: SakinaSpacing.xs,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
                 child: Column(
                   children: [
                     ListTile(
@@ -1140,10 +1029,7 @@ class SakinaSupportScreen extends StatelessWidget {
                           color: palette.muted,
                         ),
                       ),
-                      trailing: Icon(
-                        Icons.chevron_left,
-                        color: palette.muted,
-                      ),
+                      trailing: Icon(Icons.chevron_left, color: palette.muted),
                       onTap: onContact,
                     ),
                   ],
@@ -1152,9 +1038,7 @@ class SakinaSupportScreen extends StatelessWidget {
               const SizedBox(height: SakinaSpacing.lg),
               const SectionTitle('ساعد التطبيق ينتشر'),
               SakinaCard(
-                padding: const EdgeInsets.symmetric(
-                  vertical: SakinaSpacing.xs,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
                 child: Column(
                   children: [
                     ListTile(
@@ -1167,10 +1051,7 @@ class SakinaSupportScreen extends StatelessWidget {
                           color: palette.muted,
                         ),
                       ),
-                      trailing: Icon(
-                        Icons.chevron_left,
-                        color: palette.muted,
-                      ),
+                      trailing: Icon(Icons.chevron_left, color: palette.muted),
                       onTap: onShare,
                     ),
                   ],

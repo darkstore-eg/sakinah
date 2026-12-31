@@ -18,9 +18,9 @@ enum FastingMark {
   final String labelAr;
 
   static FastingMark fromId(Object? raw) => values.firstWhere(
-    (mark) => mark.name == raw,
-    orElse: () => FastingMark.none,
-  );
+        (mark) => mark.name == raw,
+        orElse: () => FastingMark.none,
+      );
 }
 
 /// The hour the reminder fires the night before, in minutes from midnight.
@@ -75,20 +75,19 @@ final class FastingPreferences {
       '${date.month.toString().padLeft(2, '0')}-'
       '${date.day.toString().padLeft(2, '0')}';
 
-  FastingMark markFor(DateTime date) =>
-      marks[keyFor(date)] ?? FastingMark.none;
+  FastingMark markFor(DateTime date) => marks[keyFor(date)] ?? FastingMark.none;
 
   FastingPreferences withReminder(bool on) => FastingPreferences(
-    reminderEnabled: on,
-    reminderMinutes: reminderMinutes,
-    marks: marks,
-  );
+        reminderEnabled: on,
+        reminderMinutes: reminderMinutes,
+        marks: marks,
+      );
 
   FastingPreferences withReminderMinutes(int minutes) => FastingPreferences(
-    reminderEnabled: reminderEnabled,
-    reminderMinutes: minutes,
-    marks: marks,
-  );
+        reminderEnabled: reminderEnabled,
+        reminderMinutes: minutes,
+        marks: marks,
+      );
 
   /// Sets today's mark. [FastingMark.none] removes the entry instead of
   /// storing an empty one, so the record only holds days the person wrote
@@ -112,7 +111,8 @@ final class FastingPreferences {
   /// two years ago is not a log anyone reads, and the box it lives in is
   /// not the place to keep one.
   static Map<String, FastingMark> _trim(Map<String, FastingMark> marks) {
-    if (marks.length <= 120) return Map<String, FastingMark>.unmodifiable(marks);
+    if (marks.length <= 120)
+      return Map<String, FastingMark>.unmodifiable(marks);
     final keys = marks.keys.toList()..sort();
     final kept = keys.sublist(keys.length - 120);
     return Map<String, FastingMark>.unmodifiable(
@@ -121,12 +121,12 @@ final class FastingPreferences {
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'reminderEnabled': reminderEnabled,
-    'reminderMinutes': reminderMinutes,
-    'marks': <String, String>{
-      for (final entry in marks.entries) entry.key: entry.value.name,
-    },
-  };
+        'reminderEnabled': reminderEnabled,
+        'reminderMinutes': reminderMinutes,
+        'marks': <String, String>{
+          for (final entry in marks.entries) entry.key: entry.value.name,
+        },
+      };
 
   factory FastingPreferences.fromJson(Map<String, Object?> json) {
     final minutes = json['reminderMinutes'];
@@ -180,7 +180,8 @@ final class FastingPreferences {
       other.reminderMinutes == reminderMinutes &&
       _sameMarks(other.marks, marks);
 
-  static bool _sameMarks(Map<String, FastingMark> a, Map<String, FastingMark> b) {
+  static bool _sameMarks(
+      Map<String, FastingMark> a, Map<String, FastingMark> b) {
     if (a.length != b.length) return false;
     for (final entry in a.entries) {
       if (b[entry.key] != entry.value) return false;
@@ -190,10 +191,10 @@ final class FastingPreferences {
 
   @override
   int get hashCode => Object.hash(
-    reminderEnabled,
-    reminderMinutes,
-    Object.hashAllUnordered(
-      marks.entries.map((entry) => '${entry.key}:${entry.value.name}'),
-    ),
-  );
+        reminderEnabled,
+        reminderMinutes,
+        Object.hashAllUnordered(
+          marks.entries.map((entry) => '${entry.key}:${entry.value.name}'),
+        ),
+      );
 }

@@ -70,16 +70,16 @@ class _ZakatScreenState extends State<ZakatScreen> {
       formatMoney(value, arabicDigits: widget.arabicDigits);
 
   ZakatInput get _input => ZakatInput(
-    cash: _value(_cash),
-    goldGrams: _value(_goldGrams),
-    goldKarat: _goldKarat,
-    goldPricePerGram: _value(_goldPrice),
-    silverGrams: _value(_silverGrams),
-    silverPurity: _silverPurity,
-    silverPricePerGram: _value(_silverPrice),
-    businessAssets: _value(_business),
-    debts: _value(_debts),
-  );
+        cash: _value(_cash),
+        goldGrams: _value(_goldGrams),
+        goldKarat: _goldKarat,
+        goldPricePerGram: _value(_goldPrice),
+        silverGrams: _value(_silverGrams),
+        silverPurity: _silverPurity,
+        silverPricePerGram: _value(_silverPrice),
+        businessAssets: _value(_business),
+        debts: _value(_debts),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -295,22 +295,22 @@ class _ResultRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Row(
-      children: <Widget>[
-        Expanded(
-          child: Text(
-            label,
-            style: SakinaType.body.copyWith(color: palette.mint),
-          ),
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                label,
+                style: SakinaType.body.copyWith(color: palette.mint),
+              ),
+            ),
+            Text(
+              value,
+              style: SakinaType.clock.copyWith(color: palette.onDeepGreen),
+            ),
+          ],
         ),
-        Text(
-          value,
-          style: SakinaType.clock.copyWith(color: palette.onDeepGreen),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _KaratRow<T> extends StatelessWidget {
