@@ -209,6 +209,10 @@ enum AdhanSound {
   /// twenty recitations is a wall; the mosques are how people look for one.
   final String groupAr;
 
+  /// The ten second cut, when one ships: same file name with `_10s`.
+  String? get tenSecondResource =>
+      soundResource == null ? null : soundResource!.replaceAll('_28s', '_10s');
+
   bool get playsSound => soundResource != null;
 
   static AdhanSound fromId(Object? raw) => values.firstWhere(
@@ -217,11 +221,32 @@ enum AdhanSound {
       );
 }
 
+/// How long the alert rings. Android plays a channel's sound to the end and
+/// the app cannot cut it, so each length is its own file and its own
+/// channel: ten seconds, the 28 second cut, or the full recording once it
+/// has been downloaded.
+enum AdhanDuration {
+  ten(id: '10s', labelAr: '١٠ ثواني'),
+  cut(id: '28s', labelAr: '٢٨ ثانية'),
+  full(id: 'full', labelAr: 'الأذان كامل');
+
+  const AdhanDuration({required this.id, required this.labelAr});
+
+  final String id;
+  final String labelAr;
+
+  static AdhanDuration fromId(Object? raw) => values.firstWhere(
+        (d) => d.id == raw,
+        orElse: () => AdhanDuration.cut,
+      );
+}
+
 final class AdhanPreferences {
   const AdhanPreferences({
     this.enabled = const <Prayer, bool>{},
     this.sound = AdhanSound.chime,
     this.customRecordingId,
+    this.duration = AdhanDuration.cut,
   });
 
   final Map<Prayer, bool> enabled;
@@ -231,6 +256,9 @@ final class AdhanPreferences {
   /// [AdhanSound.custom]. Null means there is nothing recorded yet, and the
   /// sound falls back to the bundled chime rather than going quiet.
   final String? customRecordingId;
+
+  /// How long the alert rings.
+  final AdhanDuration duration;
 
   bool isEnabled(Prayer prayer) => enabled[prayer] ?? false;
 
@@ -245,18 +273,28 @@ final class AdhanPreferences {
         enabled: {...enabled, prayer: on},
         sound: sound,
         customRecordingId: customRecordingId,
+        duration: duration,
       );
 
   AdhanPreferences withAll(bool on) => AdhanPreferences(
         enabled: {for (final prayer in adhanPrayers) prayer: on},
         sound: sound,
         customRecordingId: customRecordingId,
+        duration: duration,
       );
 
   AdhanPreferences withSound(AdhanSound next) => AdhanPreferences(
         enabled: enabled,
         sound: next,
         customRecordingId: customRecordingId,
+        duration: duration,
+      );
+
+  AdhanPreferences withDuration(AdhanDuration next) => AdhanPreferences(
+        enabled: enabled,
+        sound: sound,
+        customRecordingId: customRecordingId,
+        duration: next,
       );
 
   /// Saves the user's own recording as the sound. Passing null goes back to
@@ -266,6 +304,7 @@ final class AdhanPreferences {
         enabled: enabled,
         sound: recordingId == null ? AdhanSound.chime : AdhanSound.custom,
         customRecordingId: recordingId,
+        duration: duration,
       );
 
   /// The sound actually played: a custom choice with no file is the chime.
@@ -280,6 +319,7 @@ final class AdhanPreferences {
           '${prayer.name}:${isEnabled(prayer)}',
         'sound:${effectiveSound.id}',
         'rec:${customRecordingId ?? ''}',
+        'dur:${duration.id}',
       ].join(',');
 
   /// Short line for the settings row.
@@ -295,6 +335,7 @@ final class AdhanPreferences {
         },
         'sound': sound.id,
         'customRecording': customRecordingId,
+        'duration': duration.id,
       };
 
   factory AdhanPreferences.fromJson(Map<String, Object?> json) {
@@ -316,6 +357,7 @@ final class AdhanPreferences {
           ? AdhanSound.chime
           : sound,
       customRecordingId: recording is String ? recording : null,
+      duration: AdhanDuration.fromId(json['duration']),
     );
   }
 }
