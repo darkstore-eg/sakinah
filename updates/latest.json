@@ -3,8 +3,8 @@
   "latest_version": "1.1.0",
   "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-22/app-release.apk",
-  "download_size_bytes": 104164081,
-  "changelog": "• ci: the v2 signer line ends with a colon\n• style: dart format the quote verifier test\n• style: dart format main.dart\n• fix(adhan): full adhan option in the settings screen\n• docs: the full adhan option and its credit\n• test(adhan): full adhan preference\n• fix(adhan): store the full adhan choice\n• fix(adhan): adhan_28s.wav under its real name\n• fix(adhan): adhan_full.mp3 under its real name\n• fix(adhan): add the full adhan audio\n• fix(adhan): add the full adhan audio\n• fix(adhan): the adhan chime asset",
-  "release_date": "2026-12-30"
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-23/app-release.apk",
+  "download_size_bytes": 105652013,
+  "changelog": "• docs: the sounds must be listed in keep.xml or the shrinker drops them\n• android: keep the adhan sounds in a shrunken release build\n• updates: manifest for apk-run-22 (1.1.0+2)",
+  "release_date": "2026-12-31"
 }
