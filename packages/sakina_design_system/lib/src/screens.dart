@@ -616,7 +616,7 @@ class _CompassPainter extends CustomPainter {
     // a scatter of marks.
     canvas.drawCircle(
       c,
-      r - 46,
+      r - 40,
       Paint()
         ..color = palette.line
         ..style = PaintingStyle.stroke
@@ -639,14 +639,15 @@ class _CompassPainter extends CustomPainter {
     // Degrees round the card, every 30°.
     for (var d = 0; d < 360; d += 30) {
       _text(canvas, _number(d), c + _unit(_rad(d.toDouble())) * (r - 29),
-          palette.muted, 10);
+          palette.muted, 11,
+          bold: true);
     }
 
     // The Kaaba, at its bearing on the card, with the bearing written beside
     // it. It does not move.
     final ka = _rad(angles.kaaba);
-    _kaaba(canvas, c + _unit(ka) * (r - 15), 8);
-    _labelled(canvas, kaabaLabel, c + _unit(ka) * (r - 58), palette.ink, 10);
+    _kaaba(canvas, c + _unit(ka) * (r - 54), 9);
+    _labelled(canvas, kaabaLabel, c + _unit(ka) * (r - 74), palette.ink, 10);
 
     // The needle: where the phone points, on a card that stays put. It is
     // the only thing that moves, so it reaches the Kaaba mark only when the
