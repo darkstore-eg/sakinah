@@ -56,18 +56,39 @@ final class FlutterLocalNotificationsGateway
 
   static const _channelDescription = 'تنبيه بموعد الصلاة، محسوب على الجهاز';
 
-  static String channelIdFor(AdhanSound sound) => 'sakina_adhan_${sound.id}_v2';
+  /// The channel id carries the sound, because Android never changes the
+  /// sound of a channel that already exists. A recording gets its own id too,
+  /// so recording again is a new channel instead of a silent one.
+  static String channelIdFor(AdhanSound sound, {String? recordingId}) =>
+      sound == AdhanSound.custom
+          ? 'sakina_adhan_custom_${recordingId ?? 'none'}_v2'
+          : 'sakina_adhan_${sound.id}_v2';
 
-  static AndroidNotificationChannel channelFor(AdhanSound sound) =>
+  static AndroidNotificationSound? _soundFor(
+    AdhanSound sound, {
+    String? customUri,
+  }) {
+    if (!sound.playsSound) return null;
+    if (sound == AdhanSound.custom) {
+      return customUri == null ? null : UriAndroidNotificationSound(customUri);
+    }
+    return sound.soundResource == null
+        ? null
+        : RawResourceAndroidNotificationSound(sound.soundResource!);
+  }
+
+  static AndroidNotificationChannel channelFor(
+    AdhanSound sound, {
+    String? recordingId,
+    String? customUri,
+  }) =>
       AndroidNotificationChannel(
-        channelIdFor(sound),
+        channelIdFor(sound, recordingId: recordingId),
         'تنبيه الأذان — ${sound.labelAr}',
         description: _channelDescription,
         importance: Importance.max,
         playSound: sound.playsSound,
-        sound: sound.rawResource == null
-            ? null
-            : RawResourceAndroidNotificationSound(sound.rawResource!),
+        sound: _soundFor(sound, customUri: customUri),
         enableVibration: true,
         enableLights: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -76,9 +97,11 @@ final class FlutterLocalNotificationsGateway
   static AndroidNotificationDetails _androidDetails(
     AdhanSound sound, {
     required String ticker,
+    String? recordingId,
+    String? customUri,
   }) =>
       AndroidNotificationDetails(
-        channelIdFor(sound),
+        channelIdFor(sound, recordingId: recordingId),
         'تنبيه الأذان — ${sound.labelAr}',
         channelDescription: _channelDescription,
         importance: Importance.max,
@@ -87,9 +110,7 @@ final class FlutterLocalNotificationsGateway
         fullScreenIntent: true,
         visibility: NotificationVisibility.public,
         playSound: sound.playsSound,
-        sound: sound.rawResource == null
-            ? null
-            : RawResourceAndroidNotificationSound(sound.rawResource!),
+        sound: _soundFor(sound, customUri: customUri),
         enableVibration: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         ticker: ticker,
@@ -118,6 +139,9 @@ final class FlutterLocalNotificationsGateway
     final android = _android;
     if (android != null) {
       for (final sound in AdhanSound.values) {
+        // The custom channel is created when a recording is chosen, since
+        // its id depends on the file.
+        if (sound == AdhanSound.custom) continue;
         await android.createNotificationChannel(channelFor(sound));
       }
     }
@@ -198,34 +222,65 @@ final class FlutterLocalNotificationsGateway
   }
 
   @override
-  Future<void> schedule(AdhanOccurrence occurrence,
-          {required bool exact, required AdhanSound sound}) =>
-      _plugin.zonedSchedule(
-        id: occurrence.id,
-        title: 'حان وقت صلاة ${prayerLabelAr(occurrence.prayer)}',
-        body: 'الله أكبر — حان وقت الصلاة',
-        scheduledDate: tz.TZDateTime.from(
-          occurrence.when,
-          tz.getLocation(occurrence.timezoneId),
-        ),
-        notificationDetails: NotificationDetails(
-          android: _androidDetails(sound, ticker: 'حان وقت الصلاة'),
-          iOS: const DarwinNotificationDetails(presentSound: true),
-        ),
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
-        payload: occurrence.key,
+  Future<void> schedule(
+    AdhanOccurrence occurrence, {
+    required bool exact,
+    required AdhanSound sound,
+    String? customUri,
+  }) async {
+    final recordingId =
+        sound == AdhanSound.custom ? _recordingId(customUri) : null;
+    final android = _android;
+    if (android != null && sound == AdhanSound.custom) {
+      await android.createNotificationChannel(
+        channelFor(sound, recordingId: recordingId, customUri: customUri),
       );
+    }
+    await _plugin.zonedSchedule(
+      id: occurrence.id,
+      title: 'حان وقت صلاة ${prayerLabelAr(occurrence.prayer)}',
+      body: 'الله أكبر — حان وقت الصلاة',
+      scheduledDate: tz.TZDateTime.from(
+        occurrence.when,
+        tz.getLocation(occurrence.timezoneId),
+      ),
+      notificationDetails: NotificationDetails(
+        android: _androidDetails(
+          sound,
+          ticker: 'حان وقت الصلاة',
+          recordingId: recordingId,
+          customUri: customUri,
+        ),
+        iOS: const DarwinNotificationDetails(presentSound: true),
+      ),
+      androidScheduleMode: exact
+          ? AndroidScheduleMode.exactAllowWhileIdle
+          : AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: occurrence.key,
+    );
+  }
+
+  /// The file name inside a content URI: what makes one recording's channel
+  /// different from another's.
+  static String? _recordingId(String? customUri) {
+    if (customUri == null) return null;
+    final parts = customUri.split('/');
+    return parts.isEmpty ? null : parts.last;
+  }
 
   @override
-  Future<void> showTest(AdhanSound sound) => _plugin.show(
+  Future<void> showTest(AdhanSound sound, {String? customUri}) => _plugin.show(
         id: testNotificationId,
         title: 'تجربة التنبيه',
         body: 'كده هيبان تنبيه الأذان بالظبط. لو مش سامع حاجة، افتح '
             'صلاحيات الإشعارات من نفس الشاشة.',
         notificationDetails: NotificationDetails(
-          android: _androidDetails(sound, ticker: 'تجربة التنبيه'),
+          android: _androidDetails(
+            sound,
+            ticker: 'تجربة التنبيه',
+            recordingId: _recordingId(customUri),
+            customUri: customUri,
+          ),
           iOS: const DarwinNotificationDetails(presentSound: true),
         ),
         payload: 'test',
