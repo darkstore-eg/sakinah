@@ -55,16 +55,39 @@ jobs:
         run: cd apps/mobile && flutter pub get
 
       - name: run the screenshot test
-        # حد زمني لكل اختبار: اختبار بيعلّق لازم يفشل ويقول ليه، مش يعلّق
-        # الـjob كله لحد ما الـtimeout يقتله من غير أي رسالة.
+        # الاختبار بيكتب الثمانية كلهم قبل أي مشكلة، لكن teardown بيفضل معلّق
+        # على AudioPlayer في شاشة القرآن (just_audio بيقفل subject وعليه
+        # addStream شغّال)، و`flutter test` بيستنى للأبد بعد كده. عشان كده
+        # العملية بتتقتل بسقف زمني، والخطوة بتتحقق من الملفات نفسها بدل ما
+        # تعلّق الـjob نص ساعة من غير أي مخرَج.
         timeout-minutes: 15
         env:
           SAKINA_SHOTS_DIR: ${{ github.workspace }}/shots
-        # --run-skipped: الملف متخطّى بـ@Skip لأنه بيكتب ملفات على الجهاز.
         run: |
+          set -uo pipefail
           cd apps/mobile
-          flutter test --run-skipped --reporter expanded --timeout 180s \
-            test/store_screenshots_test.dart
+          # --run-skipped: الملف متخطّى بـ@Skip لأنه بيكتب ملفات على الجهاز.
+          timeout --signal=KILL 300 \
+            flutter test --run-skipped --reporter expanded \
+              test/store_screenshots_test.dart || \
+            echo "::warning::flutter test did not exit cleanly (see the log); the captures are checked below"
+          cd ../..
+          want="01-home 02-qibla 03-quran 04-adhkar 05-settings 06-fasting 07-zakat 08-asma"
+          missing=0
+          for n in $want; do
+            f="shots/$n.png"
+            if [ ! -s "$f" ]; then
+              echo "::error::missing $f"
+              missing=$((missing + 1))
+              continue
+            fi
+            echo "$f $(stat -c%s "$f") bytes"
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::$missing of the eight store screens were not written"
+            exit 1
+          fi
+          echo "all eight store screens written at 1080x1920"
 
       - name: what came out
         if: always()

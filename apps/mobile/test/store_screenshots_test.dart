@@ -118,6 +118,13 @@ Future<void> _openTab(WidgetTester tester, String label) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 600));
+  // The Quran screen opens the mushaf index and its page images off the fake
+  // clock, so pumping alone leaves the capture on "بنفتح المصحف...". Real
+  // time lets that work finish before the shutter.
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 1500)),
+  );
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
 Future<void> _shoot(
