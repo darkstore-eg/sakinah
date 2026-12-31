@@ -3,8 +3,8 @@
   "latest_version": "1.1.0",
   "latest_version_code": 2,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-23/app-release.apk",
-  "download_size_bytes": 105652013,
-  "changelog": "• docs: the sounds must be listed in keep.xml or the shrinker drops them\n• android: keep the adhan sounds in a shrunken release build\n• updates: manifest for apk-run-22 (1.1.0+2)",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-24/app-release.apk",
+  "download_size_bytes": 102096453,
+  "changelog": "• test(quran): cover the webp page names\n• feat(quran): read the mushaf pages in webp when the bundle has them\n• build: size notes and the mushaf page script\n• build: size notes and the mushaf page script\n• build(apk): mushaf pages as WebP and split debug info\n• feat(quran): saved ayat screens and last position\n• test(quran): screens cover the saved ayat\n• feat(quran): wire the saved ayat store\n• feat(quran): screens for the saved ayat\n• feat(quran): saved ayah model\n• feat(quran): export the saved ayat model\n• feat(quran): new files for packages/quran/test",
   "release_date": "2026-12-31"
 }
