@@ -924,6 +924,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     widget.adhkarReminders.addListener(_onRemindersChanged);
     _update.addListener(_onUpdateChanged);
     unawaited(_refreshPermissionState());
+    // The app looks for a newer build by itself: the check is cheap, and the
+    // download follows without a tap. Nothing else leaves the phone.
+    unawaited(_update.check());
   }
 
   @override
@@ -1151,6 +1154,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     }
     final settings = widget.settings;
     return SakinaShell(
+      updateAvailable: _update.hasUpdate,
       prayers: [
         for (final p in Prayer.values)
           PrayerEntry(

@@ -57,6 +57,21 @@ final class UpdateController extends ChangeNotifier {
   /// The size the manifest published, so a short download can be caught.
   int? get expectedBytes => info?.downloadSizeBytes;
 
+  /// True from the moment a newer build is known until it is on the phone:
+  /// the settings tab shows a dot for it, so nobody has to open the row to
+  /// find out.
+  bool get hasUpdate => switch (phase) {
+    UpdatePhase.available ||
+    UpdatePhase.downloading ||
+    UpdatePhase.ready ||
+    UpdatePhase.permissionNeeded ||
+    UpdatePhase.installFailed => true,
+    UpdatePhase.idle ||
+    UpdatePhase.checking ||
+    UpdatePhase.upToDate ||
+    UpdatePhase.checkFailed => false,
+  };
+
   Uri? get _downloadUrl =>
       info?.platformUrls[UpdatePlatform.android] ??
       info?.platformUrls[UpdatePlatform.web];
@@ -87,6 +102,12 @@ final class UpdateController extends ChangeNotifier {
       }
       info = value;
       phase = value.canUpdate ? UpdatePhase.available : UpdatePhase.upToDate;
+      if (value.canUpdate) {
+        // A newer build is on the server, so take it now: the person asked
+        // for the download to happen on its own and to be left with only the
+        // install to approve.
+        unawaited(downloadUpdate());
+      }
     } on Object {
       info = null;
       phase = UpdatePhase.checkFailed;
