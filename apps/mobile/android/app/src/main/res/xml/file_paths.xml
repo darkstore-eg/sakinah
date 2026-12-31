@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The one directory the app shares: the adhan recordings the user makes.
-     Nothing else in the app's files is exposed. -->
+<!-- The two directories the app shares: the adhan recordings the user makes,
+     and the downloaded update APK the system installer has to read. Nothing
+     else in the app's files is exposed. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="adhan" path="adhan/" />
+    <files-path name="updates" path="updates/" />
 </paths>
