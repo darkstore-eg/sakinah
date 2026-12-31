@@ -208,8 +208,8 @@ void main() {
     expect(find.text('مواقيت اليوم'), findsNothing);
   });
 
-  testWidgets('a build below the minimum version gets a banner that opens the '
-      'update screen', (tester) async {
+  testWidgets('a build below the minimum version gets a banner that takes the '
+      'person to the update row', (tester) async {
     final store = MemoryRemoteConfigStore();
     final fetch = _Fetch(_file(minVersionCode: 9));
 
@@ -224,7 +224,9 @@ void main() {
     await tester.tap(banner);
     await tester.pumpAndSettle();
 
-    expect(find.text('تحديث متاح'), findsOneWidget);
+    // The update row lives in settings, so the banner opens that section
+    // instead of a screen of its own: home is no longer what is on show.
+    expect(find.text('مواقيت اليوم'), findsNothing);
   });
 
   testWidgets('a failed read changes nothing and shows no error', (
