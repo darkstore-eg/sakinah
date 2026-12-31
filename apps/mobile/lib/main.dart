@@ -789,16 +789,25 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         exactAlarmsAllowed: _exactAlarmsAllowed,
         adhanSounds: [
           for (final sound in adhan.AdhanSound.values)
-            SakinaChoice(
-              id: sound.id,
-              label: sound.labelAr,
-              note: sound.noteAr,
-            ),
+            // «تسجيلي» appears only once the user has a recording: a choice
+            // that cannot work is worse than no choice.
+            if (sound != adhan.AdhanSound.custom ||
+                widget.adhanController.preferences.customRecordingId != null)
+              SakinaChoice(
+                id: sound.id,
+                label: sound.labelAr,
+                note: sound.noteAr,
+              ),
         ],
         adhanSoundId: widget.adhanController.preferences.sound.id,
+        customSoundLabel: widget.adhanController.customSoundLabel,
+        importError: widget.adhanController.importError,
       ),
       onAdhanToggle: _toggleAdhan,
       onAdhanSound: _setAdhanSound,
+      onPreviewAdhanSound: _previewAdhanSound,
+      onRecordAdhan: _openRecorder,
+      onImportAdhan: _importAdhan,
       onTestAdhan: _testAdhan,
       onOpenNotificationSettings: _openNotificationSettings,
       onOpenBatterySettings: _openBatterySettings,
@@ -885,6 +894,94 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   }
 
   Future<void> _testAdhan() => widget.adhanController.testNotification();
+
+  Future<void> _previewAdhanSound(String soundId) =>
+      widget.adhanController.previewSound(adhan.AdhanSound.fromId(soundId));
+
+  Future<void> _importAdhan() async {
+    await widget.adhanController.importAdhan(
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
+    if (mounted) setState(() {});
+  }
+
+  /// Records the user's own adhan. Kept in a dialog so the whole flow — ask
+  /// for the microphone, record, hear it, keep it or throw it away — is one
+  /// place the user can leave.
+  Future<void> _openRecorder() async {
+    final controller = widget.adhanController;
+    var message = '';
+    var recording = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('سجّل أذانك'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'سجّل الأذان بصوتك، وهيتحفظ على الموبايل وبس. '
+                'أفضل تسجيل بيبقى في مكان هادي.',
+              ),
+              if (message.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(message),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                if (recording) {
+                  await controller.stopRecordingAndUse(
+                    city: cityForSettings(widget.settings),
+                    configKey: widget.settings.configKey,
+                  );
+                  recording = false;
+                  setLocal(() => message = 'اتحفظ، وبقى هو صوت التنبيه.');
+                  return;
+                }
+                final started = await controller.startRecording();
+                recording = started;
+                setLocal(
+                  () => message = started
+                      ? 'بيسجّل… دوس «وقّف واستخدم» لما تخلص.'
+                      : 'المايك مرفوض. اسمح له من إعدادات التطبيق وبعدين جرّب تاني.',
+                );
+              },
+              child: Text(recording ? 'وقّف واستخدم' : 'ابدأ التسجيل'),
+            ),
+            TextButton(
+              onPressed: () => controller.playRecording(),
+              child: const Text('اسمع'),
+            ),
+            TextButton(
+              onPressed: () async {
+                await controller.deleteRecording(
+                  city: cityForSettings(widget.settings),
+                  configKey: widget.settings.configKey,
+                );
+                setLocal(() => message = 'اتمسح، ورجعنا لصوت «تنبيه قصير».');
+              },
+              child: const Text('امسح'),
+            ),
+            TextButton(
+              onPressed: () => controller.openAppSettings(),
+              child: const Text('إعدادات التطبيق'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('إغلاق'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
 
   Future<void> _openNotificationSettings() async {
     await widget.adhanController.openNotificationSettings();
