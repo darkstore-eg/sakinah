@@ -4,6 +4,7 @@ import 'package:sakina_design_system/sakina_design_system.dart';
 import 'audio/recitation.dart';
 import 'model.dart';
 import 'pages.dart';
+import 'saved.dart';
 
 /// The credit line the KFGQPC terms call for. The Complex asks for no
 /// specific wording; its site footer carries an all-rights-reserved line
@@ -46,6 +47,8 @@ class QuranIndexScreen extends StatefulWidget {
     super.key,
     required this.text,
     required this.onOpenPage,
+    this.saved,
+    this.lastPage,
   });
 
   final QuranText text;
@@ -54,6 +57,15 @@ class QuranIndexScreen extends StatefulWidget {
   /// Open the reader. [sura] is set when the tap was on a sura, so the reader
   /// knows which sura to play even when several start on the same page.
   final void Function(int page, {int? sura}) onOpenPage;
+
+  /// The saved ayat, when this build keeps them. Null hides the saved list
+  /// and the save button, instead of offering a list that cannot persist.
+  final SavedAyat? saved;
+
+  /// The page the reader stopped on last time, or null when there is no
+  /// history yet. Shown as one card at the top of the index so the reader
+  /// resumes in one tap instead of hunting for the page.
+  final int? lastPage;
 
   @override
   State<QuranIndexScreen> createState() => _QuranIndexScreenState();
@@ -75,7 +87,17 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
         ? const <SearchHit>[]
         : widget.text.search(_term);
     return Scaffold(
-      appBar: AppBar(title: const Text('القرآن الكريم')),
+      appBar: AppBar(
+        title: const Text('القرآن الكريم'),
+        actions: [
+          if (widget.saved case final saved?)
+            IconButton(
+              tooltip: 'الآيات المحفوظة',
+              onPressed: () => _openSaved(saved),
+              icon: const Icon(Icons.bookmarks_outlined),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -115,50 +137,69 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
     );
   }
 
-  Widget _suraList() => ListView.builder(
-    padding: const EdgeInsets.only(bottom: SakinaSpacing.lg),
-    itemCount: widget.text.suras.length + 1,
-    itemBuilder: (context, index) {
-      if (index == widget.text.suras.length) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            SakinaSpacing.page,
-            SakinaSpacing.lg,
-            SakinaSpacing.page,
-            SakinaSpacing.lg,
+  /// The saved list, newest first, with a way back to each ayah's page.
+  void _openSaved(SavedAyat saved) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SavedAyatScreen(
+          text: widget.text,
+          saved: saved,
+          onOpenPage: widget.onOpenPage,
+        ),
+      ),
+    );
+  }
+
+  Widget _suraList() {
+    final lastPage = widget.lastPage;
+    final header = lastPage == null ? 0 : 1;
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: SakinaSpacing.lg),
+      itemCount: widget.text.suras.length + 1 + header,
+      itemBuilder: (context, index) {
+        if (header == 1 && index == 0) return _continueCard(lastPage!);
+        final position = index - header;
+        if (position == widget.text.suras.length) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SakinaSpacing.page,
+              SakinaSpacing.lg,
+              SakinaSpacing.page,
+              SakinaSpacing.lg,
+            ),
+            child: QuranCredit(source: widget.text.source),
+          );
+        }
+        final sura = widget.text.suras[position];
+        return ListTile(
+          minTileHeight: SakinaSpacing.minTouch,
+          onTap: () => widget.onOpenPage(sura.firstPage, sura: sura.number),
+          leading: Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.palette.mint,
+              shape: BoxShape.circle,
+            ),
+            child: Text('${sura.number}', style: SakinaType.caption),
           ),
-          child: QuranCredit(source: widget.text.source),
+          title: Text(
+            sura.nameAr,
+            style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            '${sura.ayahCount} آية • الجزء ${sura.juz}',
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
+          ),
+          trailing: Text(
+            'صفحة ${sura.firstPage}',
+            style: SakinaType.caption.copyWith(color: context.palette.muted),
+          ),
         );
-      }
-      final sura = widget.text.suras[index];
-      return ListTile(
-        minTileHeight: SakinaSpacing.minTouch,
-        onTap: () => widget.onOpenPage(sura.firstPage, sura: sura.number),
-        leading: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.palette.mint,
-            shape: BoxShape.circle,
-          ),
-          child: Text('${sura.number}', style: SakinaType.caption),
-        ),
-        title: Text(
-          sura.nameAr,
-          style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          '${sura.ayahCount} آية • الجزء ${sura.juz}',
-          style: SakinaType.caption.copyWith(color: context.palette.muted),
-        ),
-        trailing: Text(
-          'صفحة ${sura.firstPage}',
-          style: SakinaType.caption.copyWith(color: context.palette.muted),
-        ),
-      );
-    },
-  );
+      },
+    );
+  }
 
   Widget _searchResults(List<SearchHit> hits) {
     if (hits.isEmpty) {
@@ -193,6 +234,120 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
       },
     );
   }
+
+  /// «كمّل قراءتك»: the page the reader stopped on, above the sura list, so
+  /// resuming costs one tap instead of a search through 604 pages.
+  Widget _continueCard(int page) {
+    final sura = widget.text.surah(widget.text.surahAtPage(page));
+    final where = sura == null ? 'صفحة $page' : 'صفحة $page • ${sura.nameAr}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SakinaSpacing.page,
+        SakinaSpacing.sm,
+        SakinaSpacing.page,
+        SakinaSpacing.xs,
+      ),
+      child: SakinaCard(
+        child: Row(
+          children: [
+            Icon(Icons.menu_book, color: context.palette.deepGreen),
+            const SizedBox(width: SakinaSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'كمّل قراءتك',
+                    style: SakinaType.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    where,
+                    style: SakinaType.caption.copyWith(
+                      color: context.palette.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => widget.onOpenPage(page, sura: sura?.number),
+              child: const Text('افتح'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «الآيات المحفوظة»: every ayah the reader saved, newest first, each one a
+/// tap away from its page in the mushaf.
+class SavedAyatScreen extends StatelessWidget {
+  const SavedAyatScreen({
+    super.key,
+    required this.text,
+    required this.saved,
+    required this.onOpenPage,
+  });
+
+  final QuranText text;
+  final SavedAyat saved;
+  final void Function(int page, {int? sura}) onOpenPage;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('الآيات المحفوظة')),
+    body: SafeArea(
+      child: AnimatedBuilder(
+        animation: saved,
+        builder: (context, _) {
+          final ayat = saved.ayat;
+          if (ayat.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(SakinaSpacing.page),
+              child: Text(
+                'مفيش آيات محفوظة لسه. من أي آية في المصحف اضغط «احفظ الآية»، '
+                'وهتلاقيها هنا.',
+                style: SakinaType.body.copyWith(color: context.palette.muted),
+              ),
+            );
+          }
+          return ListView.separated(
+            itemCount: ayat.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final ayah = ayat[index];
+              final sura = text.surah(ayah.sura);
+              return ListTile(
+                minTileHeight: SakinaSpacing.minTouch,
+                onTap: () => onOpenPage(ayah.page, sura: ayah.sura),
+                title: Text(
+                  ayah.text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: SakinaType.body,
+                ),
+                subtitle: Text(
+                  '${sura?.nameAr ?? ''} • آية ${ayah.number} • '
+                  'صفحة ${ayah.page}',
+                  style: SakinaType.caption.copyWith(
+                    color: context.palette.muted,
+                  ),
+                ),
+                trailing: IconButton(
+                  tooltip: 'شيل من المحفوظة',
+                  icon: const Icon(Icons.bookmark_remove_outlined),
+                  onPressed: () => saved.toggle(ayah),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    ),
+  );
 }
 
 /// The mushaf page itself, with page navigation and a jump to any sura.
@@ -204,6 +359,8 @@ class QuranReaderScreen extends StatefulWidget {
     this.initialPage = 1,
     this.initialSurah,
     this.recitation,
+    this.saved,
+    this.onPageChanged,
   });
 
   final QuranText text;
@@ -219,6 +376,15 @@ class QuranReaderScreen extends StatefulWidget {
   /// without an audio player); the page, the text and search are unaffected.
   final RecitationController? recitation;
 
+  /// The saved ayat, when this build keeps them. Null hides the save button
+  /// rather than offering one that cannot persist.
+  final SavedAyat? saved;
+
+  /// Every page the reader lands on, so the app can remember where the
+  /// reader stopped. Called once when the reader opens, then on every page
+  /// change.
+  final void Function(int page, int surah)? onPageChanged;
+
   @override
   State<QuranReaderScreen> createState() => _QuranReaderScreenState();
 }
@@ -230,6 +396,28 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   late int _page = widget.initialPage;
   late int _surah =
       widget.initialSurah ?? widget.text.surahAtPage(widget.initialPage);
+
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame: the host that hears this may rebuild its own
+    // screen, and that must not happen while this route is still building.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reportPage());
+  }
+
+  /// The position last handed to the app. A page turn can arrive twice (the
+  /// button jumps and the PageView reports it), and the app writes what it
+  /// hears to the device: report each position once.
+  int? _reportedPage;
+  int? _reportedSurah;
+
+  void _reportPage() {
+    if (!mounted) return;
+    if (_reportedPage == _page && _reportedSurah == _surah) return;
+    _reportedPage = _page;
+    _reportedSurah = _surah;
+    widget.onPageChanged?.call(_page, _surah);
+  }
 
   @override
   void dispose() {
@@ -247,6 +435,7 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
       _page = target;
       _surah = surah ?? widget.text.surahAtPage(target);
     });
+    _reportPage();
   }
 
   Future<void> _pickSura() async {
@@ -293,53 +482,88 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
   void _showAyahAt(int line) {
     final ayat = widget.text.ayatAtLine(_page, line);
     if (ayat.isEmpty) return;
+    final saved = widget.saved;
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(SakinaSpacing.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final ayah in ayat) ...[
-                Text(
-                  '${widget.text.surah(ayah.sura)?.nameAr ?? ''} • '
-                  'آية ${ayah.number}',
-                  style: SakinaType.caption.copyWith(
-                    color: context.palette.muted,
-                  ),
-                ),
-                const SizedBox(height: SakinaSpacing.sm),
-                SelectableText(ayah.text, style: SakinaType.title),
-                if (widget.recitation != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        widget.recitation!.play(
-                          surah: ayah.sura,
-                          ayah: ayah.number,
-                        );
-                      },
-                      icon: const Icon(Icons.play_arrow),
-                      label: const Text('شغّل من الآية دي'),
+      builder: (sheetContext) {
+        Widget content() => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(SakinaSpacing.page),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final ayah in ayat) ...[
+                  Text(
+                    '${widget.text.surah(ayah.sura)?.nameAr ?? ''} • '
+                    'آية ${ayah.number}',
+                    style: SakinaType.caption.copyWith(
+                      color: sheetContext.palette.muted,
                     ),
                   ),
-                const SizedBox(height: SakinaSpacing.md),
-              ],
-              Text(
-                'صفحة $_page • سطر $line',
-                style: SakinaType.caption.copyWith(
-                  color: context.palette.muted,
+                  const SizedBox(height: SakinaSpacing.sm),
+                  SelectableText(ayah.text, style: SakinaType.title),
+                  if (widget.recitation != null || saved != null)
+                    Wrap(
+                      children: [
+                        if (widget.recitation != null)
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              widget.recitation!.play(
+                                surah: ayah.sura,
+                                ayah: ayah.number,
+                              );
+                            },
+                            icon: const Icon(Icons.play_arrow),
+                            label: const Text('شغّل من الآية دي'),
+                          ),
+                        if (saved != null)
+                          TextButton.icon(
+                            onPressed: () =>
+                                _toggleSaved(sheetContext, saved, ayah),
+                            icon: Icon(
+                              saved.contains(ayah)
+                                  ? Icons.bookmark
+                                  : Icons.bookmark_border,
+                            ),
+                            label: Text(
+                              saved.contains(ayah) ? 'محفوظة' : 'احفظ الآية',
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: SakinaSpacing.md),
+                ],
+                Text(
+                  'صفحة $_page • سطر $line',
+                  style: SakinaType.caption.copyWith(
+                    color: sheetContext.palette.muted,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+        // The sheet is a route of its own: it has to listen to the saved list
+        // to repaint the button when an ayah is saved or removed.
+        if (saved == null) return content();
+        return AnimatedBuilder(animation: saved, builder: (_, _) => content());
+      },
     );
+  }
+
+  /// Saves or removes one ayah, and says so when the device could not keep
+  /// it. The button itself is the confirmation on the way that works.
+  Future<void> _toggleSaved(
+    BuildContext context,
+    SavedAyat saved,
+    Ayah ayah,
+  ) async {
+    final state = await saved.toggle(ayah);
+    if (state != null || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('تعذّر الحفظ على الجهاز')));
   }
 
   @override
@@ -404,10 +628,13 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
               child: PageView.builder(
                 controller: _controller,
                 itemCount: widget.pages.pageCount,
-                onPageChanged: (index) => setState(() {
-                  _page = index + 1;
-                  _surah = widget.text.surahAtPage(index + 1);
-                }),
+                onPageChanged: (index) {
+                  setState(() {
+                    _page = index + 1;
+                    _surah = widget.text.surahAtPage(index + 1);
+                  });
+                  _reportPage();
+                },
                 itemBuilder: (context, index) => _MushafPage(
                   asset: widget.pages.assetFor(index + 1),
                   centers: widget.text.lineCenters.isEmpty
