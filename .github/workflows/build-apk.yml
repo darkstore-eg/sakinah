@@ -389,15 +389,23 @@ jobs:
         # The app reads this file to find out a newer build exists, so it is
         # written here, in the run that publishes the APK: it cannot point at
         # a release that does not exist, and it cannot go stale.
+        #
+        # It points at the arm64 file, not the universal one: this is the file
+        # a phone downloads when it updates itself, and 62 MiB is a download
+        # people will accept where 99 MiB is not. The universal APK stays on the
+        # release page for anything that is not arm64.
         run: |
           set -euo pipefail
+          APK=apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          ls -l "$APK"
           python3 scripts/write_update_manifest.py \
             --version-name "${{ steps.appversion.outputs.name }}" \
             --version-code "${{ steps.appversion.outputs.code }}" \
             --tag "apk-run-${GITHUB_RUN_NUMBER}" \
             --repository "${GITHUB_REPOSITORY}" \
             --changelog-file "$RUNNER_TEMP/changelog.txt" \
-            --size-bytes "$(stat -c%s apps/mobile/build/app/outputs/flutter-apk/app-release.apk)" \
+            --asset "$(basename "$APK")" \
+            --size-bytes "$(stat -c%s "$APK")" \
             --out updates/latest.json
 
       - name: commit the manifest
