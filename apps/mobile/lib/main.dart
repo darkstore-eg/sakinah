@@ -285,6 +285,12 @@ class _SakinaAppState extends State<SakinaApp> {
         store: store,
         clock: DateTime.now,
         offsetMinutesFor: adhan.tzUtcOffsetMinutes,
+        // A month ahead, not a week: the schedule is only rebuilt when the
+        // app is opened, so a week-long plan means a person who does not
+        // open the app for eight days has no adhan at all until they do.
+        // 5 prayers x 30 days = 150 pending alerts, well under Android's
+        // 500-alarm limit per app.
+        planner: const adhan.AdhanPlanner(daysAhead: 30),
       ),
       saveFullAudio: _saveFullAdhan,
     );
@@ -322,6 +328,9 @@ class _SakinaAppState extends State<SakinaApp> {
         store: store,
         clock: DateTime.now,
         offsetMinutesFor: adhan.tzUtcOffsetMinutes,
+        // Same reason as the adhan plan: a week of reminders is a week of
+        // reminders, and the app is not opened every week.
+        planner: const adhan.AdhkarReminderPlanner(daysAhead: 30),
       ),
     );
   }
@@ -373,24 +382,34 @@ class _SakinaAppState extends State<SakinaApp> {
       await _adhan.load();
       if (!mounted) return;
       setState(() {});
-      await _syncAdhan();
+      // The switches can be on while the phone refuses to notify: turned on
+      // by a build that never asked, or the dialog was dismissed once. Ask
+      // here as well as on the switch, so an alert the person asked for is
+      // never silently off. Android shows the dialog once and remembers a
+      // refusal, so this cannot nag.
+      await _syncAdhan(requestPermission: _adhan.preferences.anyEnabled);
     } on Object {
       // The switches stay off and the settings note says nothing.
     }
   }
 
-  Future<void> _syncAdhan() async {
+  Future<void> _syncAdhan({bool requestPermission = false}) async {
     final settings = _settings;
     if (settings == null || !_adhan.loaded) return;
     try {
       await _adhan.sync(
         city: cityForSettings(settings),
         configKey: settings.configKey,
+        requestPermission: requestPermission,
       );
       if (!mounted) return;
       setState(() {});
     } on Object {
-      // Same: the app keeps working without notifications.
+      // The app keeps working without notifications. The controller keeps
+      // the reason, and the settings note shows it: a schedule that was
+      // never built is the one failure the person has to be told about.
+      if (!mounted) return;
+      setState(() {});
     }
   }
 
@@ -1441,6 +1460,16 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   /// One line under the notification switches, for a state the user has to
   /// know about. Null when there is nothing to say.
   String? get _adhanNote {
+    final failure = widget.adhanController.lastError;
+    if (failure != null) {
+      // The raw reason in brackets: the person can send it, and a schedule
+      // that was never built stops being a silent one.
+      final detail = failure.length > 140
+          ? '${failure.substring(0, 140)}…'
+          : failure;
+      return 'مش قادر أجدول التنبيه على الموبايل ده. اختياراتك محفوظة. '
+          '($detail)';
+    }
     final result = widget.adhanController.lastResult;
     // The switch state is stored; whether the phone lets the app notify is
     // read from the phone. When it is off, say so even before a sync.
@@ -1484,6 +1513,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         await widget.adhanController.openNotificationSettings();
         await _refreshPermissionState();
       }
+      // Switched on and allowed, but the alert will be an inexact alarm:
+      // Android 14+ refuses exact alarms to a new install until the person
+      // allows them, and Doze can hold an inexact one for hours.
+      if (on && result.didWork && !result.exact) {
+        await _askForExactAlarmsOnce();
+      }
       return;
     }
   }
@@ -1514,6 +1549,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       _notificationsAllowed = allowed;
       _exactAlarmsAllowed = exact;
     });
+    // Switches on and the phone refusing: say it at the top of the app, not
+    // only in a settings row the person has no reason to scroll to. Once
+    // per launch, and only when a prayer is switched on.
+    if (widget.adhanController.preferences.anyEnabled) {
+      _warnAboutAdhanPermissions();
+    }
     // The phone allows now what it refused before. The sync that ran while
     // it was refused scheduled nothing, so the schedule is rebuilt here
     // instead of waiting for the next toggle or the next day.
@@ -1667,6 +1708,47 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   Future<void> _requestExactAlarms() async {
     await widget.adhanController.requestExactAlarms();
     await _refreshPermissionState();
+  }
+
+  /// The permission line is raised once per launch, not on every rebuild.
+  bool _warnedPermissions = false;
+
+  /// Android's exact-alarm screen is opened once per launch, the first time
+  /// a prayer is switched on. The settings row asks again on demand.
+  bool _askedExactAlarms = false;
+
+  Future<void> _askForExactAlarmsOnce() async {
+    if (_askedExactAlarms) return;
+    _askedExactAlarms = true;
+    await widget.adhanController.requestExactAlarms();
+    await _refreshPermissionState();
+  }
+
+  /// One line at app start when the phone will not let the alert work: the
+  /// switches look on and nothing rings, and a person should not find that
+  /// out at Fajr. Once per launch, and only when a prayer is switched on.
+  void _warnAboutAdhanPermissions() {
+    if (_warnedPermissions) return;
+    final blocked = _notificationsAllowed == false;
+    final inexact = _exactAlarmsAllowed == false;
+    if (!blocked && !inexact) return;
+    _warnedPermissions = true;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          blocked
+              ? 'الإشعارات مقفولة من إعدادات النظام، فتنبيه الأذان مش هيوصل'
+              : 'المنبه الدقيق مش مسموح، فتنبيه الأذان ممكن يتأخر أو ميجيش',
+        ),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: 'افتح',
+          onPressed: () => unawaited(
+            blocked ? _openNotificationSettings() : _askForExactAlarmsOnce(),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openChoice(SettingsField field) async {

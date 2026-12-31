@@ -70,6 +70,15 @@ final class AdhanController extends ChangeNotifier {
 
   AdhanPreferences preferences = const AdhanPreferences();
   AdhanSyncResult? lastResult;
+
+  /// Why the last rebuild of the schedule threw, in the words the settings
+  /// screen shows. Null once a rebuild goes through.
+  ///
+  /// The app swallows a notification failure so it never stops opening, and
+  /// that is right: what is not right is the failure being invisible. The
+  /// switches look on, the phone stays quiet, and nobody knows why.
+  String? lastError;
+
   bool loaded = false;
   bool busy = false;
 
@@ -165,7 +174,11 @@ final class AdhanController extends ChangeNotifier {
         fullAudioPath: fullAudioPath(preferences.effectiveSound.id),
       );
       lastResult = result;
+      lastError = null;
       return result;
+    } catch (error) {
+      lastError = '$error';
+      rethrow;
     } finally {
       busy = false;
       notifyListeners();
