@@ -17,6 +17,7 @@ import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_quran/quran.dart' show SavedAyahStore;
 import 'package:sakina_update/sakina_update.dart';
 
+import 'src/announcement_notifier.dart';
 import 'src/answer_config.dart';
 import 'src/app_version.dart';
 import 'src/books_index.dart';
@@ -27,6 +28,11 @@ import 'src/hadith_saved_store.dart';
 import 'src/last_position_store.dart';
 import 'src/quran_host.dart';
 import 'src/quran_saved_store.dart';
+import 'src/remote_config.dart';
+import 'src/remote_config_controller.dart';
+import 'src/remote_config_source.dart';
+import 'src/remote_config_store.dart';
+import 'src/remote_config_view.dart';
 import 'src/settings_store.dart';
 import 'src/settings_view.dart';
 import 'src/support_actions.dart';
@@ -67,6 +73,12 @@ void main() {
       settingsStore: SharedPreferencesSettingsStore(),
       compassSource: SensorCompassSource(),
       updateInstaller: PlatformUpdateInstaller(),
+      remoteConfig: RemoteConfigController(
+        store: SharedPreferencesRemoteConfigStore(),
+        fetch: HttpRemoteConfigFetcher().call,
+        url: Uri.parse(remoteConfigUrl),
+      ),
+      announcementNotifier: LocalAnnouncementNotifier(),
       urlOpener: const PlatformUrlOpener().call,
       lastPositionStore: const SharedPreferencesLastPositionStore(),
       savedAyahStore: const SharedPreferencesSavedAyahStore(),
@@ -81,6 +93,8 @@ class SakinaApp extends StatefulWidget {
     required this.settingsStore,
     this.compassSource,
     this.updateInstaller,
+    this.remoteConfig,
+    this.announcementNotifier = const SilentAnnouncementNotifier(),
     this.urlOpener,
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
@@ -98,6 +112,14 @@ class SakinaApp extends StatefulWidget {
   /// build that cannot install one (tests, and every platform but Android),
   /// and the row then offers the download link instead.
   final UpdateInstaller? updateInstaller;
+
+  /// The remote config: announcements, feature flags, the minimum version
+  /// and the maintenance notice. Null means this build reads no config and
+  /// runs with every feature on (tests, and any build without storage).
+  final RemoteConfigController? remoteConfig;
+
+  /// Raises the one local notification an announcement can ask for.
+  final AnnouncementNotifier announcementNotifier;
 
   /// Opens the APK download link. Null means this build cannot open one.
   final UrlOpener? urlOpener;
@@ -161,6 +183,30 @@ class _SakinaAppState extends State<SakinaApp> {
 
   /// Asks the shell to open a section, when a notification was tapped.
   final _tabRequests = StreamController<SakinaTab>.broadcast();
+
+  /// The remote config in hand. Empty until the cache or the network
+  /// answers, and empty for good in a build with no config: every feature
+  /// is on in it, so nothing disappears on a failed read.
+  RemoteConfig _remote = RemoteConfig.empty;
+
+  /// What this device has already shown and dismissed.
+  Set<String> _seenAnnouncementIds = <String>{};
+
+  /// What already raised its local notification, so `notify: true` rings
+  /// once and not on every launch.
+  Set<String> _notifiedAnnouncementIds = <String>{};
+
+  /// The section on screen, by name. The announcement banner sits on home
+  /// only, so the shell reports every move.
+  String _tabId = 'home';
+
+  /// The update screen opened from the minimum-version banner.
+  bool _showRemoteUpdate = false;
+
+  /// The app's navigator. The announcement details are pushed from this
+  /// State, which sits above the MaterialApp, so it has to reach the
+  /// navigator the MaterialApp builds rather than look for one above it.
+  final _navigatorKey = GlobalKey<NavigatorState>();
 
   final _compass = QiblaCompass();
 
@@ -275,6 +321,8 @@ class _SakinaAppState extends State<SakinaApp> {
     // A tapped reminder opens the adhkar section. Nothing is checked at
     // launch: the update row in settings is the only thing that asks.
     unawaited(_listenForNotificationTaps());
+    // Never awaited by the UI: the app is usable before, during and after.
+    unawaited(_startRemoteConfig());
   }
 
   Future<void> _loadSettings() async {
@@ -430,6 +478,121 @@ class _SakinaAppState extends State<SakinaApp> {
     }
   }
 
+  /// Reads the remote config: the cache first, then one fetch when the
+  /// cache is missing or older than six hours.
+  ///
+  /// Swallows everything. A config that cannot be read leaves the app
+  /// exactly as it was: every feature on, nothing announced.
+  Future<void> _startRemoteConfig() async {
+    final controller = widget.remoteConfig;
+    if (controller == null) return;
+    controller.onChanged = () {
+      if (!mounted) return;
+      setState(() => _remote = controller.config);
+    };
+    try {
+      final store = controller.store;
+      final seen = await store.seenAnnouncementIds();
+      final notified = await store.notifiedAnnouncementIds();
+      if (!mounted) return;
+      setState(() {
+        _seenAnnouncementIds = seen;
+        _notifiedAnnouncementIds = notified;
+      });
+      await controller.load();
+      if (!mounted) return;
+      setState(() => _remote = controller.config);
+      await _notifyUnseenAnnouncements();
+    } catch (_) {
+      return;
+    }
+  }
+
+  /// The maintenance notice, when the config file carries one.
+  String? get _maintenanceMessage => _remote.maintenanceMessage;
+
+  /// True when this build is below the version the config file allows.
+  bool get _remoteUpdateRequired => _remote.requiresUpdate(widget.versionCode);
+
+  /// The newest announcement this device has not shown yet.
+  Announcement? get _topAnnouncement {
+    final unseen = _remote.unseenAnnouncements(_seenAnnouncementIds);
+    return unseen.isEmpty ? null : unseen.first;
+  }
+
+  /// The one banner that sits above home: the update notice when this build
+  /// is too old, otherwise the newest unseen announcement.
+  Widget? get _homeBanner {
+    if (_tabId != 'home') return null;
+    if (_remoteUpdateRequired) {
+      return RemoteUpdateBanner(
+        onOpen: () => setState(() => _showRemoteUpdate = true),
+      );
+    }
+    final announcement = _topAnnouncement;
+    if (announcement == null) return null;
+    return RemoteAnnouncementBanner(
+      announcement: announcement,
+      onOpen: () => _openAnnouncement(announcement),
+      onDismiss: () => _dismissAnnouncement(announcement),
+    );
+  }
+
+  /// Shows an announcement's details and records that it was seen.
+  void _openAnnouncement(Announcement announcement) {
+    _markSeen(announcement);
+    final opener = widget.urlOpener;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (routeContext) => RemoteAnnouncementScreen(
+            announcement: announcement,
+            onClose: () => Navigator.of(routeContext).pop(),
+            onOpenLink: opener == null ? null : (url) => unawaited(opener(url)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _dismissAnnouncement(Announcement announcement) =>
+      _markSeen(announcement);
+
+  /// Hides the banner for good: the id is written before the rebuild, so a
+  /// failed write costs one more showing, never a loop.
+  void _markSeen(Announcement announcement) {
+    if (!mounted) return;
+    setState(
+      () => _seenAnnouncementIds = {..._seenAnnouncementIds, announcement.id},
+    );
+    final store = widget.remoteConfig?.store;
+    if (store != null) unawaited(store.markAnnouncementSeen(announcement.id));
+  }
+
+  /// Raises the local notification for every announcement that asked for
+  /// one, once. A notification that fails changes nothing: the banner is
+  /// still there.
+  Future<void> _notifyUnseenAnnouncements() async {
+    final unseen = _remote.unseenAnnouncements(_seenAnnouncementIds);
+    final store = widget.remoteConfig?.store;
+    for (final announcement in unseen) {
+      if (!announcement.notify) continue;
+      if (_notifiedAnnouncementIds.contains(announcement.id)) continue;
+      _notifiedAnnouncementIds = {..._notifiedAnnouncementIds, announcement.id};
+      if (store != null) {
+        unawaited(store.markAnnouncementNotified(announcement.id));
+      }
+      try {
+        await widget.announcementNotifier.notify(announcement);
+      } catch (_) {
+        // A refused permission or a missing plugin is not an app error.
+        continue;
+      }
+    }
+  }
+
   @override
   void dispose() {
     _noSensorTimer?.cancel();
@@ -444,6 +607,7 @@ class _SakinaAppState extends State<SakinaApp> {
   Widget build(BuildContext context) {
     final settings = _settings;
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: kAppNameAr,
       debugShowCheckedModeBanner: widget.showDebugBanner,
       locale: const Locale('ar'),
@@ -465,39 +629,73 @@ class _SakinaAppState extends State<SakinaApp> {
       ),
       home: settings == null
           ? const _LoadingScreen()
+          : _maintenanceMessage != null
+          ? MaintenanceScreen(message: _maintenanceMessage!)
           : Directionality(
               textDirection: TextDirection.rtl,
-              child: _PrayerShellHost(
-                settings: settings,
-                hadithLibrary:
-                    widget.hadithLibrary ??
-                    BundledHadithLibrary(load: _loadHadithAsset),
-                compassStatus: _compass.status,
-                headingDegrees: _compass.headingDegrees,
-                now: widget.now,
-                supportActions: widget.supportActions,
-                urlOpener: widget.urlOpener ?? const PlatformUrlOpener().call,
-                versionName: widget.versionName,
-                versionCode: widget.versionCode,
-                adhanController: _adhan,
-                position: _position,
-                lastPositionStore: widget.lastPositionStore,
-                savedAyahStore: widget.savedAyahStore,
-                adhkarScreen: adhkar.AdhkarScreen(
-                  repository: _adhkarRepository,
-                  progressStore: _adhkarProgress,
-                  arabicDigits: settings.arabicDigits,
-                ),
-                heartScreen: heart.HeartDailyScreen(
-                  mirrorStore: _mirrorStore,
-                  compassStore: _compassStore,
-                  arabicDigits: settings.arabicDigits,
-                ),
-                updateChecker: widget.updateChecker,
-                updateInstaller: widget.updateInstaller,
-                adhkarReminders: _adhkarReminders,
-                tabRequests: _tabRequests.stream,
-                onSettingsChanged: _update,
+              child: Column(
+                children: [
+                  if (_homeBanner case final banner?)
+                    SafeArea(bottom: false, child: banner),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        _PrayerShellHost(
+                          settings: settings,
+                          remoteConfig: _remote,
+                          onTabChanged: (tab) {
+                            if (tab == _tabId) return;
+                            setState(() => _tabId = tab);
+                          },
+                          hadithLibrary:
+                              widget.hadithLibrary ??
+                              BundledHadithLibrary(load: _loadHadithAsset),
+                          compassStatus: _compass.status,
+                          headingDegrees: _compass.headingDegrees,
+                          now: widget.now,
+                          supportActions: widget.supportActions,
+                          urlOpener:
+                              widget.urlOpener ??
+                              const PlatformUrlOpener().call,
+                          versionName: widget.versionName,
+                          versionCode: widget.versionCode,
+                          adhanController: _adhan,
+                          position: _position,
+                          lastPositionStore: widget.lastPositionStore,
+                          savedAyahStore: widget.savedAyahStore,
+                          adhkarScreen: adhkar.AdhkarScreen(
+                            repository: _adhkarRepository,
+                            progressStore: _adhkarProgress,
+                            arabicDigits: settings.arabicDigits,
+                          ),
+                          heartScreen: heart.HeartDailyScreen(
+                            mirrorStore: _mirrorStore,
+                            compassStore: _compassStore,
+                            arabicDigits: settings.arabicDigits,
+                          ),
+                          updateChecker: widget.updateChecker,
+                          updateInstaller: widget.updateInstaller,
+                          adhkarReminders: _adhkarReminders,
+                          tabRequests: _tabRequests.stream,
+                          onSettingsChanged: _update,
+                        ),
+                        // The remote config's "update required" notice sits on
+                        // top of the running app: the app behind it stays where
+                        // the person left it, and dismissing it puts them back.
+                        if (_showRemoteUpdate)
+                          Positioned.fill(
+                            child: SakinaUpdateScreen(
+                              currentVersion: widget.versionName,
+                              latestVersion: 'أحدث نسخة',
+                              updateRequired: false,
+                              onDismiss: () =>
+                                  setState(() => _showRemoteUpdate = false),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
     );
@@ -541,6 +739,8 @@ class _LoadingScreen extends StatelessWidget {
 class _PrayerShellHost extends StatefulWidget {
   const _PrayerShellHost({
     required this.settings,
+    required this.remoteConfig,
+    this.onTabChanged,
     required this.compassStatus,
     required this.headingDegrees,
     required this.onSettingsChanged,
@@ -563,6 +763,15 @@ class _PrayerShellHost extends StatefulWidget {
   });
 
   final AppSettings settings;
+
+  /// The remote config in hand: it decides whether the books section is
+  /// offered at all. An empty config offers everything.
+  final RemoteConfig remoteConfig;
+
+  /// Reports the section the reader moved to. The announcement banner
+  /// lives on home, so the app has to know when home is the section on
+  /// screen.
+  final void Function(String tab)? onTabChanged;
   final BundledHadithLibrary hadithLibrary;
   final CompassStatus compassStatus;
   final double? headingDegrees;
@@ -662,6 +871,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     );
     if (next == _position) return;
     setState(() => _position = next);
+    if (tab != null) widget.onTabChanged?.call(tab);
     final store = widget.lastPositionStore;
     if (store != null) unawaited(store.save(next));
   }
@@ -891,7 +1101,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         lastPage: _position.quranPage,
         onPageChanged: (page, surah) => _remember(page: page, surah: surah),
       ),
-      booksScreen: _booksIndex == null
+      booksScreen:
+          _booksIndex == null ||
+              !widget.remoteConfig.isEnabled(RemoteFlags.booksSearch)
           ? null
           : SakinaBooksAnswerScreen(
               onAsk: BooksAsker(
