@@ -8,6 +8,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 
+import 'downloads.dart';
 import 'importer.dart';
 import 'preferences.dart';
 import 'recorder.dart';
@@ -18,11 +19,40 @@ final class AdhanController extends ChangeNotifier {
     required this.preferencesStore,
     required this.scheduler,
     AdhanRecorder? recorder,
-  }) : recorder = recorder ?? PlatformAdhanRecorder();
+    AdhanDownloader? downloader,
+    this.saveFullAudio,
+    Map<String, AdhanFullAudio>? fullAudios,
+  })  : recorder = recorder ?? PlatformAdhanRecorder(),
+        downloader = downloader ?? const HttpAdhanDownloader(),
+        fullAudios = fullAudios ?? adhanFullAudios,
+        fullAudioStore = FullAudioStore(store: preferencesStore.store);
 
   final AdhanPreferencesStore preferencesStore;
   final AdhanScheduler scheduler;
   final AdhanRecorder recorder;
+  final AdhanDownloader downloader;
+  final FullAudioStore fullAudioStore;
+
+  /// The recordings that can be fetched in full, keyed by sound id.
+  final Map<String, AdhanFullAudio> fullAudios;
+
+  /// Writes a downloaded recording into the app's own directory and returns
+  /// its path. Supplied by the app, which owns the file system.
+  final Future<String?> Function(String id, Uint8List bytes)? saveFullAudio;
+
+  /// 0..1 while a full recording is downloading, null otherwise.
+  double? downloadProgress;
+
+  /// Why the last download was refused, in the words the screen shows.
+  String? downloadError;
+
+  final Map<String, String> _fullPaths = <String, String>{};
+
+  /// The path of a full recording already on the device, if any.
+  String? fullAudioPath(String soundId) => _fullPaths[soundId];
+
+  /// Whether this recitation can ring in full, i.e. a file is hosted for it.
+  bool hasFullRecording(AdhanSound sound) => fullAudios.containsKey(sound.id);
 
   /// True while the app is recording the user's own adhan.
   bool recording = false;
@@ -45,8 +75,54 @@ final class AdhanController extends ChangeNotifier {
 
   Future<void> load() async {
     preferences = await preferencesStore.load();
+    for (final id in fullAudios.keys) {
+      final path = await fullAudioStore.read(id);
+      if (path != null && path.isNotEmpty) _fullPaths[id] = path;
+    }
     loaded = true;
     notifyListeners();
+  }
+
+  /// Fetches the full recording for a recitation, once, and keeps it.
+  ///
+  /// The host has no Range support, so this is one whole-file request. What
+  /// arrives is judged against the byte count and the sha256, not against a
+  /// header the host does not promise.
+  Future<bool> ensureFull(String soundId) async {
+    if (_fullPaths.containsKey(soundId)) return true;
+    final audio = fullAudios[soundId];
+    final save = saveFullAudio;
+    if (audio == null || save == null) return false;
+    downloadError = null;
+    downloadProgress = 0;
+    notifyListeners();
+    try {
+      final bytes = await downloader.fetch(
+        audio.url,
+        onProgress: (received) {
+          final total = audio.bytes <= 0 ? 1 : audio.bytes;
+          downloadProgress = (received / total).clamp(0.0, 1.0);
+          notifyListeners();
+        },
+      );
+      if (bytes == null ||
+          bytes.length != audio.bytes ||
+          sha256Hex(bytes) != audio.sha256) {
+        downloadError = 'التنزيل مش كامل. جرّب تاني.';
+        return false;
+      }
+      final path = await save(audio.id, bytes);
+      if (path == null) {
+        downloadError = 'مش قادر أحفظ الملف على الجهاز.';
+        return false;
+      }
+      _fullPaths[soundId] = path;
+      await fullAudioStore.save(soundId, path);
+      return true;
+    } finally {
+      downloadProgress = null;
+      notifyListeners();
+    }
   }
 
   Future<AdhanSyncResult> setPrayer(
@@ -86,6 +162,7 @@ final class AdhanController extends ChangeNotifier {
         city: city,
         configKey: configKey,
         requestPermission: requestPermission,
+        fullAudioPath: fullAudioPath(preferences.effectiveSound.id),
       );
       lastResult = result;
       return result;
@@ -115,13 +192,46 @@ final class AdhanController extends ChangeNotifier {
       return lastResult ?? const AdhanSyncResult(reason: 'fresh');
     }
     preferences = preferences.withSound(sound);
+    if (preferences.duration == AdhanDuration.full &&
+        !await ensureFull(sound.id)) {
+      // No full recording on the device: ring the cut rather than nothing.
+      preferences = preferences.withDuration(AdhanDuration.cut);
+    }
     await preferencesStore.save(preferences);
     notifyListeners();
     return sync(city: city, configKey: configKey);
   }
 
+  /// Saves how long the alert rings and rebuilds the schedule.
+  ///
+  /// Duration is part of the channel id for the same reason the sound is:
+  /// Android will not change a channel that already exists. Picking «الأذان
+  /// كامل» fetches the recording first; if that fails the alert stays on the
+  /// cut, because a silent adhan is worse than a short one.
+  Future<AdhanSyncResult> setDuration(
+    AdhanDuration next, {
+    required City city,
+    required String configKey,
+  }) async {
+    if (preferences.duration == next) {
+      return lastResult ?? const AdhanSyncResult(reason: 'fresh');
+    }
+    preferences = preferences.withDuration(next);
+    await preferencesStore.save(preferences);
+    notifyListeners();
+    if (next == AdhanDuration.full &&
+        !await ensureFull(preferences.effectiveSound.id)) {
+      preferences = preferences.withDuration(AdhanDuration.cut);
+      await preferencesStore.save(preferences);
+      notifyListeners();
+    }
+    return sync(city: city, configKey: configKey);
+  }
+
   /// Posts one notification now, with the saved sound.
-  Future<void> testNotification() => scheduler.testNotification();
+  Future<void> testNotification() => scheduler.testNotification(
+        fullAudioPath: fullAudioPath(preferences.effectiveSound.id),
+      );
 
   Future<bool> notificationsAllowed() => scheduler.notificationsAllowed();
 
