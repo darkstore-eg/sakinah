@@ -828,6 +828,7 @@ class SakinaShell extends StatefulWidget {
     this.onOpenBatterySettings,
     this.onRequestExactAlarms,
     this.onOpenSupport,
+    this.onOpenLibrary,
     this.onOpenBixel,
     this.onOpenFacebook,
     this.initialTab,
@@ -887,6 +888,9 @@ class SakinaShell extends StatefulWidget {
   final VoidCallback? onOpenBatterySettings;
   final VoidCallback? onRequestExactAlarms;
   final VoidCallback? onOpenSupport;
+
+  /// Opens «المكتبة» from settings. Null hides the section.
+  final VoidCallback? onOpenLibrary;
 
   /// Opens the studio's site from the credit at the bottom of settings.
   final VoidCallback? onOpenBixel;
@@ -1061,6 +1065,7 @@ class _SakinaShellState extends State<SakinaShell> {
           onOpenBatterySettings: widget.onOpenBatterySettings,
           onRequestExactAlarms: widget.onRequestExactAlarms,
           onOpenSupport: widget.onOpenSupport,
+          onOpenLibrary: widget.onOpenLibrary,
         ),
     };
   }
