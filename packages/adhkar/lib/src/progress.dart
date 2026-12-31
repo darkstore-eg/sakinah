@@ -76,10 +76,7 @@ final class AdhkarProgress {
   AdhkarProgress withTap(Dhikr dhikr) {
     final current = tapsFor(dhikr.id);
     if (current >= dhikr.count) return this;
-    return AdhkarProgress(
-      day: day,
-      taps: {...taps, dhikr.id: current + 1},
-    );
+    return AdhkarProgress(day: day, taps: {...taps, dhikr.id: current + 1});
   }
 
   AdhkarProgress without(Iterable<String> ids) {
