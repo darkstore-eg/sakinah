@@ -106,14 +106,14 @@ final class AdhkarSource {
   final String datasetLicense;
 
   factory AdhkarSource.fromJson(Map<String, Object?> json) => AdhkarSource(
-    bookAr: _required(json, 'book_ar'),
-    authorAr: _required(json, 'author_ar'),
-    dataset: _required(json, 'dataset'),
-    datasetUrl: _required(json, 'dataset_url'),
-    datasetCommit: _required(json, 'dataset_commit'),
-    datasetSha256: _required(json, 'dataset_sha256'),
-    datasetLicense: _required(json, 'dataset_license'),
-  );
+        bookAr: _required(json, 'book_ar'),
+        authorAr: _required(json, 'author_ar'),
+        dataset: _required(json, 'dataset'),
+        datasetUrl: _required(json, 'dataset_url'),
+        datasetCommit: _required(json, 'dataset_commit'),
+        datasetSha256: _required(json, 'dataset_sha256'),
+        datasetLicense: _required(json, 'dataset_license'),
+      );
 
   static String _required(Map<String, Object?> json, String key) {
     final value = json[key];
