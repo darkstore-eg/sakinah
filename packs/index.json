@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-31",
+  "packs": [
+    {
+      "id": "tafsir-saadi",
+      "name": "تفسير السعدي",
+      "description": "تيسير الكريم الرحمن في تفسير كلام المنان كاملًا، مربوطًا بالآية (سورة:آية).",
+      "kind": "tafsir",
+      "format": "sqlite-gz",
+      "version": "1.0.0",
+      "size": 4765492,
+      "unpacked_size": 49389568,
+      "sha256": "b25d7e22607d9c5f57c134b2abafa6e0f2c72239c36392dddcaabc8d194aebde",
+      "url": "https://bixel-studio.pages.dev/packs/tafsir-saadi.db.gz",
+      "file": "tafsir-saadi.db.gz",
+      "books": [],
+      "edition": {
+        "id": "saadi",
+        "name_ar": "تفسير السعدي",
+        "author_ar": "عبد الرحمن بن ناصر السعدي (ت ١٣٧٦هـ)",
+        "source": "https://qul.tarteel.ai/resources/tafsir/24",
+        "licence": "تيسير الكريم الرحمن في تفسير كلام المنان — نصّ كلاسيكي في الملك العام، من مورد QUL ٢٤"
+      }
+    },
+    {
+      "id": "tafsir-ibn-kathir",
+      "name": "تفسير ابن كثير",
+      "description": "تفسير القرآن العظيم لابن كثير كاملًا، مربوطًا بالآية (سورة:آية).",
+      "kind": "tafsir",
+      "format": "sqlite-gz",
+      "version": "1.0.0",
+      "size": 10591398,
+      "unpacked_size": 99221504,
+      "sha256": "2cc94e53682f473492da70a141dfb44b85f3b7c9258c1e6f8842c74e29490042",
+      "url": "https://bixel-studio.pages.dev/packs/tafsir-ibn-kathir.db.gz",
+      "file": "tafsir-ibn-kathir.db.gz",
+      "books": [],
+      "edition": {
+        "id": "ibn-kathir",
+        "name_ar": "تفسير ابن كثير",
+        "author_ar": "إسماعيل بن عمر بن كثير (ت ٧٧٤هـ)",
+        "source": "https://qul.tarteel.ai/resources/tafsir/22",
+        "licence": "تفسير القرآن العظيم — نصّ كلاسيكي في الملك العام، من مورد QUL ٢٢"
+      }
+    }
+  ]
+}

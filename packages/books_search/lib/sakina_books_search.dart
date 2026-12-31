@@ -17,5 +17,6 @@ export 'src/client.dart';
 export 'src/engine.dart';
 export 'src/highlight.dart';
 export 'src/models.dart';
+export 'src/multi.dart';
 export 'src/quote_verifier.dart';
 export 'src/quote_verifier_screen.dart';

@@ -412,6 +412,7 @@ class QuranReaderScreen extends StatefulWidget {
     this.initialSurah,
     this.recitation,
     this.saved,
+    this.onTafsir,
     this.onPageChanged,
   });
 
@@ -431,6 +432,12 @@ class QuranReaderScreen extends StatefulWidget {
   /// The saved ayat, when this build keeps them. Null hides the save button
   /// rather than offering one that cannot persist.
   final SavedAyat? saved;
+
+  /// Opens the tafsir of one ayah, with the name of its sura for the
+  /// heading. Null in a build with no tafsir at all (tests, and any build
+  /// without the packs package); the button is then not offered, instead of
+  /// one that opens nothing.
+  final void Function(Ayah ayah, String suraName)? onTafsir;
 
   /// Every page the reader lands on, so the app can remember where the
   /// reader stopped. Called once when the reader opens, then on every page
@@ -555,9 +562,23 @@ class _QuranReaderScreenState extends State<QuranReaderScreen> {
                   ),
                   const SizedBox(height: SakinaSpacing.sm),
                   SelectableText(ayah.text, style: SakinaType.title),
-                  if (widget.recitation != null || saved != null)
+                  if (widget.recitation != null ||
+                      saved != null ||
+                      widget.onTafsir != null)
                     Wrap(
                       children: [
+                        if (widget.onTafsir != null)
+                          TextButton.icon(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              widget.onTafsir!(
+                                ayah,
+                                widget.text.surah(ayah.sura)?.nameAr ?? '',
+                              );
+                            },
+                            icon: const Icon(Icons.menu_book_outlined),
+                            label: const Text('تفسير'),
+                          ),
                         if (widget.recitation != null)
                           TextButton.icon(
                             onPressed: () {

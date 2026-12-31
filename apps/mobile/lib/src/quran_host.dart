@@ -17,6 +17,7 @@ class QuranHost extends StatefulWidget {
     this.savedStore,
     this.lastPage,
     this.onPageChanged,
+    this.onTafsir,
   });
 
   final MushafPageSource pages;
@@ -31,6 +32,10 @@ class QuranHost extends StatefulWidget {
 
   /// Every page the reader lands on, so the app can remember the position.
   final void Function(int page, int surah)? onPageChanged;
+
+  /// Opens the tafsir of an ayah, with its sura name. Null leaves the
+  /// reader without a tafsir button.
+  final void Function(Ayah ayah, String suraName)? onTafsir;
 
   @override
   State<QuranHost> createState() => _QuranHostState();
@@ -96,6 +101,7 @@ class _QuranHostState extends State<QuranHost> {
           initialSurah: surah,
           recitation: _recitation,
           saved: _saved,
+          onTafsir: widget.onTafsir,
           onPageChanged: widget.onPageChanged,
         ),
       ),

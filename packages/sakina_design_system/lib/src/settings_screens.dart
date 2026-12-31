@@ -106,6 +106,8 @@ class SettingsValues {
     this.adhkarReminders = const <AdhkarReminderRow>[],
     this.onOpenTasbih,
     this.update,
+    this.booksServiceLabel,
+    this.tafsirCredits = const <String>[],
   });
 
   final String cityName;
@@ -164,6 +166,16 @@ class SettingsValues {
   /// What the update row shows. Null in a build with no update check (the
   /// web build), and the row is left out.
   final UpdateRow? update;
+
+  /// What the advanced group says about the books search address, or null
+  /// when this build has no such group (the web build has no settings
+  /// store to keep an address in).
+  final String? booksServiceLabel;
+
+  /// One line per tafsir the build can show: who wrote it, where the text
+  /// came from, and its terms. Read from the text's own record, so a tafsir
+  /// that arrives as a pack is credited without a code change.
+  final List<String> tafsirCredits;
 }
 
 /// Settings, grouped so a user can find a thing without scrolling a wall of
@@ -193,6 +205,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onOpenBixel,
     this.onOpenFacebook,
     this.onOpenSupport,
+    this.onOpenLibrary,
   });
 
   final SettingsValues values;
@@ -216,6 +229,10 @@ class SakinaSettingsScreen extends StatelessWidget {
   /// Opens the studio's Facebook page.
   final VoidCallback? onOpenFacebook;
   final VoidCallback? onOpenSupport;
+
+  /// Opens «المكتبة»: the content packs, their sizes and their state. Null
+  /// in a build with no packs, and the section is then not shown at all.
+  final VoidCallback? onOpenLibrary;
 
   @override
   Widget build(BuildContext context) {
@@ -586,6 +603,24 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (onOpenLibrary != null) ...<Widget>[
+              const SizedBox(height: SakinaSpacing.lg),
+              const SectionTitle('المحتوى'),
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+                child: Column(
+                  children: [
+                    _row(
+                      context,
+                      Icons.library_books_outlined,
+                      'المكتبة',
+                      'حزم الكتب والتفسير: تنزيل، حجم، ومسح',
+                      onTap: onOpenLibrary,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: SakinaSpacing.lg),
 
             // ---- الأذكار ----------------------------------------------
@@ -788,6 +823,20 @@ class SakinaSettingsScreen extends StatelessWidget {
                       credit,
                       style: SakinaType.caption.copyWith(color: palette.muted),
                     ),
+                  if (values.tafsirCredits.isNotEmpty) ...[
+                    const SizedBox(height: SakinaSpacing.sm),
+                    Text(
+                      'التفسير:',
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                    for (final credit in values.tafsirCredits)
+                      Text(
+                        credit,
+                        style: SakinaType.caption.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
