@@ -54,6 +54,11 @@ abstract interface class AdhanNotificationGateway {
     String? customUri,
   });
 
+  /// Removes the test notification, which stops whatever sound it is
+  /// still ringing with. A tap on another sound must not leave the
+  /// previous one playing.
+  Future<void> cancelTest();
+
   /// Opens the OS screens a user has to visit by hand when the app is not
   /// allowed to notify or is being killed in the background.
   Future<void> openNotificationSettings();
@@ -93,6 +98,7 @@ final class RecordingGateway implements AdhanNotificationGateway {
   AdhanDuration? lastDuration;
   int tests = 0;
   int notificationSettingsOpened = 0;
+  int testCancels = 0;
   int batterySettingsOpened = 0;
 
   List<AdhanOccurrence> get pending =>
@@ -145,6 +151,11 @@ final class RecordingGateway implements AdhanNotificationGateway {
     lastTestSound = sound;
     lastDuration = duration;
     lastCustomUri = customUri;
+  }
+
+  @override
+  Future<void> cancelTest() async {
+    testCancels++;
   }
 
   @override
