@@ -55,6 +55,8 @@ SettingsValues settingsValuesFor({
   bool? exactAlarmsAllowed,
   List<SakinaChoice> adhanSounds = const <SakinaChoice>[],
   String? adhanSoundId,
+  String? customSoundLabel,
+  String? importError,
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -72,6 +74,8 @@ SettingsValues settingsValuesFor({
   exactAlarmsAllowed: exactAlarmsAllowed,
   adhanSounds: adhanSounds,
   adhanSoundId: adhanSoundId,
+  customSoundLabel: customSoundLabel,
+  importError: importError,
 );
 
 /// The options behind each settings row.
