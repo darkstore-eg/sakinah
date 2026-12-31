@@ -27,10 +27,8 @@ void main() {
   late InMemoryKeyValueStore store;
   late DateTime now;
 
-  AdhkarProgressStore buildStore() => AdhkarProgressStore(
-        store: store,
-        clock: () => now,
-      );
+  AdhkarProgressStore buildStore() =>
+      AdhkarProgressStore(store: store, clock: () => now);
 
   setUp(() {
     store = InMemoryKeyValueStore();
