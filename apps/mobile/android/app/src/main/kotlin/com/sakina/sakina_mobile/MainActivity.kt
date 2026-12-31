@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
+import androidx.core.content.FileProvider
 import android.provider.OpenableColumns
 import android.media.MediaPlayer
 import android.media.MediaRecorder
@@ -12,47 +13,72 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Hosts the two platform calls this app needs.
+ * Hosts the platform calls this app needs.
  *
- * 1. Hand an HTTPS link to the system, so the update screen can open the APK
- *    download in the browser.
- * 2. Open the three system screens an adhan alert depends on: app
+ * 1. Open the fixed system screens an adhan alert depends on: app
  *    notification settings, exact alarms and battery optimisation. No
- *    plugin in this app can open them, and a user on a Xiaomi or an Oppo has
- *    to change exactly those two settings or the alert is killed in the
+ *    plugin in this app can open them, and a user on a Xiaomi or an Oppo
+ *    has to change exactly those two settings or the alert is killed in the
  *    background.
+ * 2. Record and import the user's own adhan.
+ * 3. Download an update APK into the app's own files and hand it to the
+ *    system installer, with progress on an event channel.
  *
- * There is no plugin for either on purpose: the app opens exactly one kind
- * of link and three fixed settings screens, the checks are on both sides,
- * and a channel keeps the dependency list (and pubspec.lock) honest.
+ * There is no plugin for any of them on purpose: the app needs one kind of
+ * each, the checks are on both sides, and a channel keeps the dependency
+ * list (and pubspec.lock) honest.
  */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_EVENTS)
+            .setStreamHandler(
+                object : EventChannel.StreamHandler {
+                    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                        updateEvents = events
+                    }
+
+                    override fun onCancel(arguments: Any?) {
+                        updateEvents = null
+                    }
+                },
+            )
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATE_CHANNEL)
             .setMethodCallHandler { call, result ->
-                if (call.method != "open") {
-                    result.notImplemented()
-                    return@setMethodCallHandler
-                }
-                val raw = call.argument<String>("url")
-                val uri = raw?.let { Uri.parse(it) }
-                if (uri == null || uri.scheme != "https") {
-                    // The app refuses cleartext links and so does this side.
-                    result.error("unsupported", "only https links are opened", null)
-                    return@setMethodCallHandler
-                }
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    result.success(true)
-                } catch (e: ActivityNotFoundException) {
-                    result.error("no_handler", e.message, null)
+                when (call.method) {
+                    "canInstall" -> result.success(canInstall())
+                    "openInstallPermission" -> {
+                        val intent = installPermissionIntent()
+                        if (intent == null) {
+                            result.success(canInstall())
+                        } else {
+                            startActivity(intent)
+                            result.success(true)
+                        }
+                    }
+                    "download" -> {
+                        startDownload(
+                            call.argument<String>("url"),
+                            call.argument<Int>("expectedBytes") ?: 0,
+                        )
+                        result.success(true)
+                    }
+                    "install" -> result.success(installUpdate())
+                    "cancel" -> {
+                        cancelDownload()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
                 }
             }
 
@@ -117,6 +143,160 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    // ---- in-app update ---------------------------------------------------
+
+    private var updateEvents: EventChannel.EventSink? = null
+    private var downloadThread: Thread? = null
+
+    @Volatile private var downloadCancelled = false
+
+    /** The APK lands in the app's own files, in the one directory the
+     * FileProvider shares for updates. Nothing is written anywhere else. */
+    private fun updateFile(): File =
+        File(File(filesDir, "updates").apply { mkdirs() }, "sakina-update.apk")
+
+    /** Android 8+ asks the user before an app may install packages. */
+    private fun canInstall(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+
+    private fun installPermissionIntent(): Intent? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:$packageName"),
+            )
+        } else {
+            null
+        }
+
+    private fun emitUpdate(
+        status: String,
+        received: Long,
+        total: Long,
+        message: String?,
+    ) {
+        val payload = HashMap<String, Any?>()
+        payload["status"] = status
+        payload["received"] = received
+        payload["total"] = if (total > 0) total else null
+        payload["message"] = message
+        runOnUiThread { updateEvents?.success(payload) }
+    }
+
+    /**
+     * Downloads on a thread of its own: a 100 MB APK must not block the
+     * platform thread or the Flutter isolate, and the file has to be
+     * complete before the installer sees it.
+     */
+    private fun startDownload(rawUrl: String?, expectedBytes: Int) {
+        val uri = rawUrl?.let { Uri.parse(it) }
+        if (uri == null || uri.scheme != "https") {
+            emitUpdate("failed", 0, 0, "رابط التحميل مش https")
+            return
+        }
+        cancelDownload()
+        downloadCancelled = false
+        val target = updateFile()
+        target.delete()
+        val thread =
+            Thread {
+                var connection: HttpURLConnection? = null
+                try {
+                    connection =
+                        (URL(uri.toString()).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 20000
+                            readTimeout = 20000
+                            instanceFollowRedirects = true
+                        }
+                    connection.connect()
+                    if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                        target.delete()
+                        emitUpdate(
+                            "failed",
+                            0,
+                            0,
+                            "السيرفر رد " + connection.responseCode,
+                        )
+                        return@Thread
+                    }
+                    val total = connection.contentLengthLong
+                    var received = 0L
+                    var lastEmit = 0L
+                    val buffer = ByteArray(64 * 1024)
+                    connection.inputStream.use { input ->
+                        target.outputStream().use { output ->
+                            while (true) {
+                                if (downloadCancelled) {
+                                    target.delete()
+                                    return@Thread
+                                }
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                output.write(buffer, 0, read)
+                                received += read
+                                val now = System.currentTimeMillis()
+                                if (now - lastEmit > 150) {
+                                    lastEmit = now
+                                    emitUpdate("running", received, total, null)
+                                }
+                            }
+                        }
+                    }
+                    if (downloadCancelled) {
+                        target.delete()
+                        return@Thread
+                    }
+                    // The manifest publishes the size: a file that ends short
+                    // is deleted instead of being offered to the installer.
+                    val expected = if (expectedBytes > 0) expectedBytes.toLong() else total
+                    if (expected > 0 && target.length() != expected) {
+                        target.delete()
+                        emitUpdate("failed", 0, 0, "التنزيل مش كامل، جرّب تاني")
+                        return@Thread
+                    }
+                    emitUpdate("done", received, if (total > 0) total else received, null)
+                } catch (e: Exception) {
+                    target.delete()
+                    emitUpdate("failed", 0, 0, "مش قادر أنزّل التحديث دلوقتي")
+                } finally {
+                    connection?.disconnect()
+                }
+            }
+        downloadThread = thread
+        thread.start()
+    }
+
+    private fun cancelDownload() {
+        downloadCancelled = true
+        downloadThread?.interrupt()
+        downloadThread = null
+        updateFile().delete()
+    }
+
+    /** Opens the system installer on the downloaded APK. The user still has
+     * to confirm the install; nothing is installed silently. */
+    private fun installUpdate(): Boolean {
+        if (!canInstall()) return false
+        val file = updateFile()
+        if (!file.exists()) return false
+        return try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val intent =
+                Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        } catch (e: IllegalArgumentException) {
+            false
+        }
     }
 
     // ---- the user's own adhan -------------------------------------------
@@ -339,9 +519,10 @@ class MainActivity : FlutterActivity() {
         }
 
     private companion object {
-        const val CHANNEL = "com.sakina.sakina_mobile/open_url"
         const val SETTINGS_CHANNEL = "com.sakina.sakina_mobile/open_settings"
         const val RECORDER_CHANNEL = "com.sakina.sakina_mobile/adhan_recorder"
+        const val UPDATE_CHANNEL = "com.sakina.sakina_mobile/update_installer"
+        const val UPDATE_EVENTS = "com.sakina.sakina_mobile/update_download"
         const val MIC_REQUEST = 4711
         const val PICK_AUDIO_REQUEST = 4712
     }
