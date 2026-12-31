@@ -76,7 +76,6 @@ class MainActivity : FlutterActivity() {
                     result.error("no_handler", e.message, null)
                 }
             }
-    }
 
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, RECORDER_CHANNEL)
