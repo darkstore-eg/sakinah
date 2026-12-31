@@ -73,6 +73,13 @@ abstract interface class UpdateInstaller {
   /// Progress of the download, as it happens.
   Stream<UpdateDownload> get downloads;
 
+  /// The phone's primary ABI, e.g. `arm64-v8a` or `armeabi-v7a`. Null on a
+  /// platform that does not report one. The manifest carries a file per ABI,
+  /// so this decides which one the download fetches: a 32-bit phone cannot
+  /// install the arm64 build at all, and a 64-bit phone need not fetch the
+  /// universal one.
+  Future<String?> abi();
+
   /// Starts downloading [url] into the app's own files. [expectedBytes] is
   /// the size the manifest published; a download that ends at another size
   /// is deleted and reported as failed.
@@ -114,6 +121,19 @@ final class PlatformUpdateInstaller implements UpdateInstaller {
       .receiveBroadcastStream()
       .map(UpdateDownload.fromMap)
       .handleError((Object _) {});
+
+  @override
+  Future<String?> abi() async {
+    if (!supported) return null;
+    try {
+      final abi = await _channel.invokeMethod<String>('abi');
+      return abi == null || abi.isEmpty ? null : abi;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 
   @override
   Future<bool> canInstallPackages() async {
@@ -184,6 +204,9 @@ final class UnsupportedUpdateInstaller implements UpdateInstaller {
 
   @override
   bool get supported => false;
+
+  @override
+  Future<String?> abi() async => null;
 
   @override
   Future<bool> canInstallPackages() async => false;

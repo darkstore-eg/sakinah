@@ -2,4 +2,16 @@
 <resources>
     <!-- Launcher icon background: the approved icon's deep green. -->
     <color name="ic_launcher_background">#144737</color>
+
+    <!-- The home-screen widget. Same palette as the app's next-prayer card:
+         deep green surface, sand ink, one gold accent. The night variants
+         live in values-night/colors.xml and are picked by the launcher's
+         configuration, so a widget on a dark home screen stays readable. -->
+    <color name="widget_surface">#0E3B2E</color>
+    <color name="widget_ink">#F4EFE6</color>
+    <color name="widget_muted">#DCEDE3</color>
+    <color name="widget_accent">#C9A227</color>
+    <color name="widget_line">#2A5A48</color>
+    <color name="widget_pill">#33C9A227</color>
+    <color name="widget_inset">#17493A</color>
 </resources>

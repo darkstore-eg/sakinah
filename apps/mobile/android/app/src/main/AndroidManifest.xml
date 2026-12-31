@@ -71,6 +71,64 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- The home-screen widget: three sizes, one code path. Each
+             provider only names its layout; everything else is in
+             widget/WidgetHost.kt. exported="false" is what Android's own
+             widget guide uses — the launcher sends these broadcasts
+             explicitly, and the system may always reach a non-exported
+             receiver. Nothing here starts a service. -->
+        <receiver
+            android:name=".widget.SakinaSmallWidgetProvider"
+            android:exported="false"
+            android:label="@string/app_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sakina_small_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SakinaWideWidgetProvider"
+            android:exported="false"
+            android:label="@string/app_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sakina_wide_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.SakinaTallWidgetProvider"
+            android:exported="false"
+            android:label="@string/app_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_sakina_tall_info" />
+        </receiver>
+        <!-- The widget's own alarm: a prayer started, or the date turned
+             over. It redraws from the record already on the device. -->
+        <receiver
+            android:name=".widget.WidgetRefreshReceiver"
+            android:exported="false" />
+        <!-- After a reboot every alarm is gone, so the widget arms its own
+             again; the same receiver covers a clock or timezone change and an
+             app update. All four are broadcasts an app may receive from the
+             manifest. -->
+        <receiver
+            android:name=".widget.WidgetBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

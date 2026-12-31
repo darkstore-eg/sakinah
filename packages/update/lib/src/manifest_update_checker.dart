@@ -77,6 +77,7 @@ final class ManifestUpdateChecker implements UpdateChecker {
         releaseDate: manifest.releaseDate,
         releaseNotes: manifest.changelog,
         downloadSizeBytes: manifest.downloadSizeBytes,
+        assetsByAbi: manifest.downloadByAbi,
         platformUrls: availability == UpdateAvailability.upToDate
             ? const <UpdatePlatform, Uri>{}
             : {UpdatePlatform.android: url, UpdatePlatform.web: url},

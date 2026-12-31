@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -118,6 +119,9 @@ class SakinaHomeScreen extends StatelessWidget {
     this.showHeart = false,
     this.onOpenTasbih,
     this.onShortcut,
+    this.onOpenFasting,
+    this.onOpenZakat,
+    this.onOpenAsma,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -137,6 +141,14 @@ class SakinaHomeScreen extends StatelessWidget {
   /// the bar gains and loses optional sections, and a number written here
   /// would point at the wrong one the day a tab is added.
   final void Function(SakinaTab tab)? onShortcut;
+
+  /// The three tools that are screens of their own rather than sections in
+  /// the bar. Null leaves the shortcut out: a tile that opens a screen this
+  /// build does not have is worse than no tile.
+  final VoidCallback? onOpenFasting;
+  final VoidCallback? onOpenZakat;
+  final VoidCallback? onOpenAsma;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
@@ -275,6 +287,44 @@ class SakinaHomeScreen extends StatelessWidget {
                 title: 'المسبحة',
                 subtitle: 'عدّ التسبيح، والعدّ محفوظ على جهازك',
                 onTap: open,
+              ),
+            ],
+            if (onOpenFasting != null ||
+                onOpenZakat != null ||
+                onOpenAsma != null) ...[
+              const SizedBox(height: SakinaSpacing.lg),
+              const SectionTitle('أدوات'),
+              Row(
+                children: [
+                  if (onOpenFasting != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.nightlight_outlined,
+                        label: 'الصيام',
+                        onTap: onOpenFasting,
+                      ),
+                    ),
+                  if (onOpenFasting != null && onOpenZakat != null)
+                    const SizedBox(width: SakinaSpacing.sm),
+                  if (onOpenZakat != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.calculate_outlined,
+                        label: 'الزكاة',
+                        onTap: onOpenZakat,
+                      ),
+                    ),
+                  if (onOpenZakat != null && onOpenAsma != null)
+                    const SizedBox(width: SakinaSpacing.sm),
+                  if (onOpenAsma != null)
+                    Expanded(
+                      child: ShortcutTile(
+                        icon: Icons.auto_awesome_outlined,
+                        label: 'الأسماء الحسنى',
+                        onTap: onOpenAsma,
+                      ),
+                    ),
+                ],
               ),
             ],
           ],
@@ -578,8 +628,10 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
     }
     final held = _held;
     if (held != null) {
-      final left =
-          shortestArcDegrees(from: held, to: _normaliseAngle(heading)).abs();
+      final left = shortestArcDegrees(
+        from: held,
+        to: _normaliseAngle(heading),
+      ).abs();
       if (left < _holdLeaveDegrees) return held;
       _held = null;
     }
@@ -705,9 +757,9 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
   }
 }
 
-String _toArabicIndic(String value) => String.fromCharCodes(value.codeUnits.map(
-      (c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c,
-    ));
+String _toArabicIndic(String value) => String.fromCharCodes(
+      value.codeUnits.map((c) => c >= 0x30 && c <= 0x39 ? c + 0x660 - 0x30 : c),
+    );
 
 /// Any angle as 0..360, so a needle angle and a bearing can be compared.
 double _normaliseAngle(double degrees) => (degrees % 360 + 360) % 360;
@@ -871,8 +923,14 @@ class _CompassPainter extends CustomPainter {
     _cube(canvas, c + _unit(ka) * (r - 58), 9);
     // The bearing sits outside the cube, not next to it: at 18 px the two
     // ran together and read as one gold block with a number on it.
-    _text(canvas, kaabaLabel, c + _unit(ka) * (r - 30), palette.gold, 11,
-        bold: true);
+    _text(
+      canvas,
+      kaabaLabel,
+      c + _unit(ka) * (r - 30),
+      palette.gold,
+      11,
+      bold: true,
+    );
 
     // The needle: where the phone points. The only thing that moves, so it
     // reaches the Kaaba only when the phone really is facing it.
@@ -896,8 +954,9 @@ class _CompassPainter extends CustomPainter {
         c,
         c - u * 26,
         Paint()
-          ..color = (aligned ? palette.mint : palette.onDeepGreen)
-              .withValues(alpha: 0.7)
+          ..color = (aligned ? palette.mint : palette.onDeepGreen).withValues(
+            alpha: 0.7,
+          )
           ..strokeWidth = 1.5,
       );
       canvas.drawCircle(c - u * 26, 3.5, Paint()..color = color);
@@ -982,9 +1041,8 @@ class SakinaCityPickerScreen extends StatelessWidget {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: SakinaSpacing.sm,
-                    ),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
                     itemCount: cities.length,
                     itemBuilder: (context, index) {
                       final city = cities[index];
@@ -1007,9 +1065,8 @@ class SakinaCityPickerScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           city.governorateAr,
-                          style: SakinaType.caption.copyWith(
-                            color: palette.muted,
-                          ),
+                          style:
+                              SakinaType.caption.copyWith(color: palette.muted),
                         ),
                         onTap: () {
                           onSelect(city.id);
@@ -1062,6 +1119,9 @@ class SakinaShell extends StatefulWidget {
     this.adhkarScreen,
     this.heartScreen,
     this.booksScreen,
+    this.fastingScreen,
+    this.zakatScreen,
+    this.asmaScreen,
     this.onCitySelected,
     this.onClockFormatChanged,
     this.onDigitsChanged,
@@ -1070,6 +1130,7 @@ class SakinaShell extends StatefulWidget {
     this.onAdhanToggle,
     this.onAdhanSound,
     this.onAdhanDuration,
+    this.onOpenAdhanSound,
     this.onPreviewAdhanSound,
     this.onRecordAdhan,
     this.onImportAdhan,
@@ -1130,6 +1191,15 @@ class SakinaShell extends StatefulWidget {
   /// build has no books service and the bar does not offer the tab: a tab
   /// that opens a service which is not there is worse than no tab.
   final Widget? booksScreen;
+
+  /// The fasting section, the zakat calculator and the names of Allah.
+  /// They are screens of their own, opened from home and closed with the
+  /// back button, not sections in the bar: the bar is already the shape it
+  /// should be, and none of the three is a place a person lives in.
+  final Widget? fastingScreen;
+  final Widget? zakatScreen;
+  final Widget? asmaScreen;
+
   final void Function(String cityId)? onCitySelected;
   final void Function(bool use24Hour)? onClockFormatChanged;
   final bool arabicDigits;
@@ -1146,6 +1216,10 @@ class SakinaShell extends StatefulWidget {
 
   /// Called with the chosen alert duration: `10s`, `28s` or `full`.
   final void Function(String durationId)? onAdhanDuration;
+
+  /// Opens «صوت الأذان» on a screen of its own. Null leaves the sound list
+  /// inline in settings.
+  final VoidCallback? onOpenAdhanSound;
   final void Function(String soundId)? onPreviewAdhanSound;
   final VoidCallback? onRecordAdhan;
   final VoidCallback? onImportAdhan;
@@ -1288,6 +1362,13 @@ class _SakinaShellState extends State<SakinaShell> {
     );
   }
 
+  /// Opens a screen that is not a section of the bar. It goes on the
+  /// navigator, so the back button returns to the section the person was
+  /// on, and the section underneath stays alive.
+  void _push(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final tabs = _tabs;
@@ -1327,6 +1408,15 @@ class _SakinaShellState extends State<SakinaShell> {
           hijriLabel: widget.hijriLabel,
           showHeart: widget.heartScreen != null,
           onShortcut: _select,
+          onOpenFasting: widget.fastingScreen == null
+              ? null
+              : () => _push(widget.fastingScreen!),
+          onOpenZakat: widget.zakatScreen == null
+              ? null
+              : () => _push(widget.zakatScreen!),
+          onOpenAsma: widget.asmaScreen == null
+              ? null
+              : () => _push(widget.asmaScreen!),
         ),
       SakinaTab.quran => built
           ? (widget.quranScreen ?? const SakinaQuranScreen())
@@ -1370,6 +1460,7 @@ class _SakinaShellState extends State<SakinaShell> {
           onAdhanToggle: widget.onAdhanToggle,
           onAdhanSound: widget.onAdhanSound,
           onAdhanDuration: widget.onAdhanDuration,
+          onOpenAdhanSound: widget.onOpenAdhanSound,
           onPreviewAdhanSound: widget.onPreviewAdhanSound,
           onRecordAdhan: widget.onRecordAdhan,
           onImportAdhan: widget.onImportAdhan,

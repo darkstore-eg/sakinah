@@ -132,4 +132,65 @@ void main() {
       );
     });
   });
+
+  group('the file per ABI', () {
+    const withAbi =
+        '{"schema":1,"latest_version":"1.1.0","latest_version_code":132,'
+        '"minimum_supported_version":"1.0.0",'
+        '"download_url":"https://example.test/Sakina-1.1.0-universal.apk",'
+        '"download_size_bytes":106895729,'
+        '"download_by_abi":{'
+        '"arm64-v8a":{"url":"https://example.test/Sakina-1.1.0.apk",'
+        '"size_bytes":66976434},'
+        '"armeabi-v7a":{"url":"https://example.test/Sakina-1.1.0-armv7.apk",'
+        '"size_bytes":64615456}}}';
+
+    test('a 32-bit phone is never handed the arm64 file', () {
+      final manifest = UpdateManifest.tryParse(withAbi)!;
+      final asset = manifest.assetFor('armeabi-v7a')!;
+      expect(asset.url.path, endsWith('Sakina-1.1.0-armv7.apk'));
+      expect(asset.sizeBytes, 64615456);
+    });
+
+    test('a 64-bit phone gets its own, smaller file', () {
+      final asset = UpdateManifest.tryParse(withAbi)!.assetFor('arm64-v8a')!;
+      expect(asset.url.path, endsWith('Sakina-1.1.0.apk'));
+      expect(asset.sizeBytes, 66976434);
+    });
+
+    test(
+      'an ABI the manifest does not name falls back to the universal file',
+      () {
+        final asset = UpdateManifest.tryParse(withAbi)!.assetFor('x86_64')!;
+        expect(asset.url.path, endsWith('Sakina-1.1.0-universal.apk'));
+        expect(asset.sizeBytes, 106895729);
+      },
+    );
+
+    test('an unknown ABI falls back instead of failing', () {
+      final asset = UpdateManifest.tryParse(withAbi)!.assetFor(null)!;
+      expect(asset.url.path, endsWith('Sakina-1.1.0-universal.apk'));
+    });
+
+    test('a manifest with no per-ABI files reads as it always did', () {
+      final manifest = UpdateManifest.tryParse(
+        '{"schema":1,"latest_version":"1.1.0",'
+        '"minimum_supported_version":"1.0.0",'
+        '"download_url":"https://example.test/app.apk"}',
+      )!;
+      expect(manifest.downloadByAbi, isEmpty);
+      expect(manifest.assetFor('arm64-v8a')!.url.path, endsWith('app.apk'));
+    });
+
+    test('an entry that is not https is dropped, not fatal', () {
+      final manifest = UpdateManifest.tryParse(
+        '{"schema":1,"latest_version":"1.1.0",'
+        '"minimum_supported_version":"1.0.0",'
+        '"download_url":"https://example.test/app.apk",'
+        '"download_by_abi":{"armv7":{"url":"http://example.test/a.apk"}}}',
+      )!;
+      expect(manifest.downloadByAbi, isEmpty);
+      expect(manifest.assetFor('armv7')!.url.path, endsWith('app.apk'));
+    });
+  });
 }

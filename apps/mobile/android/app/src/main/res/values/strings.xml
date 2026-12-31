@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The home-screen widget. Every string the widget shows, in the same
+         Egyptian Arabic the app speaks. -->
+    <string name="app_widget_name">سكينة</string>
+    <string name="widget_next_label">الصلاة الجاية</string>
+    <string name="widget_remaining">باقي</string>
+    <!-- %1$s is the prayer name; the day after Isha the widget counts down
+         to tomorrow's Fajr. -->
+    <string name="widget_tomorrow_name">%1$s (غدًا)</string>
+    <string name="widget_ayah_label">آية اليوم</string>
+    <string name="widget_prayer_fajr">الفجر</string>
+    <string name="widget_prayer_dhuhr">الظهر</string>
+    <string name="widget_prayer_asr">العصر</string>
+    <string name="widget_prayer_maghrib">المغرب</string>
+    <string name="widget_prayer_isha">العشاء</string>
+    <!-- Shown instead of the times when the widget has nothing it can trust:
+         no record yet, or a record that ran out because the app has not been
+         opened for weeks. A wrong prayer time is worse than an honest ask. -->
+    <string name="widget_empty">افتح سكينة مرة عشان المواقيت تظهر هنا</string>
+    <string name="widget_stale">المواقيت محتاجة تحديث — افتح سكينة</string>
+    <string name="widget_small_description">الصلاة الجاية ووقتها والوقت الفاضل</string>
+    <string name="widget_wide_description">مواقيت النهاردة والتاريخ الهجري</string>
+    <string name="widget_tall_description">المواقيت والتاريخ الهجري وآية اليوم</string>
+</resources>

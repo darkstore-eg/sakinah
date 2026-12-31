@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4x4: the five times, the Hijri date and آية اليوم. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_tall_description"
+    android:initialLayout="@layout/widget_sakina_tall"
+    android:minHeight="320dp"
+    android:minResizeHeight="250dp"
+    android:minResizeWidth="250dp"
+    android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview_tall"
+    android:previewLayout="@layout/widget_sakina_tall"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="5"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

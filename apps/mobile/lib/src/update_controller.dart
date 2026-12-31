@@ -124,6 +124,10 @@ final class UpdateController extends ChangeNotifier {
   Future<void> downloadUpdate() async {
     final url = _downloadUrl;
     if (url == null) return;
+    // Which file: the one the manifest names for this phone's ABI, or the
+    // universal one. A 32-bit phone cannot install the arm64 build, so this
+    // is not an optimisation that can be skipped.
+    final asset = info?.assetFor(await installer.abi());
     if (!_canInstallHere) {
       final open = openUrl;
       if (open != null && await open(url)) return;
@@ -138,7 +142,10 @@ final class UpdateController extends ChangeNotifier {
     await _subscription?.cancel();
     _subscription = installer.downloads.listen(_onProgress);
     try {
-      await installer.download(url, expectedBytes: expectedBytes ?? 0);
+      await installer.download(
+        asset?.url ?? url,
+        expectedBytes: asset?.sizeBytes ?? expectedBytes ?? 0,
+      );
     } on Object {
       await _subscription?.cancel();
       _subscription = null;

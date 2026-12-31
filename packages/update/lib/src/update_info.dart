@@ -1,3 +1,5 @@
+import 'update_manifest.dart';
+
 /// Platform an update check is performed for.
 enum UpdatePlatform { android, ios, web }
 
@@ -30,6 +32,7 @@ final class UpdateInfo {
     this.releaseDate,
     this.releaseNotes,
     this.downloadSizeBytes,
+    this.assetsByAbi = const {},
     this.platformUrls = const {},
   });
 
@@ -44,6 +47,22 @@ final class UpdateInfo {
 
   /// Size of the published build in bytes, when the manifest says.
   final int? downloadSizeBytes;
+
+  /// The same build per ABI, when the manifest names them. Empty means the
+  /// universal file at [platformUrls] is the only one to fetch.
+  final Map<String, UpdateAsset> assetsByAbi;
+
+  /// The file to fetch on a phone whose primary ABI is [abi]: the one built
+  /// for it when the manifest names one, the universal file otherwise.
+  UpdateAsset? assetFor(String? abi) {
+    if (abi != null) {
+      final exact = assetsByAbi[abi];
+      if (exact != null) return exact;
+    }
+    final url = platformUrls[UpdatePlatform.android];
+    if (url == null) return null;
+    return UpdateAsset(url: url, sizeBytes: downloadSizeBytes);
+  }
 
   /// Official store/page URL per platform, when the manifest provides one.
   final Map<UpdatePlatform, Uri> platformUrls;

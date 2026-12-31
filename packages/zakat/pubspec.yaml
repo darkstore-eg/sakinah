@@ -1,0 +1,21 @@
+name: sakina_zakat
+description: >-
+  حاسبة الزكاة: cash, gold, silver, business stock and debts in, the nisab
+  and the 2.5% out. The gold price is typed by the person — the app never
+  guesses a price and never reaches the network.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  sakina_design_system:
+    path: ../sakina_design_system
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

@@ -7,16 +7,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
 import 'package:path_provider/path_provider.dart';
 import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
+import 'package:sakina_asma/sakina_asma.dart' as asma;
 import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_content_packs/sakina_content_packs.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
+import 'package:sakina_fasting/sakina_fasting.dart' as fasting;
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_heart/sakina_heart.dart' as heart;
+import 'package:sakina_home_widget/sakina_home_widget.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_quran/quran.dart' show Ayah, SavedAyahStore;
 import 'package:sakina_update/sakina_update.dart';
+import 'package:sakina_zakat/sakina_zakat.dart' as zakat;
 
 import 'src/announcement_notifier.dart';
 import 'src/answer_config.dart';
@@ -24,6 +28,7 @@ import 'src/app_version.dart';
 import 'src/books_index.dart';
 import 'src/books_service.dart';
 import 'src/compass_source.dart';
+import 'src/fasting_notifier.dart';
 import 'src/hadith_actions.dart';
 import 'src/hadith_saved_store.dart';
 import 'src/last_position_store.dart';
@@ -96,6 +101,7 @@ void main() {
       urlOpener: const PlatformUrlOpener().call,
       lastPositionStore: const SharedPreferencesLastPositionStore(),
       savedAyahStore: const SharedPreferencesSavedAyahStore(),
+      homeWidget: const PlatformHomeWidgetSync(),
     ),
   );
 }
@@ -119,9 +125,14 @@ class SakinaApp extends StatefulWidget {
     this.showDebugBanner = true,
     this.lastPositionStore,
     this.savedAyahStore,
+    this.homeWidget,
   });
 
   final UpdateChecker updateChecker;
+
+  /// The home-screen widget's record. Null where there is no home screen to
+  /// fill (tests, the web app): the app then simply never pushes one.
+  final HomeWidgetSync? homeWidget;
 
   /// The one notice a finished download raises.
   final UpdateNotifier updateNotifier;
@@ -259,6 +270,19 @@ class _SakinaAppState extends State<SakinaApp> {
   /// tests and screenshots freeze.
   DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
 
+  /// The fasting section's record: the reminder switch, its hour, and the
+  /// days the person marked for themselves. On this device only.
+  final _fastingPreferences = fasting.FastingPreferencesStore(
+    store: fasting.SharedPreferencesKeyValueStore(),
+  );
+
+  /// The one local notification the fasting section schedules. It writes
+  /// its own plan into the same storage, so a second launch never leaves
+  /// yesterday's reminders ringing.
+  late final FastingNotifier _fastingNotifier = FastingNotifier(
+    clock: _heartClock,
+  );
+
   /// The content packs and the tafsir. Null until the directories are
   /// ready, and null for good when the device gives the app no writable
   /// directory: the app then has no library and no tafsir, and says so,
@@ -347,6 +371,7 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(_listenForNotificationTaps());
     // Never awaited by the UI: the app is usable before, during and after.
     unawaited(_startRemoteConfig());
+    unawaited(_startFastingReminders());
   }
 
   Future<void> _loadSettings() async {
@@ -362,6 +387,37 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(_startAdhan());
     unawaited(_startAdhkarReminders());
     unawaited(_openPacks());
+    unawaited(_startHomeWidget());
+  }
+
+  /// The home-screen widget, on launch and after every settings change.
+  ///
+  /// The widget never computes a time: the app hands it the coming weeks of
+  /// the same times it shows itself, so the two cannot disagree. A build with
+  /// no platform side (tests, web) has no widget and this does nothing.
+  Future<void> _pushHomeWidget([AppSettings? settings]) async {
+    final sync = widget.homeWidget;
+    final current = settings ?? _settings;
+    if (sync == null || current == null) return;
+    final payload = buildWidgetPayload(
+      settings: current,
+      now: widget.now?.call() ?? DateTime.now(),
+    );
+    // Null means this build cannot resolve the city's timezone: the widget
+    // keeps the times it already has rather than showing another city's.
+    if (payload == null) return;
+    await sync.push(payload);
+  }
+
+  /// Fills the widget, and honours the one thing a widget tap asks for: open
+  /// on the home screen, not on whichever tab was open last.
+  Future<void> _startHomeWidget() async {
+    final sync = widget.homeWidget;
+    if (sync == null) return;
+    if (await sync.consumeLaunchRequest() && !_tabRequests.isClosed) {
+      _tabRequests.add(SakinaTab.home);
+    }
+    await _pushHomeWidget();
   }
 
   /// Opens the library: the pack directories, the bundled tafsir, and the
@@ -479,8 +535,13 @@ class _SakinaAppState extends State<SakinaApp> {
     setState(() => _settings = settings);
     unawaited(widget.settingsStore.save(settings));
     // A new city, calculation method or madhab means the scheduled adhan is
-    // stale: rebuild it now rather than trust it until the next launch.
+    // stale: rebuild it now rather than trust it until the next launch. The
+    // widget reads the same settings, so it is rebuilt from the same place.
     unawaited(_syncAdhan());
+    // The fasting reminder follows the same rule: a new city or a new Hijri
+    // correction moves the days it announces.
+    unawaited(_startFastingReminders());
+    unawaited(_pushHomeWidget(settings));
   }
 
   /// Opens the adhkar section when the person taps a reminder, including
@@ -517,6 +578,44 @@ class _SakinaAppState extends State<SakinaApp> {
       setState(() {});
     } on Object {
       // The reminders stay off; the settings rows still show their state.
+    }
+  }
+
+  /// Rebuilds the fasting reminder from the stored record. Every failure is
+  /// swallowed: a notification problem must never stop the app opening, and
+  /// the section itself works without notifications.
+  Future<void> _startFastingReminders() async {
+    try {
+      final preferences = await _fastingPreferences.load();
+      final settings = _settings;
+      if (settings == null || !mounted) return;
+      await _fastingNotifier.sync(
+        preferences: preferences,
+        timezoneId: cityForSettings(settings).timezoneId,
+        hijriAdjustmentDays: settings.hijriAdjustmentDays,
+      );
+    } on Object {
+      // The reminder stays unscheduled; the screen still shows its switch.
+    }
+  }
+
+  /// The fasting screen changed something: write the schedule now, and ask
+  /// for notification permission only when the person just switched the
+  /// reminder on.
+  Future<void> _onFastingPreferencesChanged(
+    fasting.FastingPreferences preferences,
+  ) async {
+    final settings = _settings;
+    if (settings == null) return;
+    try {
+      await _fastingNotifier.sync(
+        preferences: preferences,
+        timezoneId: cityForSettings(settings).timezoneId,
+        hijriAdjustmentDays: settings.hijriAdjustmentDays,
+        requestPermission: preferences.reminderEnabled,
+      );
+    } on Object {
+      // As above: the switch keeps its state on screen.
     }
   }
 
@@ -721,6 +820,19 @@ class _SakinaAppState extends State<SakinaApp> {
                             compassStore: _compassStore,
                             arabicDigits: settings.arabicDigits,
                           ),
+                          fastingScreen: fasting.FastingScreen(
+                            store: _fastingPreferences,
+                            now: _heartClock,
+                            arabicDigits: settings.arabicDigits,
+                            hijriAdjustmentDays: settings.hijriAdjustmentDays,
+                            onPreferencesChanged: _onFastingPreferencesChanged,
+                          ),
+                          zakatScreen: zakat.ZakatScreen(
+                            arabicDigits: settings.arabicDigits,
+                          ),
+                          asmaScreen: asma.AsmaScreen(
+                            arabicDigits: settings.arabicDigits,
+                          ),
                           updateChecker: widget.updateChecker,
                           updateNotifier: widget.updateNotifier,
                           updateInstaller: widget.updateInstaller,
@@ -789,6 +901,9 @@ class _PrayerShellHost extends StatefulWidget {
     required this.adhanController,
     required this.adhkarScreen,
     required this.heartScreen,
+    required this.fastingScreen,
+    required this.zakatScreen,
+    required this.asmaScreen,
     required this.updateChecker,
     required this.updateNotifier,
     required this.adhkarReminders,
@@ -845,6 +960,13 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+
+  /// The three screens that are not sections in the bar: the fasting
+  /// section, the zakat calculator and the names of Allah. Home opens them
+  /// on the navigator.
+  final Widget fastingScreen;
+  final Widget zakatScreen;
+  final Widget asmaScreen;
 
   /// Says once per version that the download is done: the notification that
   /// also draws the dot on the app's own icon.
@@ -1303,6 +1425,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       ),
       adhkarScreen: widget.adhkarScreen,
       heartScreen: widget.heartScreen,
+      fastingScreen: widget.fastingScreen,
+      zakatScreen: widget.zakatScreen,
+      asmaScreen: widget.asmaScreen,
       onOpenLibrary: widget.packs == null ? null : _openLibrary,
       settingsValues: settingsValuesFor(
         settings: settings,
@@ -1320,33 +1445,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         adhanNote: _adhanNote,
         notificationsAllowed: _notificationsAllowed,
         exactAlarmsAllowed: _exactAlarmsAllowed,
-        adhanSounds: [
-          for (final sound in adhan.AdhanSound.values)
-            // «تسجيلي» appears only once the user has a recording: a choice
-            // that cannot work is worse than no choice.
-            if (sound != adhan.AdhanSound.custom ||
-                widget.adhanController.preferences.customRecordingId != null)
-              SakinaChoice(
-                id: sound.id,
-                label: sound.labelAr,
-                note: sound.noteAr,
-                group: sound.groupAr,
-              ),
-        ],
+        adhanSounds: _adhanSoundChoices(),
         adhanSoundId: widget.adhanController.preferences.sound.id,
-        adhanDurations: [
-          for (final duration in adhan.AdhanDuration.values)
-            SakinaChoice(
-              id: duration.id,
-              label: duration.labelAr,
-              note: switch (duration) {
-                adhan.AdhanDuration.ten => 'رنّة قصيرة تكفي تنبّهك',
-                adhan.AdhanDuration.cut => 'نصف دقيقة — نفس الصوت المسجّل',
-                adhan.AdhanDuration.full =>
-                  'الأذان كامل (٢–٣ دقايق)، بيتنزّل مرة واحدة على الموبايل',
-              },
-            ),
-        ],
+        adhanDurations: _adhanDurationChoices(),
         adhanDurationId: widget.adhanController.preferences.duration.id,
         downloadNote: _downloadNote,
         customSoundLabel: widget.adhanController.customSoundLabel,
@@ -1358,6 +1459,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onAdhanToggle: _toggleAdhan,
       onAdhanSound: _setAdhanSound,
       onAdhanDuration: _setAdhanDuration,
+      onOpenAdhanSound: _openAdhanSound,
       onPreviewAdhanSound: _previewAdhanSound,
       onRecordAdhan: _openRecorder,
       onImportAdhan: _importAdhan,
@@ -1372,8 +1474,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onOpenFacebook: () => _openLink(kBixelFacebookUrl),
       onOpenPrivacy: () => _openLink(kPrivacyUrl),
       onOpenTerms: () => _openLink(kTermsUrl),
-      onContactDeveloper: () => _openLink(_mailto(kContactSubject)),
-      onContribute: () => _openLink(_mailto(kContributeSubject)),
+      onContactDeveloper: () =>
+          _openContact(title: 'تواصل مع المطور', subject: kContactSubject),
+      onContribute: () =>
+          _openContact(title: 'ساهم في سكينة', subject: kContributeSubject),
     );
   }
 
@@ -1801,6 +1905,74 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   /// the same thread.
   String _mailto(String subject) =>
       'mailto:$kSupportEmail?subject=${Uri.encodeComponent(subject)}';
+
+  /// The sounds this build can play. «تسجيلي» appears only once the person
+  /// has a recording: a choice that cannot work is worse than no choice.
+  List<SakinaChoice> _adhanSoundChoices() => [
+    for (final sound in adhan.AdhanSound.values)
+      if (sound != adhan.AdhanSound.custom ||
+          widget.adhanController.preferences.customRecordingId != null)
+        SakinaChoice(
+          id: sound.id,
+          label: sound.labelAr,
+          note: sound.noteAr,
+          group: sound.groupAr,
+        ),
+  ];
+
+  List<SakinaChoice> _adhanDurationChoices() => [
+    for (final duration in adhan.AdhanDuration.values)
+      SakinaChoice(
+        id: duration.id,
+        label: duration.labelAr,
+        note: switch (duration) {
+          adhan.AdhanDuration.ten => 'رنّة قصيرة تكفي تنبّهك',
+          adhan.AdhanDuration.cut => 'نصف دقيقة — نفس الصوت المسجّل',
+          adhan.AdhanDuration.full =>
+            'الأذان كامل (٢–٣ دقايق)، بيتنزّل مرة واحدة على الموبايل',
+        },
+      ),
+  ];
+
+  /// Opens «صوت الأذان» on a screen of its own: the list of sounds, the
+  /// duration, the recorder and the import, instead of all of it sitting in
+  /// the settings page.
+  void _openAdhanSound() {
+    final preferences = widget.adhanController.preferences;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaAdhanSoundScreen(
+          sounds: _adhanSoundChoices(),
+          soundId: preferences.sound.id,
+          durations: _adhanDurationChoices(),
+          durationId: preferences.duration.id,
+          downloadNote: _downloadNote,
+          customSoundLabel: widget.adhanController.customSoundLabel,
+          importError: widget.adhanController.importError,
+          onSound: _setAdhanSound,
+          onPreviewSound: _previewAdhanSound,
+          onDuration: _setAdhanDuration,
+          onRecord: _openRecorder,
+          onImport: _importAdhan,
+        ),
+      ),
+    );
+  }
+
+  /// Opens the address screen: the email in text, a copy button that works
+  /// with no mail app installed, and the mail app as one option.
+  void _openContact({required String title, required String subject}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SakinaContactScreen(
+          title: title,
+          email: kSupportEmail,
+          subject: subject,
+          onOpenMail: () => _openLink(_mailto(subject)),
+        ),
+      ),
+    );
+  }
 
   /// Opens the studio's site from the credit in settings. When the phone has
   /// nothing to open a link with, the row says so instead of swallowing the

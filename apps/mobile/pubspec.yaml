@@ -81,6 +81,21 @@ dependencies:
   # both kept in this device's own storage.
   sakina_heart:
     path: ../../packages/heart
+  # الصيام، حاسبة الزكاة، وأسماء الله الحسنى: three screens of their own,
+  # opened from home. The first keeps a local reminder, the second is pure
+  # arithmetic, and the third is a list generated from its source.
+  sakina_fasting:
+    path: ../../packages/fasting
+  sakina_zakat:
+    path: ../../packages/zakat
+  sakina_asma:
+    path: ../../packages/asma
+  # The Android home-screen widget: today's times, the next prayer, the
+  # Hijri date and آية اليوم, prepared here from the same settings and the
+  # same on-device calculation. Drawing it and waking it up is native
+  # (android/app/src/main/kotlin/.../widget); this package owns what it says.
+  sakina_home_widget:
+    path: ../../packages/home_widget
   # Content packs: the library, the download, and the tafsir the Quran
   # screen opens under an ayah.
   sakina_content_packs:
@@ -92,6 +107,10 @@ dependencies:
   # server. See `docs/REMOTE_CONFIG.md`.
   flutter_local_notifications: ^23.2.0
   share_plus: ^13.3.1
+  # The fasting reminder's schedule: flutter_local_notifications needs the
+  # IANA database to turn a local wall-clock hour into a real alarm, and the
+  # app imports it directly to schedule that one notification.
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

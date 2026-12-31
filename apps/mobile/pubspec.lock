@@ -523,6 +523,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_asma:
+    dependency: "direct main"
+    description:
+      path: "../../packages/asma"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_books_search:
     dependency: "direct main"
     description:
@@ -551,6 +558,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  sakina_fasting:
+    dependency: "direct main"
+    description:
+      path: "../../packages/fasting"
+      relative: true
+    source: path
+    version: "0.1.0"
   sakina_hadith:
     dependency: "direct main"
     description:
@@ -562,6 +576,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/heart"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sakina_home_widget:
+    dependency: "direct main"
+    description:
+      path: "../../packages/home_widget"
       relative: true
     source: path
     version: "0.1.0"
@@ -604,6 +625,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/update"
+      relative: true
+    source: path
+    version: "0.1.0"
+  sakina_zakat:
+    dependency: "direct main"
+    description:
+      path: "../../packages/zakat"
       relative: true
     source: path
     version: "0.1.0"
@@ -773,7 +801,7 @@ packages:
     source: hosted
     version: "0.7.14"
   timezone:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: timezone
       sha256: "9f4e5a1a0e4fef7dd3424842c0575db01bfb7a11730e8d55753fcd5c5c98767b"
