@@ -5,13 +5,17 @@ import 'package:sakina_design_system/sakina_design_system.dart';
 void main() {
   testWidgets('credits the studio and names it', (tester) async {
     var opened = 0;
+    var facebook = 0;
     await tester.pumpWidget(
       MaterialApp(
         theme: sakinaTheme(),
         home: Scaffold(
           body: Directionality(
             textDirection: TextDirection.rtl,
-            child: BixelCredit(onOpenSite: () => opened++),
+            child: BixelCredit(
+              onOpenSite: () => opened++,
+              onOpenFacebook: () => facebook++,
+            ),
           ),
         ),
       ),
@@ -23,6 +27,11 @@ void main() {
 
     await tester.tap(find.text('مزيد من التطبيقات'));
     expect(opened, 1);
+
+    // The studio's page, one row below the apps.
+    expect(find.text('تابعنا على فيسبوك'), findsOneWidget);
+    await tester.tap(find.text('تابعنا على فيسبوك'));
+    expect(facebook, 1);
   });
 
   testWidgets('without an opener the row is badged, not a dead tap', (
@@ -39,15 +48,18 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(NotReadyBadge), findsOneWidget);
+    // Both rows are badged: the site and the Facebook page.
+    expect(find.byType(NotReadyBadge), findsNWidgets(2));
     await tester.tap(find.text('مزيد من التطبيقات'));
-    expect(find.byType(NotReadyBadge), findsOneWidget);
+    await tester.tap(find.text('تابعنا على فيسبوك'));
+    expect(find.byType(NotReadyBadge), findsNWidgets(2));
   });
 
   testWidgets('the credit is at the bottom of settings and opens the site', (
     tester,
   ) async {
     var opened = 0;
+    var facebook = 0;
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -66,11 +78,24 @@ void main() {
             hijriLabel: 'بدون تعديل',
           ),
           onOpenBixel: () => opened++,
+          onOpenFacebook: () => facebook++,
         ),
       ),
     );
     expect(find.text('من تطوير بكسل · Bixel'), findsOneWidget);
     await tester.tap(find.text('مزيد من التطبيقات'));
     expect(opened, 1);
+    await tester.tap(find.text('تابعنا على فيسبوك'));
+    expect(facebook, 1);
+  });
+
+  testWidgets('the Facebook row opens the studio page, not the site', (
+    tester,
+  ) async {
+    // The two rows carry two different addresses; the constants are the only
+    // place they are written.
+    expect(kBixelFacebookUrl, contains('facebook.com'));
+    expect(kBixelFacebookUrl, contains('61598308679418'));
+    expect(kBixelUrl, isNot(kBixelFacebookUrl));
   });
 }
