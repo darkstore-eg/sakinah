@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 
 import 'answer_models.dart';
+import 'citation.dart';
 import 'books_ask.dart';
 import 'models.dart';
 
@@ -217,8 +218,8 @@ class _ResultView extends StatelessWidget {
                 [
                   source.book,
                   if (source.author.trim().isNotEmpty) source.author.trim(),
-                  if (source.page.trim().isNotEmpty)
-                    'صفحة ${source.page.trim()}',
+                  if (citedPage(source.page).isNotEmpty)
+                    'صفحة ${citedPage(source.page)}',
                   if (source.categoryLabel.trim().isNotEmpty)
                     source.categoryLabel.trim(),
                 ].join(' · '),
@@ -287,7 +288,8 @@ class _PassageCard extends StatelessWidget {
             Text(
               [
                 if (hit.author.trim().isNotEmpty) hit.author.trim(),
-                if (hit.page.trim().isNotEmpty) 'صفحة ${hit.page.trim()}',
+                if (placeLabel(hit.page, hit.section).isNotEmpty)
+                  placeLabel(hit.page, hit.section),
                 if (hit.category.trim().isNotEmpty) hit.category.trim(),
               ].join(' · '),
               style: SakinaType.caption.copyWith(color: palette.muted),

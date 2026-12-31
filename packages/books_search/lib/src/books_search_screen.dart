@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 
+import 'citation.dart';
 import 'highlight.dart';
 import 'models.dart';
 
@@ -263,7 +264,10 @@ class _HitCard extends StatelessWidget {
           Text(
             [
               if (hit.author.trim().isNotEmpty) hit.author.trim(),
-              if (hit.page.trim().isNotEmpty) 'صفحة ${hit.page.trim()}',
+              // An edition with no page numbers is cited by its chapter
+              // heading; «صفحة 0» would be a broken citation.
+              if (placeLabel(hit.page, hit.section).isNotEmpty)
+                placeLabel(hit.page, hit.section),
             ].join(' · '),
             style: SakinaType.caption.copyWith(color: palette.muted),
           ),

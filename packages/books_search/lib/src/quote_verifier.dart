@@ -14,6 +14,7 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'citation.dart';
 import 'engine.dart';
 
 /// Shown when the text is not in the sources we ship. The verifier never
@@ -106,7 +107,7 @@ class QuoteVerdict {
       case QuoteKind.hadith:
       case QuoteKind.quoted:
       case QuoteKind.scholar:
-        return book.isEmpty ? '' : '$book${page.isEmpty ? '' : ' ص$page'}';
+        return book.isEmpty ? '' : bookWithPlace(book, page, text);
       case QuoteKind.none:
         return '';
     }
@@ -242,7 +243,7 @@ QuoteVerdict _label(
     return QuoteVerdict(
       found: true,
       kind: QuoteKind.hadith,
-      label: 'حديث — $attribution — $book ص$page',
+      label: 'حديث — $attribution — ${bookWithPlace(book, page, passage)}',
       book: book,
       author: author,
       page: page,
@@ -254,7 +255,7 @@ QuoteVerdict _label(
     return QuoteVerdict(
       found: true,
       kind: QuoteKind.quoted,
-      label: 'نص منقول في $book ص$page',
+      label: 'نص منقول في ${bookWithPlace(book, page, passage)}',
       book: book,
       author: author,
       page: page,
@@ -266,7 +267,7 @@ QuoteVerdict _label(
   return QuoteVerdict(
     found: true,
     kind: QuoteKind.scholar,
-    label: 'كلام عالم — $book$who ص$page',
+    label: 'كلام عالم — ${bookWithPlace(book, page, passage)}$who',
     book: book,
     author: author,
     page: page,
