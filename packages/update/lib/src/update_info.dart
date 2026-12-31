@@ -29,6 +29,7 @@ final class UpdateInfo {
     this.minimumSupportedVersion,
     this.releaseDate,
     this.releaseNotes,
+    this.downloadSizeBytes,
     this.platformUrls = const {},
   });
 
@@ -40,6 +41,9 @@ final class UpdateInfo {
   final String? minimumSupportedVersion;
   final DateTime? releaseDate;
   final String? releaseNotes;
+
+  /// Size of the published build in bytes, when the manifest says.
+  final int? downloadSizeBytes;
 
   /// Official store/page URL per platform, when the manifest provides one.
   final Map<UpdatePlatform, Uri> platformUrls;
