@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 
@@ -426,32 +427,39 @@ class SakinaQiblaScreen extends StatefulWidget {
 
 class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
     with SingleTickerProviderStateMixin {
-  /// How long the needle takes to reach a new heading: long enough to read as
-  /// movement instead of a jump, short enough to stay attached to the phone.
-  static const needleGlide = Duration(milliseconds: 180);
+  /// How quickly the needle closes on its target, in seconds: a first-order
+  /// chase, so it never restarts and never stalls. It turns a new reading
+  /// every 66 ms into motion that runs continuously instead of a sequence of
+  /// little animations, each of which had to start and finish.
+  static const _chaseSeconds = 0.09;
+
+  /// Fastest the needle may travel, in degrees per second. A real turn stays
+  /// under it; a jump in the reading cannot throw the needle across the dial.
+  static const _maxSpeedDegreesPerSecond = 300.0;
 
   /// A change smaller than this does not move the needle at all. On a 300 px
   /// dial half a degree is about a pixel at the tip: anything less can only
   /// look like a twitch.
   static const _minMoveDegrees = 0.5;
 
+  /// Close enough to the target to let the ticker stop.
+  static const _settleDegrees = 0.05;
+
   /// Once the needle is on the Kaaba mark it stays there until the reading
   /// leaves by this much, so a phone held still does not make it shiver
   /// around a mark it has already reached.
   static const _holdLeaveDegrees = 3.0;
 
-  late final AnimationController _glide = AnimationController(
-    vsync: this,
-    duration: needleGlide,
-  );
+  /// What is drawn, published on its own so the needle repaints without the
+  /// screen around it rebuilding.
+  final _drawn = ValueNotifier<double?>(null);
 
-  /// Where the needle rests, and where the running glide started and how far
-  /// it sweeps. What is drawn is always [drawnAngle], so a heading that
-  /// arrives mid-glide retargets from where the needle is, not from where it
-  /// was heading.
-  double? _needle;
-  double? _glideFrom;
-  double _glideSweep = 0;
+  /// Where the needle is heading. The ticker chases it; the readings only set
+  /// it, which is what keeps the drawing off the sensor's schedule.
+  double? _target;
+
+  late final Ticker _ticker = createTicker(_onTick);
+  Duration _lastTick = Duration.zero;
 
   /// The qibla bearing the needle is pinned to, or null while it follows the
   /// phone.
@@ -481,15 +489,6 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
         toleranceDegrees: widget.alignmentToleranceDegrees,
       );
 
-  /// The angle the needle is drawn at: the running glide's value, or the
-  /// resting angle when nothing is moving.
-  double? get drawnAngle {
-    final from = _glideFrom;
-    if (from == null) return _needle;
-    final t = Curves.easeOut.transform(_glide.value.clamp(0.0, 1.0));
-    return _normaliseAngle(from + _glideSweep * t);
-  }
-
   @override
   void initState() {
     super.initState();
@@ -516,17 +515,18 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
   @override
   void dispose() {
     widget.headingListenable?.removeListener(_onHeadingChanged);
-    _glide.dispose();
+    _ticker.dispose();
+    _drawn.dispose();
     super.dispose();
   }
 
   void _onHeadingChanged() => _applyHeading();
 
   /// Turns the current heading into a needle position: pin it to the Kaaba
-  /// mark once it is close enough, hold it there, and glide to anything else.
+  /// mark once it is close enough, hold it there, and chase anything else.
   void _applyHeading() {
     final heading = _liveHeading;
-    _glideTo(_targetFor(heading));
+    _setTarget(_targetFor(heading));
     final aligned = _isOnQibla(heading);
     if (aligned != _wasAligned) {
       // One short vibration as the needle lands on the qibla, not a buzz per
@@ -535,6 +535,54 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
       _wasAligned = aligned;
       if (mounted) setState(() {});
     }
+  }
+
+  void _setTarget(double? target) {
+    _target = target;
+    if (target == null) {
+      _ticker.stop();
+      _drawn.value = null;
+      return;
+    }
+    final current = _drawn.value;
+    if (current == null) {
+      // First reading: the needle appears where it belongs instead of
+      // sweeping in from nowhere.
+      _drawn.value = target;
+      return;
+    }
+    if (shortestArcDegrees(from: current, to: target).abs() < _minMoveDegrees) {
+      return;
+    }
+    if (!_ticker.isActive) {
+      _lastTick = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  /// One frame of the chase. Everything here is arithmetic on two doubles:
+  /// no sensor call, no layout, no work that can block the frame.
+  void _onTick(Duration elapsed) {
+    final dt =
+        (elapsed - _lastTick).inMicroseconds / Duration.microsecondsPerSecond;
+    _lastTick = elapsed;
+    final target = _target;
+    final current = _drawn.value;
+    if (target == null || current == null) {
+      _ticker.stop();
+      return;
+    }
+    if (dt <= 0) return;
+    final delta = shortestArcDegrees(from: current, to: target);
+    if (delta.abs() <= _settleDegrees) {
+      _drawn.value = target;
+      _ticker.stop();
+      return;
+    }
+    final eased = delta * (1 - math.exp(-dt / _chaseSeconds));
+    final limit = _maxSpeedDegreesPerSecond * dt;
+    final step = eased.abs() > limit ? limit * delta.sign : eased;
+    _drawn.value = _normaliseAngle(current + step);
   }
 
   double? _targetFor(double? heading) {
@@ -556,37 +604,6 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
       _held = null;
     }
     return _normaliseAngle(heading);
-  }
-
-  void _glideTo(double? target) {
-    final current = drawnAngle;
-    if (target == null) {
-      if (current == null) return;
-      _needle = null;
-      _glideFrom = null;
-      _glideSweep = 0;
-      _glide.stop();
-      if (mounted) setState(() {});
-      return;
-    }
-    if (current == null) {
-      // The needle appears here for the first time: nothing is animating, so
-      // the paint has to be asked for.
-      _needle = target;
-      _glideFrom = null;
-      _glideSweep = 0;
-      if (mounted) setState(() {});
-      return;
-    }
-    final sweep = shortestArcDegrees(from: current, to: target);
-    if (sweep.abs() < _minMoveDegrees) {
-      _needle = target;
-      return;
-    }
-    _glideFrom = current;
-    _glideSweep = sweep;
-    _needle = target;
-    _glide.forward(from: 0);
   }
 
   String get _bearingText {
@@ -638,14 +655,14 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen>
           child: SizedBox(
             width: 300,
             height: 300,
-            child: AnimatedBuilder(
-              animation: _glide,
-              builder: (context, _) => CustomPaint(
+            child: ValueListenableBuilder<double?>(
+              valueListenable: _drawn,
+              builder: (context, drawn, _) => CustomPaint(
                 painter: _CompassPainter(
                   palette: palette,
                   angles: qiblaDialAngles(
                     qiblaBearingDegrees: widget.qiblaBearingDegrees,
-                    headingDegrees: portrait ? drawnAngle : null,
+                    headingDegrees: portrait ? drawn : null,
                   ),
                   aligned: aligned,
                   arabicDigits: widget.arabicDigits,

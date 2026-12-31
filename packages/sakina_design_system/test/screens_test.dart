@@ -10,6 +10,14 @@ void _portrait(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Lets the needle's chase finish: it is a first-order lag, so it closes on
+/// the target over a few hundred milliseconds rather than in one step.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 /// The angle the dial is drawing the needle at, read off the painter.
 double? _needle(WidgetTester tester) {
   for (final paint
@@ -189,7 +197,7 @@ void main() {
     final halfway = _needle(tester)!;
     expect(halfway, greaterThan(101));
     expect(halfway, lessThan(129));
-    await tester.pump(const Duration(milliseconds: 120));
+    await _settle(tester);
     expect(_needle(tester), closeTo(130, 0.01));
   });
 
@@ -212,20 +220,20 @@ void main() {
     // Close enough: the needle goes to the mark itself, not to 135.
     heading.value = 135;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
+    await _settle(tester);
     expect(_needle(tester), closeTo(136.1, 0.01));
     expect(find.text('أنت على القبلة.'), findsOneWidget);
 
     // Off the mark, but not by 3°: it stays where it is.
     heading.value = 139;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
+    await _settle(tester);
     expect(_needle(tester), closeTo(136.1, 0.01));
 
     // Clearly off it: it follows again.
     heading.value = 150;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
+    await _settle(tester);
     expect(_needle(tester), closeTo(150, 0.01));
   });
 
@@ -247,7 +255,7 @@ void main() {
     expect(_needle(tester), isNotNull);
     heading.value = null;
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 220));
+    await _settle(tester);
     expect(_needle(tester), isNull);
   });
 
