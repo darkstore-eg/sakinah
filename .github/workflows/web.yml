@@ -1,0 +1,90 @@
+# ينشر نسخة الويب من التطبيق (apps/web) على GitHub Pages في /app/.
+#
+# ليه workflow لوحده: build-apk.yml بيمسك الـAPKs والـrelease وupdates/latest.json،
+# والملف ده بيمسك صفحة الويب بس. مفيش خطوة هنا بتلمس أي مسار من مسار الـAPK.
+#
+# ليه docs/app: Pages في المستودع ده متضبط على main:/docs بـbuild_type legacy،
+# وتغيير المصدر لـ«GitHub Actions» محتاج صلاحية Administration مش موجودة في
+# التوكن اللي بيشغّل النشر. فبنكتب مخرَج البناء في المسار اللي Pages بيقراه
+# أصلًا، والصفحة بتطلع على /sakinah/app/.
+#
+# ليه تشغيل يدوي بس: كل تشغيل بيضيف نسخة كاملة من مخرَج البناء (١٠–١٥ ميجا)
+# لتاريخ المستودع. النشر لما حد يطلبه أوضح من نسخة جديدة مع كل دفعة.
+name: web
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: web-publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # مثبّت على SHA مش على tag متحرك، زي باقي الـworkflows في المستودع.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc  # v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Point scripts/_env.sh at the runner's Flutter
+        run: |
+          FR="$(dirname "$(dirname "$(command -v flutter || true)")")"
+          if [ -x "$FR/bin/flutter" ]; then
+            echo "FLUTTER_ROOT=$FR" >> "$GITHUB_ENV"
+            echo "FLUTTER_ROOT=$FR"
+          else
+            echo "flutter not resolvable from PATH; scripts will use PATH as is"
+          fi
+
+      - name: pub get
+        run: |
+          for f in packages/*/pubspec.yaml apps/*/pubspec.yaml; do
+            [ -f "$f" ] || continue
+            d="$(dirname "$f")"
+            echo "--- $d"
+            ( cd "$d" && flutter pub get )
+          done
+
+      - name: build web
+        # الـbase href لازم يطابق مكان النشر، وإلا الصفحة بتطلب main.dart.js
+        # من جذر النطاق وترجع 404.
+        run: ./scripts/build_web.sh --base-href /sakinah/app/
+
+      - name: publish to docs/app
+        run: |
+          set -euo pipefail
+          rm -rf docs/app
+          cp -R apps/web/build/web docs/app
+          # Jekyll بيتخطى أي ملف أو مجلد بيبدأ بـ_، ومخرَج Flutter فيه أسماء
+          # زي كده. .nojekyll بيخلي Pages ينشر الملفات زي ما هي.
+          touch docs/.nojekyll
+          git add -f -A docs/app docs/.nojekyll
+          if git diff --cached --quiet; then
+            echo "docs/app already matches this build; nothing to publish"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "web: publish the app to /app (run ${GITHUB_RUN_NUMBER})"
+          for attempt in 1 2 3; do
+            if git push --quiet origin "HEAD:main"; then
+              echo "published to main at $(git rev-parse --short HEAD)"
+              echo "page: https://darkstore-eg.github.io/sakinah/app/" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "push rejected, main moved; retrying ($attempt)"
+            git fetch --quiet origin main
+            git rebase --quiet origin/main || { git rebase --abort; echo "::error::could not rebase onto main"; exit 1; }
+          done
+          echo "::error::could not publish docs/app to main"
+          exit 1

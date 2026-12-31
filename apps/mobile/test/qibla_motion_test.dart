@@ -140,7 +140,8 @@ void main() {
       final t = math.min(1.0, step / turnSteps);
       // A turn with an ease-in and a small wobble, the way a hand moves, and
       // then the phone held still so the needle can settle on the bearing.
-      final yaw = step > turnSteps ? 150.0 : 96 + 54 * t + 1.2 * math.sin(t * 9);
+      final turned = 96 + 54 * t + 1.2 * math.sin(t * 9);
+      final yaw = step > turnSteps ? 150.0 : turned;
       compass.addSample(_sample(yaw, random), at: elapsed);
       heading.value = compass.headingDegrees;
       if (compass.headingDegrees != null) headings.add(compass.headingDegrees!);
