@@ -90,7 +90,7 @@ jobs:
         id: mushaf
         run: |
           set -uo pipefail
-          if ./scripts/optimize_mushaf_pages.sh; then
+          if bash ./scripts/optimize_mushaf_pages.sh; then
             echo "MUSHAF_DEFINE=--dart-define=SAKINA_MUSHAF_WEBP=true" >> "$GITHUB_ENV"
           else
             echo "::warning::mushaf pages stay PNG for this build: the download is ~7 MiB larger"
