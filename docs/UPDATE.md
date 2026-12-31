@@ -45,8 +45,8 @@
 الملفات بتنزل باسم التطبيق ونسخته، مش باسم مخرجات Flutter:
 
 ```
-Sakina-<version>.apk             # arm64 — اللي المستخدم بينزّله واللي زرار التحديث بيجيبه
-Sakina-<version>-universal.apk   # أي تليفون
+Sakina-<version>-universal.apk   # اللي المستخدم بينزّله واللي زرار التحديث بيجيبه — بيركب على أي تليفون
+Sakina-<version>.apk             # arm64 بس — نفس البناء، حجم أقل
 Sakina-<version>-armv7.apk
 Sakina-<version>-x86_64.apk
 Sakina-<version>-debug.apk

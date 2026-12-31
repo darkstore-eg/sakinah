@@ -371,7 +371,7 @@ jobs:
           wc -l "$RUNNER_TEMP/changelog.txt"
           {
             printf 'Built from %s on %s.\n\n' "$GITHUB_SHA" "$GITHUB_REF_NAME"
-            printf 'Sakina-<version>.apk is the build to install on a phone (arm64), and it is the one the in-app update downloads. Sakina-<version>-universal.apk runs on any phone; -armv7.apk and -x86_64.apk are the same build for older and for emulated phones. Sakina-<version>-debug.apk is a debug build. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
+            printf 'Sakina-<version>-universal.apk is the build to install on a phone: it runs on any phone, 64-bit or 32-bit, and it is the one the in-app update downloads. Sakina-<version>.apk is the same build for arm64 phones only, smaller for anyone who wants the smaller file; -armv7.apk and -x86_64.apk are the same build for 32-bit and for emulated phones. Sakina-<version>-debug.apk is a debug build. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
             sed 's/^/- /' "$RUNNER_TEMP/changelog.txt"
             printf '\n'
           } > "$RUNNER_TEMP/notes.md"
@@ -388,9 +388,12 @@ jobs:
           D=apps/mobile/build/app/outputs/flutter-apk
           OUT="$RUNNER_TEMP/apks"
           mkdir -p "$OUT"
-          # The one people download is the arm64 build, and it carries the
-          # plain name: «Sakina-1.1.0.apk». The rest say which phone they are
-          # for, so nobody picks the wrong file.
+          # The plain name stays on the arm64 build, which is the smaller
+          # file for the phones that can take it. The universal build is the
+          # one the manifest points at, because it is the only one that
+          # installs on a phone whose userspace is 32-bit: an arm64 APK on
+          # such a phone is refused as an invalid package, which is a dead end
+          # for someone who cannot install the app at all.
           cp "$D/app-arm64-v8a-release.apk"   "$OUT/Sakina-$V.apk"
           cp "$D/app-release.apk"             "$OUT/Sakina-$V-universal.apk"
           cp "$D/app-armeabi-v7a-release.apk" "$OUT/Sakina-$V-armv7.apk"
@@ -415,13 +418,15 @@ jobs:
         # written here, in the run that publishes the APK: it cannot point at
         # a release that does not exist, and it cannot go stale.
         #
-        # It points at the arm64 file, not the universal one: this is the file
-        # a phone downloads when it updates itself, and 62 MiB is a download
-        # people will accept where 99 MiB is not. The universal APK stays on the
-        # release page for anything that is not arm64.
+        # It points at the universal file, not the arm64 one. The arm64 APK is
+        # 40 MiB smaller, and it was the default until a phone whose userspace
+        # is 32-bit refused it as an invalid package: ABI is not something the
+        # app can guess for the person installing it, and a download that
+        # cannot install is worse than a larger one that can. The arm64 and
+        # per-ABI files stay on the release page for anyone who wants them.
         run: |
           set -euo pipefail
-          APK="$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk"
+          APK="$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-universal.apk"
           ls -l "$APK"
           python3 scripts/write_update_manifest.py \
             --version-name "${{ steps.appversion.outputs.name }}" \
