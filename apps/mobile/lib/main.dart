@@ -10,6 +10,7 @@ import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_hadith/sakina_hadith.dart';
+import 'package:sakina_heart/sakina_heart.dart' as heart;
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
@@ -185,6 +186,21 @@ class _SakinaAppState extends State<SakinaApp> {
     store: adhkar.SharedPreferencesKeyValueStore(),
     clock: DateTime.now,
   );
+
+  /// مرآة القلب وبوصلة الخير. Both records live in this device's own
+  /// storage: no account, no server, and nothing sent anywhere.
+  late final heart.MirrorStore _mirrorStore = heart.MirrorStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+  late final heart.CompassStore _compassStore = heart.CompassStore(
+    store: heart.SharedPreferencesKeyValueStore(),
+    clock: _heartClock,
+  );
+
+  /// The clock the heart records count days by, and the one the app's
+  /// tests and screenshots freeze.
+  DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
 
   /// The adhan switches and the schedule behind them. One controller for
   /// the whole app: the settings rows read it and write through it.
@@ -461,6 +477,11 @@ class _SakinaAppState extends State<SakinaApp> {
                       progressStore: _adhkarProgress,
                       arabicDigits: settings.arabicDigits,
                     ),
+                    heartScreen: heart.HeartDailyScreen(
+                      mirrorStore: _mirrorStore,
+                      compassStore: _compassStore,
+                      arabicDigits: settings.arabicDigits,
+                    ),
                     onSettingsChanged: _update,
                   ),
                   // The update surface sits on top of the running app and
@@ -529,6 +550,7 @@ class _PrayerShellHost extends StatefulWidget {
     required this.versionName,
     required this.adhanController,
     required this.adhkarScreen,
+    required this.heartScreen,
     this.now,
     required this.hadithLibrary,
     required this.position,
@@ -555,6 +577,10 @@ class _PrayerShellHost extends StatefulWidget {
   /// The adhkar section, built by the app so the design system stays free
   /// of the corpus asset.
   final Widget adhkarScreen;
+
+  /// The heart section, built by the app so the design system stays free of
+  /// the feature's records.
+  final Widget heartScreen;
 
   /// Where the app was when it was last closed: the section and the mushaf
   /// page. Read once, then kept here as the reader moves.
@@ -835,6 +861,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         settings.copyWith(arabicDigits: arabicDigits),
       ),
       adhkarScreen: widget.adhkarScreen,
+      heartScreen: widget.heartScreen,
       settingsValues: settingsValuesFor(
         settings: settings,
         city: city,
