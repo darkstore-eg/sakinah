@@ -13,6 +13,8 @@
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'citation.dart';
+
 const String kNotice =
     'بحث في الكتب، مش فتوى. النتايج نصوص من كتب مرقّمة زي ما هي.';
 const String kAttribution =
@@ -253,6 +255,7 @@ class BookSearch {
         'category_label': category.isEmpty ? null : category[1],
         'author': author,
         'page': page.isEmpty ? rawPage : page,
+        'section': sectionHeading(text),
         'snippet': makeSnippet(text, matched.isEmpty ? terms : matched),
         'matched_terms': matched,
         'source_note': 'OpenITI · نسخة مرقّمة · الصفحة كما في هذه النسخة · CC BY-NC-SA 4.0',
