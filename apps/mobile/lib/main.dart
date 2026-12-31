@@ -571,7 +571,8 @@ class _PrayerShellHost extends StatefulWidget {
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
 }
 
-class _PrayerShellHostState extends State<_PrayerShellHost> {
+class _PrayerShellHostState extends State<_PrayerShellHost>
+    with WidgetsBindingObserver {
   final _controller = createPrayerScheduleController();
 
   /// The position as it stands now: the shell is where a tab change and a
@@ -622,7 +623,25 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     _probeHadithCatalog();
     _openBooksIndex();
     widget.adhanController.addListener(_onAdhanChanged);
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshPermissionState());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      // The app is leaving the foreground: whatever preview was playing
+      // stops with it. A sound that outlives the screen it belongs to is
+      // the app making noise the user cannot switch off.
+      unawaited(widget.adhanController.stopPreview());
+    }
+    if (state == AppLifecycleState.resumed) {
+      // The permission rows are read again when the app comes back: the
+      // user may have changed them in the system settings while away.
+      unawaited(_refreshPermissionState());
+    }
   }
 
   void _onAdhanChanged() {
@@ -632,6 +651,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.adhanController.removeListener(_onAdhanChanged);
     super.dispose();
   }
@@ -729,7 +749,26 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
     return SakinaShell(
       prayers: [
         for (final p in Prayer.values)
-          PrayerEntry(prayerNameAr(p), clock(day, p), isNext: p == next),
+          PrayerEntry(
+            prayerNameAr(p),
+            clock(day, p),
+            isNext: p == next,
+            // The home screen shows the same state the settings screen
+            // writes: a bell that is off while the switch is on would be
+            // the app contradicting itself.
+            // Stored choice AND the phone's answer: a bell that looks on
+            // while the system refuses notifications would be a lie.
+            notify:
+                adhan.adhanPrayers.contains(p) &&
+                widget.adhanController.preferences.isEnabled(p) &&
+                _notificationsAllowed != false,
+            onBellTap: adhan.adhanPrayers.contains(p)
+                ? () => _toggleAdhan(
+                    p.name,
+                    !widget.adhanController.preferences.isEnabled(p),
+                  )
+                : null,
+          ),
       ],
       nextPrayer: nextPrayer,
       nextPrayerTime: nextPrayerTime,
@@ -755,7 +794,14 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       ],
       selectedCityId: city.id,
       initialTab: _tabFor(_position.tab),
-      onTabSelected: (tab) => _remember(tab: tab.name),
+      onTabSelected: (tab) {
+        _remember(tab: tab.name);
+        // A preview belongs to the settings screen: walking to another
+        // section stops it instead of leaving it playing.
+        if (tab.name != 'settings') {
+          unawaited(widget.adhanController.stopPreview());
+        }
+      },
       quranScreen: QuranHost(
         savedStore: widget.savedAyahStore,
         lastPage: _position.quranPage,
@@ -860,6 +906,13 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// know about. Null when there is nothing to say.
   String? get _adhanNote {
     final result = widget.adhanController.lastResult;
+    // The switch state is stored; whether the phone lets the app notify is
+    // read from the phone. When it is off, say so even before a sync.
+    if (_notificationsAllowed == false &&
+        widget.adhanController.preferences.anyEnabled) {
+      return 'الإشعارات مقفولة من إعدادات النظام، فمفيش تنبيه هيوصل. '
+          'اختياراتك محفوظة، ولما تسمح بها من إعدادات التطبيق التنبيه يرجع.';
+    }
     if (result == null) return null;
     if (result.isBlockedByPermission) {
       return 'الإشعارات مقفولة من إعدادات النظام، فمفيش تنبيه هيوصل. '
@@ -881,12 +934,20 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   Future<void> _toggleAdhan(String prayerId, bool on) async {
     for (final prayer in adhan.adhanPrayers) {
       if (prayer.name != prayerId) continue;
-      await widget.adhanController.setPrayer(
+      final result = await widget.adhanController.setPrayer(
         prayer,
         on,
         city: cityForSettings(widget.settings),
         configKey: widget.settings.configKey,
       );
+      await _refreshPermissionState();
+      // Switched on, but the phone refuses to notify: take the user to the
+      // one screen where that is fixed, instead of leaving a switch that
+      // looks on and a phone that stays quiet.
+      if (on && result.isBlockedByPermission) {
+        await widget.adhanController.openNotificationSettings();
+        await _refreshPermissionState();
+      }
       return;
     }
   }
@@ -910,24 +971,40 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       return;
     }
     if (!mounted) return;
-    if (allowed == _notificationsAllowed && exact == _exactAlarmsAllowed) {
-      return;
-    }
+    final wasAllowed = _notificationsAllowed;
+    final wasExact = _exactAlarmsAllowed;
+    if (allowed == wasAllowed && exact == wasExact) return;
     setState(() {
       _notificationsAllowed = allowed;
       _exactAlarmsAllowed = exact;
     });
+    // The phone allows now what it refused before. The sync that ran while
+    // it was refused scheduled nothing, so the schedule is rebuilt here
+    // instead of waiting for the next toggle or the next day.
+    final justAllowed =
+        (wasAllowed == false && allowed) || (wasExact == false && exact);
+    if (justAllowed && widget.adhanController.preferences.anyEnabled) {
+      unawaited(
+        widget.adhanController.sync(
+          city: cityForSettings(widget.settings),
+          configKey: widget.settings.configKey,
+        ),
+      );
+    }
   }
 
-  /// Saves the chosen sound, rebuilds the schedule on its channel, and plays
-  /// it once so the user hears the choice instead of guessing.
+  /// Saves the chosen sound, rebuilds the schedule on its channel, and
+  /// previews it in the app.
+  ///
+  /// No notification is posted here: its sound rings for as long as the
+  /// alert does, so tapping through the list left the first sound playing
+  /// over the second. The explicit «جرّب إشعار الآن» row is what posts one.
   Future<void> _setAdhanSound(String soundId) async {
     await widget.adhanController.setSound(
       adhan.AdhanSound.fromId(soundId),
       city: cityForSettings(widget.settings),
       configKey: widget.settings.configKey,
     );
-    await widget.adhanController.testNotification();
     await _refreshPermissionState();
   }
 
