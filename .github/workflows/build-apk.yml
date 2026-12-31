@@ -80,6 +80,22 @@ jobs:
       - name: pub get
         run: cd apps/mobile && flutter pub get
 
+      - name: mushaf pages to WebP
+        # The 604 page images are the largest thing in the bundle. The script
+        # converts them to lossless WebP in this checkout — 33.6 MB → 26.3 MB,
+        # the same pixels page for page, each page verified before the PNG is
+        # dropped — and rolls back to PNG-only if anything fails. The define
+        # tells the app which extension the bundle carries; without it the app
+        # reads .png, so this step is an optimisation, never a dependency.
+        id: mushaf
+        run: |
+          set -uo pipefail
+          if ./scripts/optimize_mushaf_pages.sh; then
+            echo "MUSHAF_DEFINE=--dart-define=SAKINA_MUSHAF_WEBP=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::mushaf pages stay PNG for this build: the download is ~7 MiB larger"
+          fi
+
       - name: write the upload key
         # Same keystore and same secrets as aab.yml. apps/mobile/android/app/
         # build.gradle.kts picks the "upload" signingConfig whenever
@@ -122,6 +138,8 @@ jobs:
         run: |
           cd apps/mobile
           flutter build apk --release \
+            --split-debug-info=build/symbols \
+            ${MUSHAF_DEFINE:-} \
             --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
             --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
 
@@ -133,6 +151,8 @@ jobs:
         run: |
           cd apps/mobile
           flutter build apk --release --split-per-abi \
+            --split-debug-info=build/symbols \
+            ${MUSHAF_DEFINE:-} \
             --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
             --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
 
@@ -234,6 +254,18 @@ jobs:
           path: apps/mobile/build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        # The release builds strip their debug info from the app binary and
+        # keep it here. Without these files a stack trace from a crash is a
+        # list of addresses; with them `flutter symbolize` names the frames.
+        # They are not shipped, and they carry no key material.
+        if: always()
+        with:
+          name: sakina-symbols
+          path: apps/mobile/build/symbols/**
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: collect what is new
         # "What is new" is the commits since the previous apk release, not a
