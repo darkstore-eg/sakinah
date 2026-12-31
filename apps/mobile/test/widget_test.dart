@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_mobile/main.dart';
@@ -50,6 +51,23 @@ void main() {
     }
     expect(find.text('مواقيت اليوم'), findsOneWidget);
   }
+
+  testWidgets('the heart section is wired and opens from the bar', (
+    tester,
+  ) async {
+    // The section keeps its record in shared_preferences; give the test a
+    // store that answers, the way a phone does.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await pumpApp(tester);
+    // The section is in the bar of the shipped app, and it opens on the
+    // day's questions. Its records live on the device, so a test host with
+    // no platform storage still gets the screen, just an empty day.
+    await tester.tap(find.text('القلب'));
+    await tester.pumpAndSettle();
+    expect(find.text('صليت النهاردة؟'), findsOneWidget);
+    expect(find.text('بوصلة الخير'), findsOneWidget);
+    expect(find.textContaining('محفوظة على جهازك'), findsOneWidget);
+  });
 
   testWidgets('home shows controller-computed Cairo times, not sample data', (
     tester,
