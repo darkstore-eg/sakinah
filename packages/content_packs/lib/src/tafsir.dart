@@ -68,7 +68,11 @@ final class TafsirLibrary {
   ///
   /// A missing row is not an error: an edition can cover a range, and a
   /// reader is better served by "مفيش تفسير للآية دي" than by a fault.
-  String? textFor({required String editionId, required int sura, required int aya}) {
+  String? textFor({
+    required String editionId,
+    required int sura,
+    required int aya,
+  }) {
     final open = _editions[editionId];
     if (open == null) return null;
     final rows = open.db.select(
@@ -88,7 +92,12 @@ final class TafsirLibrary {
   ///
   /// A file that will not open is skipped, not fatal: one bad pack must not
   /// cost the reader the tafsir that came with the app.
-  void addPack({required String packId, required String path, String? editionId, String nameAr = ''}) {
+  void addPack({
+    required String packId,
+    required String path,
+    String? editionId,
+    String nameAr = '',
+  }) {
     removePack(packId);
     final Database db;
     try {
@@ -146,7 +155,11 @@ final class TafsirLibrary {
 
   void _register(TafsirEdition edition, Database db, String rowId) {
     if (_editions.containsKey(edition.id)) return;
-    _editions[edition.id] = _OpenEdition(db: db, rowId: rowId, packId: edition.packId);
+    _editions[edition.id] = _OpenEdition(
+      db: db,
+      rowId: rowId,
+      packId: edition.packId,
+    );
     _order.add(edition);
   }
 
@@ -161,9 +174,7 @@ final class TafsirLibrary {
           if (row['id'] case final String id)
             TafsirEdition(
               id: id,
-              nameAr: row['name_ar'] is String
-                  ? row['name_ar'] as String
-                  : id,
+              nameAr: row['name_ar'] is String ? row['name_ar'] as String : id,
               authorAr: row['author_ar'] is String
                   ? row['author_ar'] as String
                   : '',
@@ -202,7 +213,10 @@ final class TafsirLibrary {
     } on Object {
       return null;
     }
-    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
     if (sha256.convert(bytes).toString() != assetSha256) return null;
 
     final Directory directory;

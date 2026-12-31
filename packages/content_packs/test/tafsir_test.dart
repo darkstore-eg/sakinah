@@ -21,7 +21,10 @@ void main() {
         (
           'muyassar',
           'التفسير الميسر',
-          <(int, int), String>{(1, 1): 'أبتدئ قراءتي باسم الله', (2, 255): 'آية الكرسي'},
+          <(int, int), String>{
+            (1, 1): 'أبتدئ قراءتي باسم الله',
+            (2, 255): 'آية الكرسي',
+          },
         ),
         (
           'saadi',
@@ -66,36 +69,56 @@ void main() {
   });
 
   test('a pack added at runtime answers, and stops answering when removed', () {
-    final bundled = sqlite3.open('${work.path}/tafsir.db', mode: OpenMode.readOnly);
+    final bundled = sqlite3.open(
+      '${work.path}/tafsir.db',
+      mode: OpenMode.readOnly,
+    );
     final library = TafsirLibrary.fromDatabases(<Database>[bundled]);
     final packPath = '${work.path}/pack.db';
     tafsirDatabase(
       packPath,
       editions: <(String, String, Map<(int, int), String>)>[
-        ('ibn-kathir', 'تفسير ابن كثير', <(int, int), String>{(1, 1): 'ابن كثير'}),
+        (
+          'ibn-kathir',
+          'تفسير ابن كثير',
+          <(int, int), String>{(1, 1): 'ابن كثير'},
+        ),
       ],
     );
 
     library.addPack(packId: 'tafsir-ibn-kathir', path: packPath);
     expect(library.edition('ibn-kathir')?.nameAr, 'تفسير ابن كثير');
     expect(library.edition('ibn-kathir')?.packId, 'tafsir-ibn-kathir');
-    expect(library.textFor(editionId: 'ibn-kathir', sura: 1, aya: 1), 'ابن كثير');
+    expect(
+      library.textFor(editionId: 'ibn-kathir', sura: 1, aya: 1),
+      'ابن كثير',
+    );
 
     library.removePack('tafsir-ibn-kathir');
     expect(library.edition('ibn-kathir'), isNull);
     expect(library.textFor(editionId: 'ibn-kathir', sura: 1, aya: 1), isNull);
     // The bundled text is untouched.
-    expect(library.textFor(editionId: 'muyassar', sura: 2, aya: 255), 'آية الكرسي');
+    expect(
+      library.textFor(editionId: 'muyassar', sura: 2, aya: 255),
+      'آية الكرسي',
+    );
     library.dispose();
   });
 
-  test('a pack file that will not open does not cost the reader the bundled text', () {
-    final bundled = sqlite3.open('${work.path}/tafsir.db', mode: OpenMode.readOnly);
-    final library = TafsirLibrary.fromDatabases(<Database>[bundled]);
-    final broken = File('${work.path}/broken.db')..writeAsStringSync('not a database');
-    library.addPack(packId: 'broken', path: broken.path);
-    expect(library.edition('muyassar'), isNotNull);
-    expect(library.edition('broken'), isNull);
-    library.dispose();
-  });
+  test(
+    'a pack file that will not open does not cost the reader the bundled text',
+    () {
+      final bundled = sqlite3.open(
+        '${work.path}/tafsir.db',
+        mode: OpenMode.readOnly,
+      );
+      final library = TafsirLibrary.fromDatabases(<Database>[bundled]);
+      final broken = File('${work.path}/broken.db')
+        ..writeAsStringSync('not a database');
+      library.addPack(packId: 'broken', path: broken.path);
+      expect(library.edition('muyassar'), isNotNull);
+      expect(library.edition('broken'), isNull);
+      library.dispose();
+    },
+  );
 }

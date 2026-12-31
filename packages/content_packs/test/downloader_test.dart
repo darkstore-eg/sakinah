@@ -33,60 +33,65 @@ void main() {
   PackDownloader downloaderFor(FakePackServer server) =>
       PackDownloader(get: server.http, directory: directory);
 
-  test('downloads the file, reports progress, and keeps it when it checks', () async {
-    final bytes = List<int>.generate(500, (index) => index % 251);
-    final server = FakePackServer(bytes, chunkSize: 100);
-    final progress = <int>[];
-    final file = await downloaderFor(server).download(
-      entryFor(bytes),
-      onProgress: (received, total) {
-        expect(total, bytes.length);
-        progress.add(received);
-      },
-    );
-    expect(file.lengthSync(), bytes.length);
-    expect(file.path.endsWith('tafsir-saadi.part'), isTrue);
-    expect(progress.first, 0);
-    expect(progress.last, bytes.length);
-    // One report per chunk, and none out of order.
-    for (var i = 1; i < progress.length; i++) {
-      expect(progress[i] >= progress[i - 1], isTrue);
-    }
-    expect(server.requests.single.fromByte, isNull);
-  });
+  test(
+    'downloads the file, reports progress, and keeps it when it checks',
+    () async {
+      final bytes = List<int>.generate(500, (index) => index % 251);
+      final server = FakePackServer(bytes, chunkSize: 100);
+      final progress = <int>[];
+      final file = await downloaderFor(server).download(
+        entryFor(bytes),
+        onProgress: (received, total) {
+          expect(total, bytes.length);
+          progress.add(received);
+        },
+      );
+      expect(file.lengthSync(), bytes.length);
+      expect(file.path.endsWith('tafsir-saadi.part'), isTrue);
+      expect(progress.first, 0);
+      expect(progress.last, bytes.length);
+      // One report per chunk, and none out of order.
+      for (var i = 1; i < progress.length; i++) {
+        expect(progress[i] >= progress[i - 1], isTrue);
+      }
+      expect(server.requests.single.fromByte, isNull);
+    },
+  );
 
-  test('a dropped connection keeps the part and the retry resumes it', () async {
-    final bytes = List<int>.generate(500, (index) => index % 251);
-    final entry = entryFor(bytes);
-    final dropped = FakePackServer(bytes, chunkSize: 100, dropAfter: 200);
-    await expectLater(
-      downloaderFor(dropped).download(entry),
-      throwsA(
-        isA<PackException>().having(
-          (error) => error.problem,
-          'problem',
-          PackProblem.offline,
+  test(
+    'a dropped connection keeps the part and the retry resumes it',
+    () async {
+      final bytes = List<int>.generate(500, (index) => index % 251);
+      final entry = entryFor(bytes);
+      final dropped = FakePackServer(bytes, chunkSize: 100, dropAfter: 200);
+      await expectLater(
+        downloaderFor(dropped).download(entry),
+        throwsA(
+          isA<PackException>().having(
+            (error) => error.problem,
+            'problem',
+            PackProblem.offline,
+          ),
         ),
-      ),
-    );
-    final part = File('${directory.path}/tafsir-saadi.part');
-    expect(part.existsSync(), isTrue);
-    expect(part.lengthSync(), 200);
+      );
+      final part = File('${directory.path}/tafsir-saadi.part');
+      expect(part.existsSync(), isTrue);
+      expect(part.lengthSync(), 200);
 
-    final resumed = FakePackServer(bytes, chunkSize: 100);
-    final file = await downloaderFor(resumed).download(entry);
-    // The second request asks for the rest, not for the whole file.
-    expect(resumed.requests.single.fromByte, 200);
-    expect(file.lengthSync(), bytes.length);
-    expect(await sha256OfFile(file), entry.sha256);
-  });
+      final resumed = FakePackServer(bytes, chunkSize: 100);
+      final file = await downloaderFor(resumed).download(entry);
+      // The second request asks for the rest, not for the whole file.
+      expect(resumed.requests.single.fromByte, 200);
+      expect(file.lengthSync(), bytes.length);
+      expect(await sha256OfFile(file), entry.sha256);
+    },
+  );
 
   test('a server that ignores the range is not appended to the part', () async {
     final bytes = List<int>.generate(300, (index) => index % 251);
     final entry = entryFor(bytes);
-    File('${directory.path}/tafsir-saadi.part').writeAsBytesSync(
-      bytes.sublist(0, 100),
-    );
+    File('${directory.path}/tafsir-saadi.part')
+        .writeAsBytesSync(bytes.sublist(0, 100));
     final server = FakePackServer(bytes, chunkSize: 100, honourRange: false);
     final file = await downloaderFor(server).download(entry);
     expect(file.lengthSync(), bytes.length);

@@ -60,57 +60,69 @@ void main() {
     }
   });
 
-  test('lists what the catalog offers, before anything is downloaded', () async {
-    final pack = buildPack(work);
-    final server = FakePackServer(pack.gz);
-    final manager = PackManager(
-      store: PackStore(root: root),
-      downloader: PackDownloader(get: server.http, directory: root),
-      catalogUrl: Uri.parse('https://bixel-studio.pages.dev/packs/index.json'),
-      catalogFetch: FakeCatalog(
-        catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
-      ).fetch,
-    );
-    await manager.refresh();
-    expect(manager.packs, hasLength(1));
-    expect(manager.packs.single.status, PackStatus.notInstalled);
-    expect(manager.packs.single.totalBytes, pack.gz.length);
-    expect(manager.catalogError, isNull);
-    manager.dispose();
-  });
+  test(
+    'lists what the catalog offers, before anything is downloaded',
+    () async {
+      final pack = buildPack(work);
+      final server = FakePackServer(pack.gz);
+      final manager = PackManager(
+        store: PackStore(root: root),
+        downloader: PackDownloader(get: server.http, directory: root),
+        catalogUrl: Uri.parse(
+          'https://bixel-studio.pages.dev/packs/index.json',
+        ),
+        catalogFetch: FakeCatalog(
+          catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
+        ).fetch,
+      );
+      await manager.refresh();
+      expect(manager.packs, hasLength(1));
+      expect(manager.packs.single.status, PackStatus.notInstalled);
+      expect(manager.packs.single.totalBytes, pack.gz.length);
+      expect(manager.catalogError, isNull);
+      manager.dispose();
+    },
+  );
 
-  test('installs a pack and reports it installed, with the file on disk', () async {
-    final pack = buildPack(work);
-    final server = FakePackServer(pack.gz, chunkSize: 1024);
-    final store = PackStore(root: root);
-    final manager = PackManager(
-      store: store,
-      downloader: PackDownloader(get: server.http, directory: root),
-      catalogUrl: Uri.parse('https://bixel-studio.pages.dev/packs/index.json'),
-      catalogFetch: FakeCatalog(
-        catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
-      ).fetch,
-    );
-    await manager.refresh();
-    final progress = <double>[];
-    manager.addListener(() {
-      final state = manager.stateOf('tafsir-saadi');
-      if (state?.status == PackStatus.downloading) progress.add(state!.progress);
-    });
+  test(
+    'installs a pack and reports it installed, with the file on disk',
+    () async {
+      final pack = buildPack(work);
+      final server = FakePackServer(pack.gz, chunkSize: 1024);
+      final store = PackStore(root: root);
+      final manager = PackManager(
+        store: store,
+        downloader: PackDownloader(get: server.http, directory: root),
+        catalogUrl: Uri.parse(
+          'https://bixel-studio.pages.dev/packs/index.json',
+        ),
+        catalogFetch: FakeCatalog(
+          catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
+        ).fetch,
+      );
+      await manager.refresh();
+      final progress = <double>[];
+      manager.addListener(() {
+        final state = manager.stateOf('tafsir-saadi');
+        if (state?.status == PackStatus.downloading) {
+          progress.add(state!.progress);
+        }
+      });
 
-    await manager.install('tafsir-saadi');
+      await manager.install('tafsir-saadi');
 
-    final state = manager.stateOf('tafsir-saadi')!;
-    expect(state.status, PackStatus.installed);
-    expect(state.isUsable, isTrue);
-    expect(progress, isNotEmpty);
-    expect(progress.last, closeTo(1, 0.001));
-    final files = manager.installedFiles(PackKind.tafsir);
-    expect(files, hasLength(1));
-    expect(File(files.single.path).existsSync(), isTrue);
-    expect(files.single.editionId, 'saadi');
-    manager.dispose();
-  });
+      final state = manager.stateOf('tafsir-saadi')!;
+      expect(state.status, PackStatus.installed);
+      expect(state.isUsable, isTrue);
+      expect(progress, isNotEmpty);
+      expect(progress.last, closeTo(1, 0.001));
+      final files = manager.installedFiles(PackKind.tafsir);
+      expect(files, hasLength(1));
+      expect(File(files.single.path).existsSync(), isTrue);
+      expect(files.single.editionId, 'saadi');
+      manager.dispose();
+    },
+  );
 
   test('a newer catalog version shows as an update, not a reinstall', () async {
     final pack = buildPack(work);
@@ -149,44 +161,51 @@ void main() {
     newer.dispose();
   });
 
-  test('an offline start still lists the packs from the cached catalog', () async {
-    final pack = buildPack(work);
-    final cache = '${root.path}/catalog.json';
-    final online = PackManager(
-      store: PackStore(root: root),
-      downloader: PackDownloader(
-        get: FakePackServer(pack.gz).http,
-        directory: root,
-      ),
-      catalogUrl: Uri.parse('https://bixel-studio.pages.dev/packs/index.json'),
-      catalogFetch: FakeCatalog(
-        catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
-      ).fetch,
-      catalogCachePath: cache,
-    );
-    await online.refresh();
-    online.dispose();
-    expect(File(cache).existsSync(), isTrue);
+  test(
+    'an offline start still lists the packs from the cached catalog',
+    () async {
+      final pack = buildPack(work);
+      final cache = '${root.path}/catalog.json';
+      final online = PackManager(
+        store: PackStore(root: root),
+        downloader: PackDownloader(
+          get: FakePackServer(pack.gz).http,
+          directory: root,
+        ),
+        catalogUrl: Uri.parse(
+          'https://bixel-studio.pages.dev/packs/index.json',
+        ),
+        catalogFetch: FakeCatalog(
+          catalogWith(gz: pack.gz, sha: pack.sha, unpackedBytes: pack.dbBytes),
+        ).fetch,
+        catalogCachePath: cache,
+      );
+      await online.refresh();
+      online.dispose();
+      expect(File(cache).existsSync(), isTrue);
 
-    final offline = PackManager(
-      store: PackStore(root: root),
-      downloader: PackDownloader(
-        get: FakePackServer(pack.gz).http,
-        directory: root,
-      ),
-      catalogUrl: Uri.parse('https://bixel-studio.pages.dev/packs/index.json'),
-      catalogFetch: FakeCatalog(
-        '',
-        error: const SocketException('offline'),
-      ).fetch,
-      catalogCachePath: cache,
-    );
-    await offline.refresh();
-    expect(offline.packs, hasLength(1));
-    expect(offline.packs.single.nameAr, 'تفسير السعدي');
-    expect(offline.catalogError, contains('آخر قايمة محفوظة'));
-    offline.dispose();
-  });
+      final offline = PackManager(
+        store: PackStore(root: root),
+        downloader: PackDownloader(
+          get: FakePackServer(pack.gz).http,
+          directory: root,
+        ),
+        catalogUrl: Uri.parse(
+          'https://bixel-studio.pages.dev/packs/index.json',
+        ),
+        catalogFetch: FakeCatalog(
+          '',
+          error: const SocketException('offline'),
+        ).fetch,
+        catalogCachePath: cache,
+      );
+      await offline.refresh();
+      expect(offline.packs, hasLength(1));
+      expect(offline.packs.single.nameAr, 'تفسير السعدي');
+      expect(offline.catalogError, contains('آخر قايمة محفوظة'));
+      offline.dispose();
+    },
+  );
 
   test('with no catalog and no cache the library says so', () async {
     final manager = PackManager(

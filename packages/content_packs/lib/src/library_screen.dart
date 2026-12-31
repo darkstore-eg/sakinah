@@ -187,9 +187,7 @@ class _PackTile extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              Expanded(
-                child: Text(state.nameAr, style: SakinaType.section),
-              ),
+              Expanded(child: Text(state.nameAr, style: SakinaType.section)),
               Text(
                 size,
                 style: SakinaType.caption.copyWith(color: palette.muted),
@@ -233,9 +231,7 @@ class _PackTile extends StatelessWidget {
           const SizedBox(height: SakinaSpacing.sm),
           Wrap(
             spacing: SakinaSpacing.sm,
-            children: <Widget>[
-              ..._actions(context),
-            ],
+            children: <Widget>[..._actions(context)],
           ),
         ],
       ),

@@ -6,20 +6,23 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'fakes.dart';
 
-PackEntry entryFor(List<int> gzBytes, {int? unpackedBytes, String id = 'tafsir-saadi'}) =>
-    PackEntry(
-      id: id,
-      nameAr: 'تفسير السعدي',
-      descriptionAr: '',
-      version: '1.0.0',
-      url: Uri.parse('https://bixel-studio.pages.dev/packs/$id.db.gz'),
-      sizeBytes: gzBytes.length,
-      sha256: sha256OfBytes(gzBytes),
-      kind: PackKind.tafsir,
-      format: PackFormat.sqliteGzip,
-      unpackedBytes: unpackedBytes,
-      edition: const PackEdition(id: 'saadi', nameAr: 'تفسير السعدي'),
-    );
+PackEntry entryFor(
+  List<int> gzBytes, {
+  int? unpackedBytes,
+  String id = 'tafsir-saadi',
+}) => PackEntry(
+  id: id,
+  nameAr: 'تفسير السعدي',
+  descriptionAr: '',
+  version: '1.0.0',
+  url: Uri.parse('https://bixel-studio.pages.dev/packs/$id.db.gz'),
+  sizeBytes: gzBytes.length,
+  sha256: sha256OfBytes(gzBytes),
+  kind: PackKind.tafsir,
+  format: PackFormat.sqliteGzip,
+  unpackedBytes: unpackedBytes,
+  edition: const PackEdition(id: 'saadi', nameAr: 'تفسير السعدي'),
+);
 
 /// A real SQLite database, gzipped, the way the build tool produces a pack.
 ({List<int> gz, int dbBytes}) makePack(Directory work) {
@@ -71,7 +74,9 @@ void main() {
     // And it opens as the database it claims to be.
     final db = sqlite3.open(dbFile.path, mode: OpenMode.readOnly);
     expect(
-      db.select('select text from tafsir where sura = 2 and aya = 255').first['text'],
+      db
+          .select('select text from tafsir where sura = 2 and aya = 255')
+          .first['text'],
       'آية الكرسي',
     );
     db.dispose();
@@ -81,10 +86,8 @@ void main() {
     final pack = makePack(work);
     final download = File('${work.path}/tafsir-saadi.part')
       ..writeAsBytesSync(pack.gz);
-    await PackStore(root: root).install(
-      entryFor(pack.gz, unpackedBytes: pack.dbBytes),
-      download,
-    );
+    await PackStore(root: root)
+        .install(entryFor(pack.gz, unpackedBytes: pack.dbBytes), download);
 
     final reopened = PackStore(root: root);
     final installed = await reopened.installed();
@@ -98,7 +101,10 @@ void main() {
     final download = File('${work.path}/tafsir-saadi.part')
       ..writeAsBytesSync(pack.gz);
     final store = PackStore(root: root);
-    await store.install(entryFor(pack.gz, unpackedBytes: pack.dbBytes), download);
+    await store.install(
+      entryFor(pack.gz, unpackedBytes: pack.dbBytes),
+      download,
+    );
 
     await store.remove('tafsir-saadi');
     expect(Directory('${root.path}/tafsir-saadi').existsSync(), isFalse);
@@ -111,10 +117,9 @@ void main() {
     final download = File('${work.path}/tafsir-saadi.part')
       ..writeAsBytesSync(pack.gz);
     await expectLater(
-      PackStore(root: root).install(
-        entryFor(pack.gz, unpackedBytes: pack.dbBytes + 10),
-        download,
-      ),
+      PackStore(
+        root: root,
+      ).install(entryFor(pack.gz, unpackedBytes: pack.dbBytes + 10), download),
       throwsA(
         isA<PackException>().having(
           (error) => error.problem,

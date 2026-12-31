@@ -67,7 +67,9 @@ final class InstalledPack {
       id: id,
       version: version,
       nameAr: raw['name_ar'] is String ? raw['name_ar'] as String : id,
-      kind: PackKind.parse(raw['kind'] is String ? raw['kind'] as String : null),
+      kind: PackKind.parse(
+        raw['kind'] is String ? raw['kind'] as String : null,
+      ),
       files: <String>[
         for (final file in files)
           if (file is String && file.isNotEmpty) file,
@@ -140,7 +142,8 @@ final class PackStore {
     required this.root,
     PackRegistryStore? registry,
     DateTime Function()? now,
-  }) : _registry = registry ?? FilePackRegistryStore('${root.path}/registry.json'),
+  }) : _registry =
+           registry ?? FilePackRegistryStore('${root.path}/registry.json'),
        _now = now ?? DateTime.now;
 
   /// The directory that holds one sub-directory per pack.
@@ -201,7 +204,7 @@ final class PackStore {
         throw PackException(
           PackProblem.unpackFailed,
           'الحزمة اتفكّت بحجم مختلف عن المسجّل '
-              '($unpacked من $expected بايت)، فمش بنثبّتها.',
+          '($unpacked من $expected بايت)، فمش بنثبّتها.',
           packId: entry.id,
         );
       }
@@ -292,17 +295,14 @@ final class PackStore {
       throw PackException(
         PackProblem.registry,
         'اتنزّلت الحزمة بس مش قادرين نسجّل إنها متثبتة '
-            '(${error.osError?.message ?? 'قرص؟'}).',
+        '(${error.osError?.message ?? 'قرص؟'}).',
       );
     }
   }
 
   static Future<void> _gunzipTo(File source, File target) async {
     try {
-      await source
-          .openRead()
-          .transform(gzip.decoder)
-          .pipe(target.openWrite());
+      await source.openRead().transform(gzip.decoder).pipe(target.openWrite());
     } on Object {
       throw const PackException(
         PackProblem.unpackFailed,

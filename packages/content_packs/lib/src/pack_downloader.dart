@@ -23,10 +23,8 @@ typedef PackProgress = void Function(int received, int total);
 
 /// Downloads pack files.
 final class PackDownloader {
-  PackDownloader({
-    required PackHttpGet get,
-    required Directory directory,
-  }) : this._(get, directory);
+  PackDownloader({required PackHttpGet get, required Directory directory})
+    : this._(get, directory);
 
   PackDownloader._(this._get, this._directory);
 
@@ -153,7 +151,7 @@ final class PackDownloader {
       throw PackException(
         PackProblem.offline,
         'النت قطع في نص التنزيل. الجزء اللي نزل محفوظ، '
-            'دوس «كمّل» وبنكمّل من مكانه.',
+        'دوس «كمّل» وبنكمّل من مكانه.',
         packId: entry.id,
       );
     }
@@ -235,4 +233,5 @@ Future<String> sha256OfFile(File file) => _sha256OfFile(file);
 
 /// The digest of a file that is already on disk and small enough to read
 /// at once. Used by tests and by the app's own asset checks.
-String sha256Sync(File file) => sha256.convert(file.readAsBytesSync()).toString();
+String sha256Sync(File file) =>
+    sha256.convert(file.readAsBytesSync()).toString();

@@ -148,7 +148,8 @@ final class PackManager extends ChangeNotifier {
       final cached = await _readCache();
       if (cached != null) {
         _catalog = cached;
-        _catalogError = '${problem ?? 'مفيش اتصال.'} '
+        _catalogError =
+            '${problem ?? 'مفيش اتصال.'} '
             'بنعرض آخر قايمة محفوظة على الجهاز.';
       } else {
         _catalog = PackCatalog.empty;
@@ -282,7 +283,8 @@ final class PackManager extends ChangeNotifier {
               PackFile(
                 id: state.id,
                 path: file.path,
-                editionId: state.entry.edition?.id ?? state.installed?.editionId,
+                editionId:
+                    state.entry.edition?.id ?? state.installed?.editionId,
                 nameAr: state.entry.nameAr,
               ),
     ];

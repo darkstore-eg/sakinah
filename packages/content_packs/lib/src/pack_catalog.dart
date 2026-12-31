@@ -172,9 +172,7 @@ final class PackEntry {
   /// `.gz`. That is the name the registry records, so the app and the build
   /// tool agree without a second field.
   String get unpackedFileName {
-    final last = url.pathSegments.isEmpty
-        ? '$id.db'
-        : url.pathSegments.last;
+    final last = url.pathSegments.isEmpty ? '$id.db' : url.pathSegments.last;
     if (last.isEmpty) return '$id.db';
     return isCompressed && last.endsWith('.gz')
         ? last.substring(0, last.length - 3)

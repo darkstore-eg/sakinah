@@ -153,10 +153,7 @@ class _SakinaTafsirSheetState extends State<SakinaTafsirSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            '${option.nameAr} مش منزّل على جهازك.',
-            style: SakinaType.body,
-          ),
+          Text('${option.nameAr} مش منزّل على جهازك.', style: SakinaType.body),
           if (size != null) ...<Widget>[
             const SizedBox(height: SakinaSpacing.xs),
             Text(
