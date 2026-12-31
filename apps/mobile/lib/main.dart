@@ -674,6 +674,21 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       return;
     }
     setState(() => _booksIndex = index);
+    _refreshPackIndexes();
+  }
+
+  /// Points the books search at exactly the indexes on the device: the
+  /// bundled one plus one per installed book pack. Called when the index
+  /// opens and after the library closes, so a pack installed or removed a
+  /// moment ago is searched — or is not — right away.
+  void _refreshPackIndexes() {
+    final packs = widget.packs;
+    final index = _booksIndex;
+    if (packs == null || index == null) return;
+    index.setPackIndexes(<String>[
+      for (final pack in packs.manager.installedFiles(PackKind.books))
+        pack.path,
+    ]);
   }
 
   Future<void> _probeHadithCatalog() async {
@@ -737,9 +752,10 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
         ),
       ),
     );
-    // A pack may have been installed or removed: the sheet's list and the
-    // credits change with it, and the reader sees the change without a
-    // restart.
+    // A pack may have been installed or removed: the sheet's list, the
+    // credits and the books search all change with it, and the reader sees
+    // the change without a restart.
+    _refreshPackIndexes();
     if (mounted) setState(() {});
   }
 
