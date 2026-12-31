@@ -6,6 +6,7 @@ import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_mobile/main.dart';
 import 'package:sakina_mobile/src/update_controller.dart';
 import 'package:sakina_mobile/src/update_installer.dart';
+import 'package:sakina_mobile/src/update_notifier.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
@@ -97,6 +98,20 @@ final class _FakeInstaller implements UpdateInstaller {
 
   @override
   Future<void> cancel() async => cancels++;
+}
+
+/// Counts every notice the app asks for, so a second one for the same
+/// version shows up as a second call.
+final class _CountingNotifier implements UpdateNotifier {
+  final List<int> asked = <int>[];
+
+  @override
+  Future<void> downloaded({
+    required String version,
+    required int versionCode,
+  }) async {
+    asked.add(versionCode);
+  }
 }
 
 UpdateInfo newer({
@@ -330,5 +345,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('تحديث التطبيق'), findsOneWidget);
     expect(find.textContaining('بننزّل التحديث'), findsOneWidget);
+  });
+
+  testWidgets('a finished download raises one notice for its version', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 14000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    final installer = _FakeInstaller();
+    final notifier = _CountingNotifier();
+    await tester.pumpWidget(
+      SakinaApp(
+        updateChecker: _StubChecker(newer()),
+        updateInstaller: installer,
+        updateNotifier: notifier,
+        settingsStore: MemorySettingsStore(),
+        versionName: '1.0.0',
+        versionCode: 2,
+        now: () => DateTime(2026, 12, 30, 12),
+      ),
+    );
+    for (var frame = 0; frame < 200; frame++) {
+      if (tester.any(find.text('مواقيت اليوم'))) break;
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // Nothing is announced before the file is actually on the phone.
+    expect(notifier.asked, isEmpty);
+
+    installer.emit(
+      const UpdateDownload(
+        status: UpdateDownloadStatus.done,
+        received: 200,
+        total: 200,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(notifier.asked, [129]);
+
+    // Progress events after the same download never ring it again.
+    installer.emit(
+      const UpdateDownload(
+        status: UpdateDownloadStatus.done,
+        received: 200,
+        total: 200,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(notifier.asked, [129]);
   });
 }
