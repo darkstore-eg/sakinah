@@ -30,7 +30,10 @@ void main() {
     // Tall surface: the settings screen is a long list and a lazy
     // ListView only builds what fits, so a short viewport would leave
     // the lower rows unbuilt and unfindable.
-    tester.view.physicalSize = const Size(1200, 3600);
+    // Tall enough for the whole settings list: the sections and the rows
+    // that follow them (sound, adhkar, app, about) must all be built, or a
+    // row the user can reach would be unfindable here.
+    tester.view.physicalSize = const Size(1200, 9000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -229,8 +232,9 @@ void main() {
     // One switch per prayer, read from packages/adhan's preferences: the
     // settings model keeps no second copy of them. Sunrise is shown in the
     // prayer list but is not a prayer, so it never gets a switch.
-    expect(find.text('الإشعارات'), findsWidgets);
-    expect(find.byType(SwitchListTile), findsNWidgets(5));
+    expect(find.text('الصلاة والتنبيهات'), findsWidgets);
+    // Five prayer switches, plus the two adhkar reminders below them.
+    expect(find.byType(SwitchListTile), findsNWidgets(7));
     for (final label in ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
