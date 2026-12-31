@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
 import 'package:path_provider/path_provider.dart';
 import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
+import 'package:sakina_asma/sakina_asma.dart' as asma;
 import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_content_packs/sakina_content_packs.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
+import 'package:sakina_fasting/sakina_fasting.dart' as fasting;
 import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_heart/sakina_heart.dart' as heart;
 import 'package:sakina_prayer_logic/prayer_logic.dart';
@@ -17,6 +19,7 @@ import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
 import 'package:sakina_quran/quran.dart' show Ayah, SavedAyahStore;
 import 'package:sakina_update/sakina_update.dart';
+import 'package:sakina_zakat/sakina_zakat.dart' as zakat;
 
 import 'src/announcement_notifier.dart';
 import 'src/answer_config.dart';
@@ -24,6 +27,7 @@ import 'src/app_version.dart';
 import 'src/books_index.dart';
 import 'src/books_service.dart';
 import 'src/compass_source.dart';
+import 'src/fasting_notifier.dart';
 import 'src/hadith_actions.dart';
 import 'src/hadith_saved_store.dart';
 import 'src/last_position_store.dart';
@@ -259,6 +263,19 @@ class _SakinaAppState extends State<SakinaApp> {
   /// tests and screenshots freeze.
   DateTime _heartClock() => widget.now?.call() ?? DateTime.now();
 
+  /// The fasting section's record: the reminder switch, its hour, and the
+  /// days the person marked for themselves. On this device only.
+  final _fastingPreferences = fasting.FastingPreferencesStore(
+    store: fasting.SharedPreferencesKeyValueStore(),
+  );
+
+  /// The one local notification the fasting section schedules. It writes
+  /// its own plan into the same storage, so a second launch never leaves
+  /// yesterday's reminders ringing.
+  late final FastingNotifier _fastingNotifier = FastingNotifier(
+    clock: _heartClock,
+  );
+
   /// The content packs and the tafsir. Null until the directories are
   /// ready, and null for good when the device gives the app no writable
   /// directory: the app then has no library and no tafsir, and says so,
@@ -347,6 +364,7 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(_listenForNotificationTaps());
     // Never awaited by the UI: the app is usable before, during and after.
     unawaited(_startRemoteConfig());
+    unawaited(_startFastingReminders());
   }
 
   Future<void> _loadSettings() async {
@@ -481,6 +499,9 @@ class _SakinaAppState extends State<SakinaApp> {
     // A new city, calculation method or madhab means the scheduled adhan is
     // stale: rebuild it now rather than trust it until the next launch.
     unawaited(_syncAdhan());
+    // The fasting reminder follows the same rule: a new city or a new Hijri
+    // correction moves the days it announces.
+    unawaited(_startFastingReminders());
   }
 
   /// Opens the adhkar section when the person taps a reminder, including
@@ -517,6 +538,44 @@ class _SakinaAppState extends State<SakinaApp> {
       setState(() {});
     } on Object {
       // The reminders stay off; the settings rows still show their state.
+    }
+  }
+
+  /// Rebuilds the fasting reminder from the stored record. Every failure is
+  /// swallowed: a notification problem must never stop the app opening, and
+  /// the section itself works without notifications.
+  Future<void> _startFastingReminders() async {
+    try {
+      final preferences = await _fastingPreferences.load();
+      final settings = _settings;
+      if (settings == null || !mounted) return;
+      await _fastingNotifier.sync(
+        preferences: preferences,
+        timezoneId: cityForSettings(settings).timezoneId,
+        hijriAdjustmentDays: settings.hijriAdjustmentDays,
+      );
+    } on Object {
+      // The reminder stays unscheduled; the screen still shows its switch.
+    }
+  }
+
+  /// The fasting screen changed something: write the schedule now, and ask
+  /// for notification permission only when the person just switched the
+  /// reminder on.
+  Future<void> _onFastingPreferencesChanged(
+    fasting.FastingPreferences preferences,
+  ) async {
+    final settings = _settings;
+    if (settings == null) return;
+    try {
+      await _fastingNotifier.sync(
+        preferences: preferences,
+        timezoneId: cityForSettings(settings).timezoneId,
+        hijriAdjustmentDays: settings.hijriAdjustmentDays,
+        requestPermission: preferences.reminderEnabled,
+      );
+    } on Object {
+      // As above: the switch keeps its state on screen.
     }
   }
 
@@ -721,6 +780,19 @@ class _SakinaAppState extends State<SakinaApp> {
                             compassStore: _compassStore,
                             arabicDigits: settings.arabicDigits,
                           ),
+                          fastingScreen: fasting.FastingScreen(
+                            store: _fastingPreferences,
+                            now: _heartClock,
+                            arabicDigits: settings.arabicDigits,
+                            hijriAdjustmentDays: settings.hijriAdjustmentDays,
+                            onPreferencesChanged: _onFastingPreferencesChanged,
+                          ),
+                          zakatScreen: zakat.ZakatScreen(
+                            arabicDigits: settings.arabicDigits,
+                          ),
+                          asmaScreen: asma.AsmaScreen(
+                            arabicDigits: settings.arabicDigits,
+                          ),
                           updateChecker: widget.updateChecker,
                           updateNotifier: widget.updateNotifier,
                           updateInstaller: widget.updateInstaller,
@@ -789,6 +861,9 @@ class _PrayerShellHost extends StatefulWidget {
     required this.adhanController,
     required this.adhkarScreen,
     required this.heartScreen,
+    required this.fastingScreen,
+    required this.zakatScreen,
+    required this.asmaScreen,
     required this.updateChecker,
     required this.updateNotifier,
     required this.adhkarReminders,
@@ -845,6 +920,13 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+
+  /// The three screens that are not sections in the bar: the fasting
+  /// section, the zakat calculator and the names of Allah. Home opens them
+  /// on the navigator.
+  final Widget fastingScreen;
+  final Widget zakatScreen;
+  final Widget asmaScreen;
 
   /// Says once per version that the download is done: the notification that
   /// also draws the dot on the app's own icon.
@@ -1303,6 +1385,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       ),
       adhkarScreen: widget.adhkarScreen,
       heartScreen: widget.heartScreen,
+      fastingScreen: widget.fastingScreen,
+      zakatScreen: widget.zakatScreen,
+      asmaScreen: widget.asmaScreen,
       onOpenLibrary: widget.packs == null ? null : _openLibrary,
       settingsValues: settingsValuesFor(
         settings: settings,
