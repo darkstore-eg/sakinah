@@ -11,3 +11,5 @@ export 'src/model.dart';
 export 'src/progress.dart';
 export 'src/repository.dart';
 export 'src/screens.dart';
+export 'src/tasbih.dart';
+export 'src/tasbih_screen.dart';
