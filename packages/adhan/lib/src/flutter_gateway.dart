@@ -59,36 +59,54 @@ final class FlutterLocalNotificationsGateway
   /// The channel id carries the sound, because Android never changes the
   /// sound of a channel that already exists. A recording gets its own id too,
   /// so recording again is a new channel instead of a silent one.
-  static String channelIdFor(AdhanSound sound, {String? recordingId}) =>
-      sound == AdhanSound.custom
-          ? 'sakina_adhan_custom_${recordingId ?? 'none'}_v2'
-          : 'sakina_adhan_${sound.id}_v2';
+  static String channelIdFor(
+    AdhanSound sound, {
+    String? recordingId,
+    AdhanDuration duration = AdhanDuration.cut,
+  }) {
+    if (sound == AdhanSound.custom) {
+      return 'sakina_adhan_custom_${recordingId ?? 'none'}_v2';
+    }
+    // The length is part of the id for the same reason the sound is: a
+    // channel's sound never changes once it exists.
+    return 'sakina_adhan_${sound.id}_${duration.id}_v2';
+  }
 
   static AndroidNotificationSound? _soundFor(
     AdhanSound sound, {
+    AdhanDuration duration = AdhanDuration.cut,
     String? customUri,
   }) {
     if (!sound.playsSound) return null;
     if (sound == AdhanSound.custom) {
       return customUri == null ? null : UriAndroidNotificationSound(customUri);
     }
-    return sound.soundResource == null
+    if (duration == AdhanDuration.full && customUri != null) {
+      // The full recording, downloaded once and played from the app's own
+      // directory through the FileProvider.
+      return UriAndroidNotificationSound(customUri);
+    }
+    final resource = duration == AdhanDuration.ten
+        ? sound.tenSecondResource
+        : sound.soundResource;
+    return resource == null
         ? null
-        : RawResourceAndroidNotificationSound(sound.soundResource!);
+        : RawResourceAndroidNotificationSound(resource);
   }
 
   static AndroidNotificationChannel channelFor(
     AdhanSound sound, {
     String? recordingId,
     String? customUri,
+    AdhanDuration duration = AdhanDuration.cut,
   }) =>
       AndroidNotificationChannel(
-        channelIdFor(sound, recordingId: recordingId),
+        channelIdFor(sound, recordingId: recordingId, duration: duration),
         'تنبيه الأذان — ${sound.labelAr}',
         description: _channelDescription,
         importance: Importance.max,
         playSound: sound.playsSound,
-        sound: _soundFor(sound, customUri: customUri),
+        sound: _soundFor(sound, duration: duration, customUri: customUri),
         enableVibration: true,
         enableLights: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
@@ -99,9 +117,10 @@ final class FlutterLocalNotificationsGateway
     required String ticker,
     String? recordingId,
     String? customUri,
+    AdhanDuration duration = AdhanDuration.cut,
   }) =>
       AndroidNotificationDetails(
-        channelIdFor(sound, recordingId: recordingId),
+        channelIdFor(sound, recordingId: recordingId, duration: duration),
         'تنبيه الأذان — ${sound.labelAr}',
         channelDescription: _channelDescription,
         importance: Importance.max,
@@ -110,7 +129,7 @@ final class FlutterLocalNotificationsGateway
         fullScreenIntent: true,
         visibility: NotificationVisibility.public,
         playSound: sound.playsSound,
-        sound: _soundFor(sound, customUri: customUri),
+        sound: _soundFor(sound, duration: duration, customUri: customUri),
         enableVibration: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         ticker: ticker,
@@ -226,6 +245,7 @@ final class FlutterLocalNotificationsGateway
     AdhanOccurrence occurrence, {
     required bool exact,
     required AdhanSound sound,
+    AdhanDuration duration = AdhanDuration.cut,
     String? customUri,
   }) async {
     final recordingId =
@@ -233,7 +253,12 @@ final class FlutterLocalNotificationsGateway
     final android = _android;
     if (android != null && sound == AdhanSound.custom) {
       await android.createNotificationChannel(
-        channelFor(sound, recordingId: recordingId, customUri: customUri),
+        channelFor(
+          sound,
+          recordingId: recordingId,
+          customUri: customUri,
+          duration: duration,
+        ),
       );
     }
     await _plugin.zonedSchedule(
@@ -269,7 +294,12 @@ final class FlutterLocalNotificationsGateway
   }
 
   @override
-  Future<void> showTest(AdhanSound sound, {String? customUri}) => _plugin.show(
+  Future<void> showTest(
+    AdhanSound sound, {
+    AdhanDuration duration = AdhanDuration.cut,
+    String? customUri,
+  }) =>
+      _plugin.show(
         id: testNotificationId,
         title: 'تجربة التنبيه',
         body: 'كده هيبان تنبيه الأذان بالظبط. لو مش سامع حاجة، افتح '
@@ -280,6 +310,7 @@ final class FlutterLocalNotificationsGateway
             ticker: 'تجربة التنبيه',
             recordingId: _recordingId(customUri),
             customUri: customUri,
+            duration: duration,
           ),
           iOS: const DarwinNotificationDetails(presentSound: true),
         ),
