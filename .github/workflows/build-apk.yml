@@ -25,6 +25,17 @@ on:
   push:
     branches: ['ci/apk-build', 'fix/usable-app', 'instinct2/quran-section', 'instinct2/quran-audio']
   workflow_dispatch:
+    inputs:
+      version_code:
+        # Empty keeps the run-number rule below. A number is for the case the
+        # run counter and the code a person was promised disagree: two runs on
+        # one day, a re-run, or a code reserved before the build started. The
+        # check below still refuses a code at or below the pubspec's, and
+        # Android still refuses a code that is not above the installed one.
+        description: 'versionCode (empty = run number + 100)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write # create the release the APK is attached to, and commit the manifest
@@ -75,6 +86,8 @@ jobs:
         # GITHUB_RUN_NUMBER only goes up, so every build gets a code no earlier
         # build has, and all the ABI splits share the one number below.
         id: appversion
+        env:
+          INPUT_CODE: ${{ inputs.version_code }}
         run: |
           set -euo pipefail
           V="$(sed -n 's/^version:[[:space:]]*//p' apps/mobile/pubspec.yaml | head -1 | tr -d '[:space:]')"
@@ -89,6 +102,14 @@ jobs:
             exit 1
           fi
           CODE=$((RUN + 100))
+          # A code given by hand wins over the run number, and must still be
+          # above the pubspec's: the point of it is to land on a number a
+          # phone will accept, not to go backwards.
+          WANTED="${INPUT_CODE:-}"
+          case "$WANTED" in
+            ''|*[!0-9]*) ;;
+            *) CODE="$WANTED" ;;
+          esac
           if [ "$CODE" -le "$DECLARED" ]; then
             echo "::error::computed version code $CODE is not above the pubspec code $DECLARED"
             exit 1
