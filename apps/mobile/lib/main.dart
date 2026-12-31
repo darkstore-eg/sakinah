@@ -40,6 +40,7 @@ import 'src/settings_view.dart';
 import 'src/support_actions.dart';
 import 'src/update_controller.dart';
 import 'src/update_installer.dart';
+import 'src/update_notifier.dart';
 import 'src/update_source.dart';
 import 'src/url_opener.dart';
 
@@ -81,6 +82,7 @@ void main() {
         url: Uri.parse(remoteConfigUrl),
       ),
       announcementNotifier: LocalAnnouncementNotifier(),
+      updateNotifier: LocalUpdateNotifier(),
       urlOpener: const PlatformUrlOpener().call,
       lastPositionStore: const SharedPreferencesLastPositionStore(),
       savedAyahStore: const SharedPreferencesSavedAyahStore(),
@@ -97,6 +99,7 @@ class SakinaApp extends StatefulWidget {
     this.updateInstaller,
     this.remoteConfig,
     this.announcementNotifier = const SilentAnnouncementNotifier(),
+    this.updateNotifier = const SilentUpdateNotifier(),
     this.urlOpener,
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
@@ -109,6 +112,9 @@ class SakinaApp extends StatefulWidget {
   });
 
   final UpdateChecker updateChecker;
+
+  /// The one notice a finished download raises.
+  final UpdateNotifier updateNotifier;
 
   /// Downloads an update and hands it to the system installer. Null on a
   /// build that cannot install one (tests, and every platform but Android),
@@ -698,6 +704,7 @@ class _SakinaAppState extends State<SakinaApp> {
                             arabicDigits: settings.arabicDigits,
                           ),
                           updateChecker: widget.updateChecker,
+                          updateNotifier: widget.updateNotifier,
                           updateInstaller: widget.updateInstaller,
                           adhkarReminders: _adhkarReminders,
                           tabRequests: _tabRequests.stream,
@@ -764,6 +771,7 @@ class _PrayerShellHost extends StatefulWidget {
     required this.adhkarScreen,
     required this.heartScreen,
     required this.updateChecker,
+    required this.updateNotifier,
     required this.adhkarReminders,
     required this.tabRequests,
     this.updateInstaller,
@@ -814,6 +822,10 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+
+  /// Says once per version that the download is done: the notification that
+  /// also draws the dot on the app's own icon.
+  final UpdateNotifier updateNotifier;
 
   /// The update check the settings row runs when the user asks for it.
   final UpdateChecker updateChecker;
@@ -924,6 +936,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     widget.adhkarReminders.addListener(_onRemindersChanged);
     _update.addListener(_onUpdateChanged);
     unawaited(_refreshPermissionState());
+    // The app looks for a newer build by itself: the check is cheap, and the
+    // download follows without a tap. Nothing else leaves the phone.
+    unawaited(_update.check());
   }
 
   @override
@@ -948,8 +963,27 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   }
 
   void _onUpdateChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    final info = _update.info;
+    final code = info?.latestVersionCode;
+    // One notice per version: the notifier remembers the last one it showed,
+    // so a restart or a second progress event does not ring it again.
+    if (_update.phase == UpdatePhase.ready &&
+        code != null &&
+        code != _notifiedUpdateCode) {
+      _notifiedUpdateCode = code;
+      unawaited(
+        widget.updateNotifier.downloaded(
+          version: info?.latestVersion ?? '',
+          versionCode: code,
+        ),
+      );
+    }
   }
+
+  /// The version code the notice was already raised for in this run.
+  int? _notifiedUpdateCode;
 
   void _onAdhanChanged() {
     if (mounted) setState(() {});
@@ -1151,6 +1185,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     }
     final settings = widget.settings;
     return SakinaShell(
+      updateAvailable: _update.hasUpdate,
       prayers: [
         for (final p in Prayer.values)
           PrayerEntry(

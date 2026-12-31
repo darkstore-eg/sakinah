@@ -900,6 +900,7 @@ class SakinaShell extends StatefulWidget {
     this.initialTab,
     this.onTabSelected,
     this.tabRequests,
+    this.updateAvailable = false,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -981,6 +982,10 @@ class SakinaShell extends StatefulWidget {
   /// Sections the app asks for, outside the bar: a tapped reminder opens
   /// the adhkar section from here, exactly as if the person had picked it.
   final Stream<SakinaTab>? tabRequests;
+
+  /// A newer build is waiting: the settings tab carries a dot, so the person
+  /// sees there is something to do there without opening the section.
+  final bool updateAvailable;
 
   @override
   State<SakinaShell> createState() => _SakinaShellState();
@@ -1170,6 +1175,30 @@ class _SakinaShellState extends State<SakinaShell> {
     };
   }
 
+  /// A small red dot on a bar icon: something waits behind it. It carries no
+  /// number, because an update is one thing and not a count.
+  Widget _badged(Widget icon, bool show) {
+    if (!show) return icon;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        icon,
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Container(
+            width: 9,
+            height: 9,
+            decoration: const BoxDecoration(
+              color: Color(0xFFD32F2F),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// One entry in the bar. The label lives next to the section it names, so
   /// a section that is not in the bar has no label to drift.
   NavigationDestination _destination(SakinaTab tab) => switch (tab) {
@@ -1201,8 +1230,11 @@ class _SakinaShellState extends State<SakinaShell> {
             icon: Icon(Icons.self_improvement),
             label: 'القلب',
           ),
-        SakinaTab.settings => const NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
+        SakinaTab.settings => NavigationDestination(
+            icon: _badged(
+              const Icon(Icons.settings_outlined),
+              widget.updateAvailable,
+            ),
             label: 'الإعدادات',
           ),
       };

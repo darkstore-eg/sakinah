@@ -6,6 +6,7 @@ import 'package:sakina_core/sakina_core.dart';
 import 'package:sakina_mobile/main.dart';
 import 'package:sakina_mobile/src/update_controller.dart';
 import 'package:sakina_mobile/src/update_installer.dart';
+import 'package:sakina_mobile/src/update_notifier.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
@@ -99,6 +100,20 @@ final class _FakeInstaller implements UpdateInstaller {
   Future<void> cancel() async => cancels++;
 }
 
+/// Counts every notice the app asks for, so a second one for the same
+/// version shows up as a second call.
+final class _CountingNotifier implements UpdateNotifier {
+  final List<int> asked = <int>[];
+
+  @override
+  Future<void> downloaded({
+    required String version,
+    required int versionCode,
+  }) async {
+    asked.add(versionCode);
+  }
+}
+
 UpdateInfo newer({
   int code = 129,
   String version = '1.1.0',
@@ -134,15 +149,26 @@ void main() {
       expect(row.actionLabel, 'تحقق');
     });
 
-    test('a newer build offers the download, with its size', () async {
-      final controller = buildController(checker: _StubChecker(newer()));
+    test('a newer build downloads itself, with its size', () async {
+      final installer = _FakeInstaller();
+      final controller = buildController(
+        checker: _StubChecker(newer()),
+        installer: installer,
+      );
       await controller.check();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
+
+      // No second tap: the check found a build and the download started.
+      expect(installer.downloadCalls, 1);
+      expect(installer.lastUrl, apkUrl);
+      expect(installer.lastExpectedBytes, 103924453);
+      expect(controller.hasUpdate, isTrue);
 
       final row = controller.buildRow(arabicDigits: true);
-      expect(row.status, contains('1.1.0'));
-      expect(row.status, contains('نزّلها'));
+      expect(row.status, contains('بننزّل التحديث'));
       expect(row.detail, contains('٩٩ ميجا'));
-      expect(row.actionLabel, 'نزّل التحديث');
+      expect(row.busy, isTrue);
     });
 
     test('the running build being the newest says so', () async {
@@ -155,6 +181,8 @@ void main() {
         ),
       );
       await controller.check();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
       final row = controller.buildRow(arabicDigits: true);
       expect(row.status, contains('آخر نسخة'));
       expect(row.actionLabel, 'تحقق');
@@ -167,6 +195,8 @@ void main() {
       ]) {
         final controller = buildController(checker: checker);
         await controller.check();
+        // The download starts inside the check: let it reach the installer.
+        await Future<void>.delayed(Duration.zero);
         final row = controller.buildRow(arabicDigits: true);
         expect(row.status, 'مش قادر أتحقق دلوقتي');
         expect(row.actionLabel, 'جرّب تاني');
@@ -180,8 +210,10 @@ void main() {
         installer: installer,
       );
       await controller.check();
-      await controller.downloadUpdate();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
 
+      // The check already started it: one download, not two.
       expect(installer.downloadCalls, 1);
       expect(installer.lastUrl, apkUrl);
       expect(installer.lastExpectedBytes, 103924453);
@@ -217,7 +249,8 @@ void main() {
         installer: installer,
       );
       await controller.check();
-      await controller.downloadUpdate();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
 
       installer.emit(
         const UpdateDownload(
@@ -239,7 +272,8 @@ void main() {
         installer: installer,
       );
       await controller.check();
-      await controller.downloadUpdate();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
 
       await controller.installUpdate();
       expect(installer.installs, 0);
@@ -264,18 +298,21 @@ void main() {
         },
       );
       await controller.check();
+      // The download starts inside the check: let it reach the installer.
+      await Future<void>.delayed(Duration.zero);
+
+      // A platform with no installer gets the link straight away, without
+      // waiting for a second tap that would only open the same link.
+      expect(opened, [apkUrl]);
+      expect(installer.downloadCalls, 0);
       expect(
         controller.buildRow(arabicDigits: true).actionLabel,
         'افتح لينك التحميل',
       );
-
-      await controller.downloadUpdate();
-      expect(opened, [apkUrl]);
-      expect(installer.downloadCalls, 0);
     });
   });
 
-  testWidgets('the settings row checks when it is asked, not at launch', (
+  testWidgets('the settings row finds and downloads the update by itself', (
     tester,
   ) async {
     // The settings screen is a long list and a lazy ListView only builds
@@ -284,9 +321,11 @@ void main() {
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
 
+    final installer = _FakeInstaller();
     await tester.pumpWidget(
       SakinaApp(
         updateChecker: _StubChecker(newer()),
+        updateInstaller: installer,
         settingsStore: MemorySettingsStore(),
         versionName: '1.0.0',
         versionCode: 2,
@@ -298,17 +337,63 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    // Nothing was checked while the app opened.
-    expect(find.textContaining('فيه نسخة أحدث'), findsNothing);
+    // The app looked on its own while it opened, and the download followed:
+    // the person has nothing to tap to start it.
+    expect(installer.downloadCalls, 1);
 
     await tester.tap(find.text('الإعدادات').last);
     await tester.pumpAndSettle();
     expect(find.text('تحديث التطبيق'), findsOneWidget);
-    expect(find.textContaining('لسه'), findsOneWidget);
+    expect(find.textContaining('بننزّل التحديث'), findsOneWidget);
+  });
 
-    await tester.tap(find.text('تحقق'));
+  testWidgets('a finished download raises one notice for its version', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 14000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+
+    final installer = _FakeInstaller();
+    final notifier = _CountingNotifier();
+    await tester.pumpWidget(
+      SakinaApp(
+        updateChecker: _StubChecker(newer()),
+        updateInstaller: installer,
+        updateNotifier: notifier,
+        settingsStore: MemorySettingsStore(),
+        versionName: '1.0.0',
+        versionCode: 2,
+        now: () => DateTime(2026, 12, 30, 12),
+      ),
+    );
+    for (var frame = 0; frame < 200; frame++) {
+      if (tester.any(find.text('مواقيت اليوم'))) break;
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // Nothing is announced before the file is actually on the phone.
+    expect(notifier.asked, isEmpty);
+
+    installer.emit(
+      const UpdateDownload(
+        status: UpdateDownloadStatus.done,
+        received: 200,
+        total: 200,
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.textContaining('فيه نسخة أحدث (1.1.0)'), findsOneWidget);
-    expect(find.textContaining('٩٩ ميجا'), findsOneWidget);
+    expect(notifier.asked, [129]);
+
+    // Progress events after the same download never ring it again.
+    installer.emit(
+      const UpdateDownload(
+        status: UpdateDownloadStatus.done,
+        received: 200,
+        total: 200,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(notifier.asked, [129]);
   });
 }
