@@ -156,6 +156,45 @@ jobs:
           echo "has_key=true" >> "$GITHUB_OUTPUT"
           echo "upload key written ($(stat -c%s apps/mobile/android/sakina-upload.jks) bytes)"
 
+      - name: the book corpus
+        # core.db is 25.4 MiB: past the 25 MiB the repository's own upload takes,
+        # and large enough that keeping every future edition in git would bloat
+        # each clone. The build fetches it, checks it byte for byte, and only
+        # then swaps it in together with the sha256 that books_index.dart
+        # compares against, so the app and the file always agree. When the
+        # download or the check fails, the build keeps the corpus already in the
+        # repository and says so in the log.
+        run: |
+          set -uo pipefail
+          URL="https://bixel-studio.pages.dev/books/core.db.gz"
+          WANT_SHA="f9451523d5cca600a02e2814911365f59771f0f3005110e39774b5c9adfd29d4"
+          WANT_SIZE=26644480
+          TMP="$(mktemp -d)"
+          if ! curl -fsSL --retry 3 --max-time 300 -o "$TMP/core.db.gz" "$URL"; then
+            echo "::warning::could not download $URL; this build keeps the core.db already in the repository"
+            exit 0
+          fi
+          if ! gunzip -c "$TMP/core.db.gz" > "$TMP/core.db"; then
+            echo "::warning::$URL is not a gzip file; this build keeps the core.db already in the repository"
+            exit 0
+          fi
+          SIZE="$(stat -c%s "$TMP/core.db")"
+          SHA="$(sha256sum "$TMP/core.db" | cut -d' ' -f1)"
+          echo "downloaded core.db: $SIZE bytes, sha256 $SHA"
+          if [ "$SIZE" != "$WANT_SIZE" ] || [ "$SHA" != "$WANT_SHA" ]; then
+            echo "::warning::the downloaded corpus is not the expected one (size $SIZE, sha256 $SHA); this build keeps the core.db already in the repository"
+            exit 0
+          fi
+          cp "$TMP/core.db" apps/mobile/assets/books/core.db
+          # A copy whose sha does not match expectedSha256 is treated as "no
+          # books", so the constant has to move with the file it describes.
+          sed -i "s/'[0-9a-f]\{64\}'/'$WANT_SHA'/" apps/mobile/lib/src/books_index.dart
+          if ! grep -q "$WANT_SHA" apps/mobile/lib/src/books_index.dart; then
+            echo "::error::the corpus was swapped in but books_index.dart still points at another sha256"
+            exit 1
+          fi
+          echo "this build ships the $WANT_SIZE-byte corpus, sha256 $WANT_SHA"
+
       - name: build debug apk
         run: |
           cd apps/mobile
