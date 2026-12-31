@@ -42,12 +42,17 @@ abstract interface class AdhanNotificationGateway {
     AdhanOccurrence occurrence, {
     required bool exact,
     required AdhanSound sound,
+    AdhanDuration duration,
     String? customUri,
   });
 
   /// Posts one notification immediately, so the user can hear and see
   /// exactly what an adhan alert looks like on their own phone.
-  Future<void> showTest(AdhanSound sound, {String? customUri});
+  Future<void> showTest(
+    AdhanSound sound, {
+    AdhanDuration duration = AdhanDuration.cut,
+    String? customUri,
+  });
 
   /// Opens the OS screens a user has to visit by hand when the app is not
   /// allowed to notify or is being killed in the background.
@@ -85,6 +90,7 @@ final class RecordingGateway implements AdhanNotificationGateway {
   AdhanSound? lastSound;
   AdhanSound? lastTestSound;
   String? lastCustomUri;
+  AdhanDuration? lastDuration;
   int tests = 0;
   int notificationSettingsOpened = 0;
   int batterySettingsOpened = 0;
@@ -119,18 +125,25 @@ final class RecordingGateway implements AdhanNotificationGateway {
     AdhanOccurrence occurrence, {
     required bool exact,
     required AdhanSound sound,
+    AdhanDuration duration = AdhanDuration.cut,
     String? customUri,
   }) async {
     lastExact = exact;
     lastSound = sound;
+    lastDuration = duration;
     lastCustomUri = customUri;
     scheduled[occurrence.id] = occurrence;
   }
 
   @override
-  Future<void> showTest(AdhanSound sound, {String? customUri}) async {
+  Future<void> showTest(
+    AdhanSound sound, {
+    AdhanDuration duration = AdhanDuration.cut,
+    String? customUri,
+  }) async {
     tests++;
     lastTestSound = sound;
+    lastDuration = duration;
     lastCustomUri = customUri;
   }
 
