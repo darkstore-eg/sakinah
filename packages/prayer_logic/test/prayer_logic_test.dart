@@ -148,6 +148,37 @@ void main() {
       expect(h.monthNameAr, 'رجب');
     });
 
+    // Every date below is read off the Umm al-Qura calendar as published by
+    // R.H. van Gent (webspace.science.uu.nl/~gent0113/islam/ummalqura):
+    // the "principal days of observance" table gives 1 Muharram, 1 Ramadan,
+    // 1 Shawwal and 10 Dhu al-Hijja for each year, and the day pages give the
+    // date of any single day. The table shipped in this package was generated
+    // from ICU's `islamic-umalqura`, and these are the dates that catch it
+    // drifting by a month or a year, which is what a prayer app cannot afford.
+    final ummAlQura = <(DateTime, int, int, int)>[
+      (DateTime(2025, 6, 26), 1447, 1, 1), // 1 Muharram 1447
+      (DateTime(2026, 2, 18), 1447, 9, 1), // 1 Ramadan 1447
+      (DateTime(2026, 3, 20), 1447, 10, 1), // 1 Shawwal 1447 (Eid al-Fitr)
+      (DateTime(2026, 5, 27), 1447, 12, 10), // 10 Dhu al-Hijja 1447 (Adha)
+      (DateTime(2026, 6, 16), 1448, 1, 1), // 1 Muharram 1448
+      (DateTime(2026, 12, 10), 1448, 7, 1), // 1 Rajab 1448
+      (DateTime(2026, 12, 31), 1448, 7, 22), // 22 Rajab 1448
+      (DateTime(2027, 2, 8), 1448, 9, 1), // 1 Ramadan 1448
+    ];
+
+    for (final (gregorian, year, month, day) in ummAlQura) {
+      test('Umm al-Qura: $gregorian is $day/$month/$year AH', () {
+        final h = HijriDate.fromGregorian(gregorian);
+        expect((h.year, h.month, h.day), (year, month, day));
+      });
+    }
+
+    test('the displayed label carries the year and the month name', () {
+      final h = HijriDate.fromGregorian(DateTime(2026, 12, 31));
+      expect(formatHijriLabel(h, arabicDigits: false), '22 رجب 1448 هـ');
+      expect(formatHijriLabel(h), '٢٢ رجب ١٤٤٨ هـ');
+    });
+
     test('manual adjustment shifts by one day only', () {
       expect(HijriDate.fromGregorian(date, adjustmentDays: 1).day, 22);
       expect(HijriDate.fromGregorian(date, adjustmentDays: -1).day, 20);

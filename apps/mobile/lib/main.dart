@@ -44,6 +44,16 @@ import 'src/update_notifier.dart';
 import 'src/update_source.dart';
 import 'src/url_opener.dart';
 
+/// The published pages the settings screen opens. They are hosted with the
+/// studio's own site, so they change when it does, and the app never carries
+/// a copy of a legal text that could drift from the published one.
+const String kPrivacyUrl = 'https://bixel-studio.pages.dev/privacy';
+const String kTermsUrl = 'https://bixel-studio.pages.dev/terms';
+
+/// The subject line each mail row opens with.
+const String kContactSubject = 'سكينة — تواصل';
+const String kContributeSubject = 'مساهمة في سكينة';
+
 /// Android/iOS (apps/mobile) entry point.
 ///
 /// This file is the composition root: it wires concrete implementations
@@ -173,13 +183,6 @@ class SakinaApp extends StatefulWidget {
   State<SakinaApp> createState() => _SakinaAppState();
 }
 
-/// Shortest angular distance between two headings, 0..180.
-double _angleBetween(double a, double b) {
-  final delta = (a - b) % 360;
-  final wrapped = delta > 180 ? delta - 360 : delta;
-  return wrapped.abs();
-}
-
 class _SakinaAppState extends State<SakinaApp> {
   static const _noSensorAfter = Duration(seconds: 3);
 
@@ -223,15 +226,14 @@ class _SakinaAppState extends State<SakinaApp> {
   StreamSubscription<CompassSample>? _samples;
   Timer? _noSensorTimer;
 
-  /// What the screen was last built with. A sample that would not move the
-  /// needle is dropped instead of rebuilding the whole app for it.
-  double? _paintedHeading;
-  CompassStatus? _paintedStatus;
+  /// The live heading, published to the qibla screen on its own.
+  ///
+  /// The needle listens to this instead of the shell rebuilding for every
+  /// sample; see [_repaintIfStatusChanged].
+  final _heading = ValueNotifier<double?>(null);
 
-  /// Smallest change worth a rebuild. The compass' own deadband is the same
-  /// order of magnitude; this only stops a rebuild when the heading moved
-  /// but the screen cannot show it.
-  static const _repaintDegrees = 0.3;
+  /// The status the screen was last built with.
+  CompassStatus? _paintedStatus;
 
   /// The adhkar section's text and today's counter. The corpus is read
   /// lazily, the first time the tab is opened, so app start never touches
@@ -439,42 +441,37 @@ class _SakinaAppState extends State<SakinaApp> {
       if (!mounted) return;
       if (_compass.status == CompassStatus.waiting) {
         _compass.markUnavailable();
-        _repaintIfMoved();
+        _repaintIfStatusChanged();
       }
     });
     _samples = source.samples.listen(
       (sample) {
         if (!mounted) return;
         _compass.addSample(sample, at: _clock.elapsed);
-        _repaintIfMoved();
+        _repaintIfStatusChanged();
       },
       onError: (Object _) {
         if (!mounted) return;
         _compass.markUnavailable();
-        _repaintIfMoved();
+        _repaintIfStatusChanged();
       },
     );
   }
 
-  /// Rebuilds the app only when the compass has something new to show.
+  /// Publishes the heading and rebuilds the shell only when the compass has
+  /// something other than a new angle to show.
   ///
-  /// A magnetometer sample arrives several times a second, and every one of
-  /// them used to rebuild the whole shell: the prayer times, the Hijri date
-  /// and the city lookup all over again. That work is what makes a needle
-  /// stutter, so a sample that does not move the needle by a visible amount
-  /// never reaches the widget tree.
-  void _repaintIfMoved() {
-    final heading = _compass.headingDegrees;
+  /// A magnetometer sample arrives about fifteen times a second, and every
+  /// one of them used to rebuild the whole shell: the prayer times, the Hijri
+  /// date and the city lookup all over again. That work is what made the
+  /// needle stutter. The angle now goes straight to the needle through
+  /// [_heading]; the shell rebuilds only when the status changes, because
+  /// that is what the message under the dial is made of.
+  void _repaintIfStatusChanged() {
+    _heading.value = _compass.headingDegrees;
     final status = _compass.status;
-    final moved =
-        heading == null ||
-        _paintedHeading == null ||
-        _angleBetween(heading, _paintedHeading!) >= _repaintDegrees;
-    if (!moved && status == _paintedStatus) return;
-    setState(() {
-      _paintedHeading = heading;
-      _paintedStatus = status;
-    });
+    if (status == _paintedStatus) return;
+    setState(() => _paintedStatus = status);
   }
 
   void _update(AppSettings settings) {
@@ -647,6 +644,7 @@ class _SakinaAppState extends State<SakinaApp> {
     _samples?.cancel();
     _taps?.cancel();
     _tabRequests.close();
+    _heading.dispose();
     widget.compassSource?.dispose();
     super.dispose();
   }
@@ -701,6 +699,7 @@ class _SakinaAppState extends State<SakinaApp> {
                               BundledHadithLibrary(load: _loadHadithAsset),
                           compassStatus: _compass.status,
                           headingDegrees: _compass.headingDegrees,
+                          headingListenable: _heading,
                           now: widget.now,
                           supportActions: widget.supportActions,
                           urlOpener:
@@ -781,6 +780,7 @@ class _PrayerShellHost extends StatefulWidget {
     this.packs,
     required this.compassStatus,
     required this.headingDegrees,
+    this.headingListenable,
     required this.onSettingsChanged,
     required this.supportActions,
     required this.urlOpener,
@@ -819,6 +819,10 @@ class _PrayerShellHost extends StatefulWidget {
   final BundledHadithLibrary hadithLibrary;
   final CompassStatus compassStatus;
   final double? headingDegrees;
+
+  /// The live heading, so the qibla screen can follow the needle without the
+  /// shell rebuilding for it.
+  final ValueListenable<double?>? headingListenable;
   final DateTime Function()? now;
 
   /// One way in for every setting the screens change.
@@ -1205,6 +1209,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     final settings = widget.settings;
     return SakinaShell(
       updateAvailable: _update.hasUpdate,
+      headingListenable: widget.headingListenable,
       prayers: [
         for (final p in Prayer.values)
           PrayerEntry(
@@ -1362,8 +1367,13 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onRequestExactAlarms: _requestExactAlarms,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
+      onOpenTasbih: _openTasbih,
       onOpenBixel: () => _openLink(kBixelUrl),
       onOpenFacebook: () => _openLink(kBixelFacebookUrl),
+      onOpenPrivacy: () => _openLink(kPrivacyUrl),
+      onOpenTerms: () => _openLink(kTermsUrl),
+      onContactDeveloper: () => _openLink(_mailto(kContactSubject)),
+      onContribute: () => _openLink(_mailto(kContributeSubject)),
     );
   }
 
@@ -1785,6 +1795,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         SettingsField.textSize => settings.textSize.name,
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
       };
+
+  /// A mail to the developer, with the subject the row promises, so a
+  /// message about a recitation and a message about a bug do not land in
+  /// the same thread.
+  String _mailto(String subject) =>
+      'mailto:$kSupportEmail?subject=${Uri.encodeComponent(subject)}';
 
   /// Opens the studio's site from the credit in settings. When the phone has
   /// nothing to open a link with, the row says so instead of swallowing the

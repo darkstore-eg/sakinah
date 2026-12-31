@@ -22,7 +22,7 @@ final class SensorCompassSource implements CompassSource {
   SensorCompassSource({
     this.staleAfter = const Duration(milliseconds: 400),
     this.accelerometerInterval = SensorInterval.uiInterval,
-    this.magnetometerInterval = SensorInterval.normalInterval,
+    this.magnetometerInterval = SensorInterval.uiInterval,
   });
 
   /// How old the accelerometer reading may be before a magnetometer reading
@@ -30,6 +30,13 @@ final class SensorCompassSource implements CompassSource {
   final Duration staleAfter;
 
   final Duration accelerometerInterval;
+
+  /// Both sensors are asked for the same ~66 ms period. The magnetometer used
+  /// to be asked at [SensorInterval.normalInterval] (200 ms), which is a
+  /// fifth of a second between the readings the needle is drawn from: no
+  /// amount of smoothing makes that feel attached to the phone. The phone may
+  /// deliver slower than asked; the filter weights by real time, so a slower
+  /// device stays stable rather than lurching.
   final Duration magnetometerInterval;
   final _controller = StreamController<CompassSample>.broadcast();
   final _subs = <StreamSubscription<dynamic>>[];

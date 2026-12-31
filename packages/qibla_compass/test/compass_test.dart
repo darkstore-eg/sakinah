@@ -242,6 +242,47 @@ void main() {
     });
   });
 
+  group('needle travel', () {
+    test('the shortest arc crosses north the short way', () {
+      expect(shortestArcDegrees(from: 358, to: 2), closeTo(4, 1e-9));
+      expect(shortestArcDegrees(from: 2, to: 358), closeTo(-4, 1e-9));
+      expect(shortestArcDegrees(from: 10, to: 200), closeTo(-170, 1e-9));
+      expect(shortestArcDegrees(from: 136, to: 136), closeTo(0, 1e-9));
+    });
+
+    test(
+      'a change of pointing axis turns the needle instead of snapping it',
+      () {
+        final compass = QiblaCompass(calibrationSamples: 1);
+        for (var i = 0; i < 40; i++) {
+          compass.addSample(
+            sampleFor(yawDegrees: 137, pitchDegrees: 0),
+            at: Duration(milliseconds: 66 * i),
+          );
+        }
+        expect(compass.headingDegrees!, closeTo(137, 1));
+
+        // Tilting the phone from flat to 60° hands the reading to the other
+        // axis. The two axes disagree there, and the needle used to jump
+        // straight to the new one.
+        var previous = compass.headingDegrees!;
+        var biggestStep = 0.0;
+        for (var i = 40; i < 90; i++) {
+          compass.addSample(
+            sampleFor(yawDegrees: 137, pitchDegrees: 60),
+            at: Duration(milliseconds: 66 * i),
+          );
+          final now = compass.headingDegrees!;
+          biggestStep = math.max(biggestStep, travel([previous, now]));
+          previous = now;
+        }
+        expect(biggestStep, lessThan(20), reason: 'no snap on the axis change');
+        expect(compass.headingDegrees!, closeTo(137, 2));
+        expect(compass.quality, CompassQuality.good);
+      },
+    );
+  });
+
   group('needle', () {
     test('needle points at the bearing relative to the heading', () {
       expect(
