@@ -240,6 +240,33 @@ class SakinaSettingsScreen extends StatelessWidget {
                   ),
               ],
             ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'أصوات الأذان:',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
+            for (final credit in const [
+              'Aaqib Azeez — CC0 (ويكيميديا كومنز)',
+              'Asim Javed — CC0',
+              'Andrewler — CC BY-SA 4.0، مقصوص '
+                  '(creativecommons.org/licenses/by-sa/4.0)',
+              'تسجيل ميداني: Fraguando — CC BY-SA 4.0، مقصوص '
+                  '(creativecommons.org/licenses/by-sa/4.0)',
+              'تسجيلات أذان: الجمهرة للمحتوى الإسلامي (islamhouse.com)',
+            ])
+              Text(
+                credit,
+                style: SakinaType.caption.copyWith(color: palette.muted),
+              ),
+            const SizedBox(height: SakinaSpacing.xs),
+            Text(
+              'تلاوات القرآن:',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
+            Text(
+              'mp3quran.net — بثّ وتنزيل، والصوت من سيرفراتهم مباشرة',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
             const SizedBox(height: SakinaSpacing.lg),
 
             // ---- الصلاة والتنبيهات -------------------------------------
