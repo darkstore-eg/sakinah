@@ -9,7 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 
-import 'library_screen.dart' show formatBytes;
+import 'library_screen.dart' show formatBytes, toArabicDigits;
 
 /// One tafsir the sheet can offer.
 final class TafsirOption {
@@ -44,6 +44,7 @@ class SakinaTafsirSheet extends StatefulWidget {
     required this.read,
     this.onMakeDefault,
     this.onDownload,
+    this.coverage,
     this.arabicDigits = true,
   });
 
@@ -66,6 +67,11 @@ class SakinaTafsirSheet extends StatefulWidget {
   /// Called with a text that is not on the device. The app opens the
   /// library; the sheet is closed first.
   final void Function(TafsirOption option)? onDownload;
+
+  /// The group of ayat an edition's text covers, when it explains a group
+  /// together. Null when the text is this ayah's alone, and when the build
+  /// has nothing to ask.
+  final ({int from, int to})? Function(String editionId)? coverage;
 
   final bool arabicDigits;
 
@@ -146,6 +152,15 @@ class _SakinaTafsirSheetState extends State<SakinaTafsirSheet> {
     );
   }
 
+  /// «النص ده بيشرح الآيات ١–٧»: said only when the edition really repeats
+  /// one text across a group, so the heading above it is not a claim the
+  /// text does not make.
+  String _coverageLine(({int from, int to}) covered) {
+    String number(int value) =>
+        widget.arabicDigits ? toArabicDigits('$value') : '$value';
+    return 'النص ده بيشرح الآيات ${number(covered.from)}–${number(covered.to)}';
+  }
+
   Widget _content(BuildContext context, TafsirOption option) {
     final palette = context.palette;
     if (!option.installed) {
@@ -179,9 +194,18 @@ class _SakinaTafsirSheetState extends State<SakinaTafsirSheet> {
 
     final text = widget.read(option.id);
     final isDefault = option.id == widget.initialId;
+    final covered = text == null ? null : widget.coverage?.call(option.id);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (covered != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: SakinaSpacing.xs),
+            child: Text(
+              _coverageLine(covered),
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
+          ),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 340),
           child: SingleChildScrollView(
