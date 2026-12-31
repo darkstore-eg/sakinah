@@ -8,7 +8,6 @@ import 'package:sakina_mobile/main.dart';
 import 'package:sakina_mobile/src/announcement_notifier.dart';
 import 'package:sakina_mobile/src/remote_config_controller.dart';
 import 'package:sakina_mobile/src/remote_config_store.dart';
-import 'package:sakina_mobile/src/update_notice_store.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_update/sakina_update.dart';
 
@@ -75,7 +74,6 @@ void main() {
       SakinaApp(
         updateChecker: _NoUpdate(),
         settingsStore: MemorySettingsStore(),
-        updateNoticeStore: MemoryUpdateNoticeStore(),
         remoteConfig: controller,
         announcementNotifier: notifier,
         versionName: '1.1.0',

@@ -203,7 +203,6 @@ class _SakinaAppState extends State<SakinaApp> {
   String _tabId = 'home';
 
   /// The update screen opened from the minimum-version banner.
-  bool _showRemoteUpdate = false;
 
   /// The app's navigator. The announcement details are pushed from this
   /// State, which sits above the MaterialApp, so it has to reach the
@@ -546,7 +545,10 @@ class _SakinaAppState extends State<SakinaApp> {
     if (_tabId != 'home') return null;
     if (_remoteUpdateRequired) {
       return RemoteUpdateBanner(
-        onOpen: () => setState(() => _showRemoteUpdate = true),
+        // The update row in settings is where a build offers the download,
+        // so the notice sends the person there instead of opening a screen
+        // of its own.
+        onOpen: () => _tabRequests.add(SakinaTab.settings),
       );
     }
     final announcement = _topAnnouncement;
@@ -700,19 +702,6 @@ class _SakinaAppState extends State<SakinaApp> {
                           tabRequests: _tabRequests.stream,
                           onSettingsChanged: _update,
                         ),
-                        // The remote config's "update required" notice sits on
-                        // top of the running app: the app behind it stays where
-                        // the person left it, and dismissing it puts them back.
-                        if (_showRemoteUpdate)
-                          Positioned.fill(
-                            child: SakinaUpdateScreen(
-                              currentVersion: widget.versionName,
-                              latestVersion: 'أحدث نسخة',
-                              updateRequired: false,
-                              onDismiss: () =>
-                                  setState(() => _showRemoteUpdate = false),
-                            ),
-                          ),
                       ],
                     ),
                   ),
