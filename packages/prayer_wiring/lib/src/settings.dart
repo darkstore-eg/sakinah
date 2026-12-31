@@ -67,7 +67,6 @@ final class AppSettings {
     this.theme = ThemePreference.system,
     this.textSize = TextSizePreference.normal,
     this.hijriAdjustmentDays = 0,
-    this.booksServiceUrl = '',
   });
 
   final String cityId;
@@ -86,15 +85,6 @@ final class AppSettings {
   /// asserts that range, so this is clamped rather than trusted.
   final int hijriAdjustmentDays;
 
-  /// Where the books search service lives, when the build or the person
-  /// running it has set an address. Empty means "use the address compiled
-  /// into the build", and a build with neither has no books section at all.
-  ///
-  /// This is not a preference a reader is expected to touch: it is stored
-  /// because the section must appear the moment the address is set, without
-  /// restarting the app.
-  final String booksServiceUrl;
-
   AppSettings copyWith({
     String? cityId,
     bool? use24Hour,
@@ -104,7 +94,6 @@ final class AppSettings {
     ThemePreference? theme,
     TextSizePreference? textSize,
     int? hijriAdjustmentDays,
-    String? booksServiceUrl,
   }) => AppSettings(
     cityId: cityId ?? this.cityId,
     use24Hour: use24Hour ?? this.use24Hour,
@@ -116,7 +105,6 @@ final class AppSettings {
     hijriAdjustmentDays: clampHijriAdjustment(
       hijriAdjustmentDays ?? this.hijriAdjustmentDays,
     ),
-    booksServiceUrl: booksServiceUrl ?? this.booksServiceUrl,
   );
 
   Map<String, Object?> toJson() => {
@@ -128,7 +116,6 @@ final class AppSettings {
     'theme': theme.name,
     'textSize': textSize.name,
     'hijriAdjustmentDays': hijriAdjustmentDays,
-    'booksServiceUrl': booksServiceUrl,
   };
 
   /// Reads stored settings, ignoring values of the wrong type instead of
@@ -141,7 +128,6 @@ final class AppSettings {
     final arabicDigits = json['arabicDigits'];
     final configKey = json['configKey'];
     final adjustment = json['hijriAdjustmentDays'];
-    final booksUrl = json['booksServiceUrl'];
     return AppSettings(
       cityId: cityId is String && cityId.isNotEmpty ? cityId : fallback.cityId,
       use24Hour: use24Hour is bool ? use24Hour : fallback.use24Hour,
@@ -155,9 +141,6 @@ final class AppSettings {
       hijriAdjustmentDays: adjustment is int
           ? clampHijriAdjustment(adjustment)
           : fallback.hijriAdjustmentDays,
-      booksServiceUrl: booksUrl is String
-          ? booksUrl.trim()
-          : fallback.booksServiceUrl,
     );
   }
 
@@ -171,8 +154,7 @@ final class AppSettings {
       other.madhab == madhab &&
       other.theme == theme &&
       other.textSize == textSize &&
-      other.hijriAdjustmentDays == hijriAdjustmentDays &&
-      other.booksServiceUrl == booksServiceUrl;
+      other.hijriAdjustmentDays == hijriAdjustmentDays;
 
   @override
   int get hashCode => Object.hash(
@@ -184,7 +166,6 @@ final class AppSettings {
     theme,
     textSize,
     hijriAdjustmentDays,
-    booksServiceUrl,
   );
 
   @override
@@ -192,7 +173,7 @@ final class AppSettings {
       'AppSettings(city: $cityId, use24Hour: $use24Hour, '
       'arabicDigits: $arabicDigits, config: $configKey, madhab: ${madhab.name}, '
       'theme: ${theme.name}, textSize: ${textSize.name}, '
-      'hijri: $hijriAdjustmentDays, books: $booksServiceUrl)';
+      'hijri: $hijriAdjustmentDays)';
 }
 
 /// The Hijri correction the model accepts: `HijriDate.fromGregorian`

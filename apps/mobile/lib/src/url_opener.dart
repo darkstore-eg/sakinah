@@ -1,34 +1,25 @@
-import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Opens a link in whatever app the device uses for it. Returns false when
 /// nothing could be opened.
 typedef UrlOpener = Future<bool> Function(Uri url);
 
-/// Opens links through the platform channel `MainActivity` installs.
+/// Opens links through `url_launcher`, always in another app.
 ///
-/// HTTPS only, refused here and again on the Kotlin side. There is no
-/// browser plugin in this app: the update screen needs one thing — hand a
-/// download link to the system — and one channel does that without a
-/// dependency that could drift.
+/// `LaunchMode.externalApplication` is the point: the studio's site and the
+/// Facebook page open in the browser, not inside the app, and a link that
+/// the phone cannot handle reports false instead of leaving a tap with no
+/// answer. HTTPS only, because that is the only kind of link this app has.
 final class PlatformUrlOpener {
   const PlatformUrlOpener();
-
-  static const MethodChannel _channel = MethodChannel(
-    'com.sakina.sakina_mobile/open_url',
-  );
 
   Future<bool> call(Uri url) async {
     if (!url.isScheme('https')) return false;
     try {
-      final opened = await _channel.invokeMethod<bool>('open', {
-        'url': url.toString(),
-      });
-      return opened ?? false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      // Not Android/iOS (tests, or a platform without the channel): the
-      // link simply cannot be opened from here.
+      return await launchUrl(url, mode: LaunchMode.externalApplication);
+    } on Object {
+      // No browser, a platform without the plugin, a refused intent: the
+      // row says the phone has nothing to open the link with.
       return false;
     }
   }

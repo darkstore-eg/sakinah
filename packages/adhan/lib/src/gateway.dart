@@ -5,6 +5,9 @@
 /// system.
 library;
 
+import 'dart:async';
+
+import 'adhkar_reminder.dart';
 import 'plan.dart';
 import 'preferences.dart';
 
@@ -61,6 +64,22 @@ abstract interface class AdhanNotificationGateway {
 
   /// Opens the OS screens a user has to visit by hand when the app is not
   /// allowed to notify or is being killed in the background.
+  /// Schedules one adhkar reminder on the reminder channel. The payload
+  /// carries `adhkar:<kind>`, so a tap opens the adhkar section.
+  Future<void> scheduleReminder(
+    AdhkarReminderOccurrence occurrence, {
+    required bool exact,
+  });
+
+  /// The payloads of notifications the user tapped while the app is
+  /// running. An adhan alert and the test notification are on this stream
+  /// too; the caller filters for what it knows.
+  Stream<String> get notificationTaps;
+
+  /// The payload of the notification that launched the app, when the app
+  /// was opened by tapping one. Null when it was opened any other way.
+  Future<String?> launchPayload();
+
   Future<void> openNotificationSettings();
 
   Future<void> openBatterySettings();
@@ -100,6 +119,23 @@ final class RecordingGateway implements AdhanNotificationGateway {
   int notificationSettingsOpened = 0;
   int testCancels = 0;
   int batterySettingsOpened = 0;
+
+  /// The reminders scheduled, in the order they were asked for.
+  final List<AdhkarReminderOccurrence> reminders = <AdhkarReminderOccurrence>[];
+
+  /// Last `exact` flag used for a reminder.
+  bool? lastReminderExact;
+
+  /// What the app is told it was launched with, and what a test taps.
+  String? launchPayloadValue;
+
+  final _taps = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get notificationTaps => _taps.stream;
+
+  /// Simulates a tap on a notification carrying [payload].
+  void tap(String payload) => _taps.add(payload);
 
   List<AdhanOccurrence> get pending =>
       scheduled.values.toList()..sort((a, b) => a.when.compareTo(b.when));
@@ -159,6 +195,18 @@ final class RecordingGateway implements AdhanNotificationGateway {
   }
 
   @override
+  Future<void> scheduleReminder(
+    AdhkarReminderOccurrence occurrence, {
+    required bool exact,
+  }) async {
+    lastReminderExact = exact;
+    reminders.add(occurrence);
+  }
+
+  @override
+  Future<String?> launchPayload() async => launchPayloadValue;
+
+  @override
   Future<void> openNotificationSettings() async {
     notificationSettingsOpened++;
   }
@@ -170,8 +218,10 @@ final class RecordingGateway implements AdhanNotificationGateway {
 
   @override
   Future<void> cancel(Iterable<int> ids) async {
-    for (final id in ids) {
+    final cancelled = ids.toSet();
+    for (final id in cancelled) {
       scheduled.remove(id);
     }
+    reminders.removeWhere((reminder) => cancelled.contains(reminder.id));
   }
 }

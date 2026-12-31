@@ -31,8 +31,7 @@ class BixelCredit extends StatelessWidget {
   /// ready instead of looking tappable and doing nothing.
   final VoidCallback? onOpenSite;
 
-  /// Opens [kBixelFacebookUrl]. Null behaves like [onOpenSite] being null:
-  /// a badge, not a row that looks tappable and does nothing.
+  /// Opens [kBixelFacebookUrl]. Behaves like [onOpenSite].
   final VoidCallback? onOpenFacebook;
 
   @override
@@ -77,46 +76,65 @@ class BixelCredit extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SakinaSpacing.sm),
-        SakinaCard(
-          padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
-          child: ListTile(
-            minTileHeight: SakinaSpacing.minTouch,
-            leading: Icon(Icons.apps_outlined, color: palette.green),
-            title: Text(
-              'مزيد من التطبيقات',
-              style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(
-              'bixel-studio.pages.dev',
-              style: SakinaType.caption.copyWith(color: palette.muted),
-            ),
-            trailing: onOpenSite == null
-                ? const NotReadyBadge()
-                : Icon(Icons.chevron_left, color: palette.muted),
-            onTap: onOpenSite,
-          ),
+        _LinkRow(
+          icon: Icons.apps_outlined,
+          title: 'مزيد من التطبيقات',
+          subtitle: 'bixel-studio.pages.dev',
+          onTap: onOpenSite,
         ),
         const SizedBox(height: SakinaSpacing.sm),
-        SakinaCard(
-          padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
-          child: ListTile(
-            minTileHeight: SakinaSpacing.minTouch,
-            leading: Icon(Icons.facebook, color: palette.green),
-            title: Text(
-              'تابعنا على فيسبوك',
-              style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(
-              'أخبار تطبيقات بكسل الجديدة',
-              style: SakinaType.caption.copyWith(color: palette.muted),
-            ),
-            trailing: onOpenFacebook == null
-                ? const NotReadyBadge()
-                : Icon(Icons.chevron_left, color: palette.muted),
-            onTap: onOpenFacebook,
-          ),
+        _LinkRow(
+          icon: Icons.facebook,
+          title: 'تابعنا على فيسبوك',
+          subtitle: 'أخبار تطبيقات بكسل الجديدة',
+          onTap: onOpenFacebook,
         ),
       ],
+    );
+  }
+}
+
+/// One row that leaves the app. Always tappable and always with a chevron:
+/// the link works, and the only question is whether this phone has
+/// something to open it with. When it does not, the tap says so.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return SakinaCard(
+      padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
+      child: ListTile(
+        minTileHeight: SakinaSpacing.minTouch,
+        leading: Icon(icon, color: palette.green),
+        title: Text(
+          title,
+          style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: SakinaType.caption.copyWith(color: palette.muted),
+        ),
+        trailing: Icon(Icons.chevron_left, color: palette.muted),
+        onTap: onTap ?? () => _sayNoOpener(context),
+      ),
+    );
+  }
+
+  static void _sayNoOpener(BuildContext context) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('مش لاقي تطبيق يفتح الرابط')),
     );
   }
 }

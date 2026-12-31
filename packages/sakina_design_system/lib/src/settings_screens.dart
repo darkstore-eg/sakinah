@@ -7,17 +7,12 @@ import 'tokens.dart';
 
 /// A row in the settings screen that opens a list of choices.
 enum SettingsField {
-  booksService,
   city,
   method,
   madhab,
   theme,
   textSize,
   hijriAdjustment,
-
-  /// The books search address. It sits in the advanced group at the bottom:
-  /// a reader has no reason to know a service exists, and a build with no
-  /// address simply has no books section.
 }
 
 /// One prayer's notification switch.
@@ -26,6 +21,61 @@ class AdhanToggle {
   final String id;
   final String name;
   final bool on;
+}
+
+/// One of the two adhkar reminders: its switch, and the time it fires.
+///
+/// The label is built by the app, because only the app knows the city's
+/// prayer times: the row says «بعد الفجر بساعة — ٠٥:١٢» and never guesses.
+class AdhkarReminderRow {
+  const AdhkarReminderRow({
+    required this.title,
+    required this.on,
+    required this.timeLabel,
+    this.onToggle,
+    this.onTime,
+  });
+
+  final String title;
+  final bool on;
+
+  /// The time it fires at, as the app formats it, or the default it follows.
+  final String timeLabel;
+
+  final void Function(bool on)? onToggle;
+
+  /// Opens the time picker. Null leaves the time as text.
+  final VoidCallback? onTime;
+}
+
+/// The "update the app" row: what the last check found, and the one button
+/// that acts on it.
+///
+/// The app owns the check, the download and the install; this only shows
+/// where it got to. [progress] is 0..1 while a download is running.
+class UpdateRow {
+  const UpdateRow({
+    required this.status,
+    this.detail,
+    this.actionLabel,
+    this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
+    this.progress,
+    this.busy = false,
+  });
+
+  final String status;
+  final String? detail;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
+  final double? progress;
+
+  /// True while a check or a download is running: the row shows the work
+  /// instead of offering the button again.
+  final bool busy;
 }
 
 /// Everything the settings screen shows. The app maps its own settings
@@ -53,7 +103,9 @@ class SettingsValues {
     this.adhanDurationId,
     this.downloadNote,
     this.appVersion,
-    this.booksServiceLabel,
+    this.adhkarReminders = const <AdhkarReminderRow>[],
+    this.onOpenTasbih,
+    this.update,
   });
 
   final String cityName;
@@ -101,18 +153,26 @@ class SettingsValues {
 
   final String? appVersion;
 
-  /// What the advanced group says about the books search address, or null
-  /// when this build has no such group (the web build has no settings
-  /// store to keep an address in).
-  final String? booksServiceLabel;
+  /// The morning and evening adhkar reminders. Empty in a build with no
+  /// notification wiring: the section then has nothing to show.
+  final List<AdhkarReminderRow> adhkarReminders;
+
+  /// Opens the misbaha. Null leaves the row out: a row that opens nothing
+  /// is worse than no row.
+  final VoidCallback? onOpenTasbih;
+
+  /// What the update row shows. Null in a build with no update check (the
+  /// web build), and the row is left out.
+  final UpdateRow? update;
 }
 
-/// Settings, one screen, grouped so a user can find a thing without
-/// scrolling a wall of rows: place, display, prayer calculation, adhan,
-/// then support.
+/// Settings, grouped so a user can find a thing without scrolling a wall of
+/// rows: prayer and its alerts, the sound of the alert, the adhkar, the app
+/// itself, then who made it.
 ///
-/// Every row here changes something the app applies immediately; a row
-/// that cannot work yet carries [NotReadyBadge] instead of a chevron.
+/// Every row here changes something the app applies immediately; a row that
+/// cannot work yet carries [NotReadyBadge] instead of a chevron, and a row
+/// whose action fails says so when it is tapped.
 class SakinaSettingsScreen extends StatelessWidget {
   const SakinaSettingsScreen({
     super.key,
@@ -153,7 +213,7 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onRequestExactAlarms;
   final VoidCallback? onOpenBixel;
 
-  /// Opens the studio's Facebook page. Null leaves that row badged.
+  /// Opens the studio's Facebook page.
   final VoidCallback? onOpenFacebook;
   final VoidCallback? onOpenSupport;
 
@@ -208,7 +268,9 @@ class SakinaSettingsScreen extends StatelessWidget {
               style: SakinaType.caption.copyWith(color: palette.muted),
             ),
             const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('الموقع'),
+
+            // ---- الصلاة والتنبيهات -------------------------------------
+            const SectionTitle('الصلاة والتنبيهات'),
             SakinaCard(
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
               child: Column(
@@ -220,52 +282,6 @@ class SakinaSettingsScreen extends StatelessWidget {
                     values.cityName,
                     onTap: _field(SettingsField.city),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('العرض'),
-            SakinaCard(
-              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-              child: Column(
-                children: [
-                  _row(
-                    context,
-                    Icons.schedule_outlined,
-                    'صيغة الوقت',
-                    values.use24Hour ? '٢٤ ساعة' : '١٢ ساعة (ص/م)',
-                    onTap: onClockToggle,
-                  ),
-                  _row(
-                    context,
-                    Icons.pin_outlined,
-                    'الأرقام',
-                    values.arabicDigits ? 'عربي ٠١٢٣' : 'لاتيني 0123',
-                    onTap: onDigitsToggle,
-                  ),
-                  _row(
-                    context,
-                    Icons.dark_mode_outlined,
-                    'المظهر',
-                    values.themeLabel,
-                    onTap: _field(SettingsField.theme),
-                  ),
-                  _row(
-                    context,
-                    Icons.format_size_outlined,
-                    'حجم الخط',
-                    values.textSizeLabel,
-                    onTap: _field(SettingsField.textSize),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('الصلاة'),
-            SakinaCard(
-              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-              child: Column(
-                children: [
                   _row(
                     context,
                     Icons.calculate_outlined,
@@ -290,12 +306,21 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('الإشعارات'),
+            const SizedBox(height: SakinaSpacing.md),
             SakinaCard(
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
               child: Column(
                 children: [
+                  if (values.adhanToggles.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.all(SakinaSpacing.md),
+                      child: Text(
+                        'تنبيه الأذان مش موصول في النسخة دي.',
+                        style: SakinaType.caption.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ),
                   for (final toggle in values.adhanToggles)
                     SwitchListTile(
                       minTileHeight: SakinaSpacing.minTouch,
@@ -320,7 +345,14 @@ class SakinaSettingsScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const Divider(height: 1),
+                ],
+              ),
+            ),
+            const SizedBox(height: SakinaSpacing.md),
+            SakinaCard(
+              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
+              child: Column(
+                children: [
                   _stateRow(
                     context,
                     icon: Icons.notifications_active_outlined,
@@ -358,8 +390,18 @@ class SakinaSettingsScreen extends StatelessWidget {
                       child: const Text('افتح'),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: SakinaSpacing.lg),
+
+            // ---- الصوت ------------------------------------------------
+            const SectionTitle('الصوت'),
+            SakinaCard(
+              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
+              child: Column(
+                children: [
                   if (values.adhanSounds.isNotEmpty) ...[
-                    const Divider(height: 1),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         SakinaSpacing.md,
@@ -430,9 +472,9 @@ class SakinaSettingsScreen extends StatelessWidget {
                         );
                         return tiles;
                       }(),
+                    const Divider(height: 1),
                   ],
                   if (values.adhanDurations.isNotEmpty) ...[
-                    const Divider(height: 1),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(
                         SakinaSpacing.md,
@@ -487,8 +529,8 @@ class SakinaSettingsScreen extends StatelessWidget {
                           ),
                         ),
                       ),
+                    const Divider(height: 1),
                   ],
-                  const Divider(height: 1),
                   ListTile(
                     minTileHeight: SakinaSpacing.minTouch,
                     leading:
@@ -507,10 +549,14 @@ class SakinaSettingsScreen extends StatelessWidget {
                   ),
                   ListTile(
                     minTileHeight: SakinaSpacing.minTouch,
-                    leading: Icon(Icons.library_music_outlined,
-                        color: palette.green),
-                    title: Text('اختار ملف أذان من الجهاز',
-                        style: SakinaType.body),
+                    leading: Icon(
+                      Icons.library_music_outlined,
+                      color: palette.green,
+                    ),
+                    title: Text(
+                      'اختار ملف أذان من الجهاز',
+                      style: SakinaType.body,
+                    ),
                     subtitle: Text(
                       values.importError ??
                           'mp3 أو wav أو m4a، والحد الأقصى ٢٠ ميجا',
@@ -541,7 +587,211 @@ class SakinaSettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
-            const SectionTitle('الدعم'),
+
+            // ---- الأذكار ----------------------------------------------
+            const SectionTitle('الأذكار'),
+            if (values.onOpenTasbih != null ||
+                values.adhkarReminders.isNotEmpty)
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
+                child: Column(
+                  children: [
+                    if (values.onOpenTasbih case final openTasbih?)
+                      ListTile(
+                        minTileHeight: SakinaSpacing.minTouch,
+                        leading: Icon(
+                          Icons.radio_button_checked,
+                          color: palette.green,
+                        ),
+                        title: Text('المسبحة', style: SakinaType.body),
+                        subtitle: Text(
+                          'عدّاد تسبيح بعدد محفوظ وهدف ٣٣ أو ١٠٠',
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                        trailing: Icon(
+                          Icons.chevron_left,
+                          color: palette.muted,
+                        ),
+                        onTap: openTasbih,
+                      ),
+                    for (final reminder in values.adhkarReminders)
+                      SwitchListTile(
+                        minTileHeight: SakinaSpacing.minTouch,
+                        title: Text(reminder.title, style: SakinaType.body),
+                        subtitle: Text(
+                          reminder.timeLabel,
+                          style: SakinaType.caption.copyWith(
+                            color: reminder.on ? palette.green : palette.muted,
+                          ),
+                        ),
+                        value: reminder.on,
+                        onChanged: reminder.onToggle,
+                        secondary: IconButton(
+                          tooltip: 'غيّر الوقت',
+                          onPressed: reminder.onTime,
+                          icon: Icon(
+                            Icons.schedule_outlined,
+                            color: reminder.on ? palette.green : palette.muted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: SakinaSpacing.lg),
+
+            // ---- التطبيق ----------------------------------------------
+            const SectionTitle('التطبيق'),
+            SakinaCard(
+              padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+              child: Column(
+                children: [
+                  _row(
+                    context,
+                    Icons.schedule_outlined,
+                    'صيغة الوقت',
+                    values.use24Hour ? '٢٤ ساعة' : '١٢ ساعة (ص/م)',
+                    onTap: onClockToggle,
+                  ),
+                  _row(
+                    context,
+                    Icons.pin_outlined,
+                    'الأرقام',
+                    values.arabicDigits ? 'عربي ٠١٢٣' : 'لاتيني 0123',
+                    onTap: onDigitsToggle,
+                  ),
+                  _row(
+                    context,
+                    Icons.dark_mode_outlined,
+                    'المظهر',
+                    values.themeLabel,
+                    onTap: _field(SettingsField.theme),
+                  ),
+                  _row(
+                    context,
+                    Icons.format_size_outlined,
+                    'حجم الخط',
+                    values.textSizeLabel,
+                    onTap: _field(SettingsField.textSize),
+                  ),
+                ],
+              ),
+            ),
+            if (values.update case final update?) ...[
+              const SizedBox(height: SakinaSpacing.md),
+              SakinaCard(
+                padding: const EdgeInsets.fromLTRB(
+                  SakinaSpacing.md,
+                  SakinaSpacing.sm,
+                  SakinaSpacing.md,
+                  SakinaSpacing.sm,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.system_update_outlined,
+                          color: palette.green,
+                        ),
+                        const SizedBox(width: SakinaSpacing.md),
+                        Expanded(
+                          child: Text(
+                            'تحديث التطبيق',
+                            style: SakinaType.body.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (update.actionLabel != null)
+                          TextButton(
+                            onPressed: update.busy ? null : update.onAction,
+                            child: Text(update.actionLabel!),
+                          ),
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 36),
+                      child: Text(
+                        update.status,
+                        style: SakinaType.caption.copyWith(
+                          color: update.busy ? palette.muted : palette.ink,
+                        ),
+                      ),
+                    ),
+                    if (update.detail != null)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: 36,
+                          top: SakinaSpacing.xs,
+                        ),
+                        child: Text(
+                          update.detail!,
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    if (update.progress case final progress?) ...[
+                      const SizedBox(height: SakinaSpacing.sm),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(SakinaRadius.pill),
+                        child: LinearProgressIndicator(value: progress),
+                      ),
+                    ],
+                    if (update.secondaryLabel != null) ...[
+                      const SizedBox(height: SakinaSpacing.xs),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: update.onSecondary,
+                          child: Text(update.secondaryLabel!),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: SakinaSpacing.lg),
+
+            // ---- عن التطبيق -------------------------------------------
+            const SectionTitle('عن التطبيق'),
+            SakinaCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    kAppNameAr +
+                        ' — تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع '
+                            'بيانات أو إرسالها لخوادم.',
+                    style: SakinaType.body,
+                  ),
+                  const SizedBox(height: SakinaSpacing.sm),
+                  Text(
+                    'أصوات الأذان:',
+                    style: SakinaType.caption.copyWith(color: palette.muted),
+                  ),
+                  for (final credit in const [
+                    'Aaqib Azeez — CC0 (ويكيميديا كومنز)',
+                    'Asim Javed — CC0',
+                    'Andrewler — CC BY-SA 4.0، مقصوص '
+                        '(creativecommons.org/licenses/by-sa/4.0)',
+                    'تسجيل ميداني: Fraguando — CC BY-SA 4.0، مقصوص '
+                        '(creativecommons.org/licenses/by-sa/4.0)',
+                    'تسجيلات أذان: الجمهرة للمحتوى الإسلامي (islamhouse.com)',
+                  ])
+                    Text(
+                      credit,
+                      style: SakinaType.caption.copyWith(color: palette.muted),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: SakinaSpacing.md),
             SakinaCard(
               padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
               child: Column(
@@ -556,61 +806,11 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: SakinaSpacing.md),
-            SakinaCard(
-              child: Text(
-                'تطبيق مجاني بالكامل، بدون إعلانات، وبدون جمع بيانات '
-                'أو إرسالها لخوادم.',
-                style: SakinaType.body,
-              ),
-            ),
             const SizedBox(height: SakinaSpacing.lg),
             BixelCredit(
               onOpenSite: onOpenBixel,
               onOpenFacebook: onOpenFacebook,
             ),
-            if (values.booksServiceLabel != null) ...[
-              const SizedBox(height: SakinaSpacing.lg),
-              // The last group on the screen, under everything a reader
-              // needs: an address is set once, by whoever runs the build,
-              // and nobody else should have to meet it.
-              const SectionTitle('متقدم'),
-              SakinaCard(
-                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-                child: Column(
-                  children: [
-                    _row(
-                      context,
-                      Icons.dns_outlined,
-                      'خدمة البحث في الكتب',
-                      values.booksServiceLabel!,
-                      onTap: _field(SettingsField.booksService),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (values.booksServiceLabel != null) ...[
-              const SizedBox(height: SakinaSpacing.lg),
-              // The last group on the screen, under everything a reader
-              // needs: an address is set once, by whoever runs the build,
-              // and nobody else should have to meet it.
-              const SectionTitle('متقدم'),
-              SakinaCard(
-                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
-                child: Column(
-                  children: [
-                    _row(
-                      context,
-                      Icons.dns_outlined,
-                      'خدمة البحث في الكتب',
-                      values.booksServiceLabel!,
-                      onTap: _field(SettingsField.booksService),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -894,103 +1094,6 @@ class SakinaSupportScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A one-line text field that saves what was typed. Used for the books
-/// search address: a value nobody types twice, so it gets a plain field and
-/// a save button instead of a row of choices.
-class SakinaTextEntryScreen extends StatefulWidget {
-  const SakinaTextEntryScreen({
-    super.key,
-    required this.title,
-    required this.initialValue,
-    this.hint,
-    this.help,
-    this.onSave,
-  });
-
-  final String title;
-  final String initialValue;
-  final String? hint;
-
-  /// One line under the field: what the value is for, and what an empty
-  /// value means.
-  final String? help;
-
-  /// Called with the trimmed value. Null disables saving, so a screen
-  /// opened read-only cannot pretend to store something.
-  final void Function(String value)? onSave;
-
-  @override
-  State<SakinaTextEntryScreen> createState() => _SakinaTextEntryScreenState();
-}
-
-class _SakinaTextEntryScreenState extends State<SakinaTextEntryScreen> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.initialValue,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    widget.onSave?.call(_controller.text.trim());
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
-        body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              SakinaSpacing.page,
-              SakinaSpacing.lg,
-              SakinaSpacing.page,
-              SakinaSpacing.xl,
-            ),
-            children: [
-              TextField(
-                controller: _controller,
-                textDirection: TextDirection.ltr,
-                textAlign: TextAlign.left,
-                autocorrect: false,
-                keyboardType: TextInputType.url,
-                decoration: InputDecoration(
-                  hintText: widget.hint,
-                  filled: true,
-                  fillColor: palette.card,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SakinaRadius.md),
-                    borderSide: BorderSide(color: palette.line),
-                  ),
-                ),
-              ),
-              if (widget.help != null) ...[
-                const SizedBox(height: SakinaSpacing.sm),
-                Text(
-                  widget.help!,
-                  style: SakinaType.caption.copyWith(color: palette.muted),
-                ),
-              ],
-              const SizedBox(height: SakinaSpacing.md),
-              FilledButton(
-                onPressed: widget.onSave == null ? null : _save,
-                child: const Text('حفظ'),
               ),
             ],
           ),

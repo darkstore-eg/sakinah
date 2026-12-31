@@ -30,7 +30,8 @@ import 'src/quran_saved_store.dart';
 import 'src/settings_store.dart';
 import 'src/settings_view.dart';
 import 'src/support_actions.dart';
-import 'src/update_notice_store.dart';
+import 'src/update_controller.dart';
+import 'src/update_installer.dart';
 import 'src/update_source.dart';
 import 'src/url_opener.dart';
 
@@ -65,7 +66,7 @@ void main() {
       ),
       settingsStore: SharedPreferencesSettingsStore(),
       compassSource: SensorCompassSource(),
-      updateNoticeStore: SharedPreferencesUpdateNoticeStore(),
+      updateInstaller: PlatformUpdateInstaller(),
       urlOpener: const PlatformUrlOpener().call,
       lastPositionStore: const SharedPreferencesLastPositionStore(),
       savedAyahStore: const SharedPreferencesSavedAyahStore(),
@@ -79,7 +80,7 @@ class SakinaApp extends StatefulWidget {
     required this.updateChecker,
     required this.settingsStore,
     this.compassSource,
-    this.updateNoticeStore,
+    this.updateInstaller,
     this.urlOpener,
     this.versionName = appVersionName,
     this.versionCode = appVersionCode,
@@ -93,9 +94,10 @@ class SakinaApp extends StatefulWidget {
 
   final UpdateChecker updateChecker;
 
-  /// Remembers a dismissed update so the same version is not offered again
-  /// on the next launch. Null remembers nothing (tests).
-  final UpdateNoticeStore? updateNoticeStore;
+  /// Downloads an update and hands it to the system installer. Null on a
+  /// build that cannot install one (tests, and every platform but Android),
+  /// and the row then offers the download link instead.
+  final UpdateInstaller? updateInstaller;
 
   /// Opens the APK download link. Null means this build cannot open one.
   final UrlOpener? urlOpener;
@@ -157,8 +159,8 @@ class _SakinaAppState extends State<SakinaApp> {
   /// has no history, and the screen that asks for it says so.
   LastPosition _position = const LastPosition();
 
-  /// A newer build the manifest named and the person has not answered yet.
-  UpdateInfo? _pendingUpdate;
+  /// Asks the shell to open a section, when a notification was tapped.
+  final _tabRequests = StreamController<SakinaTab>.broadcast();
 
   final _compass = QiblaCompass();
 
@@ -206,13 +208,20 @@ class _SakinaAppState extends State<SakinaApp> {
   /// the whole app: the settings rows read it and write through it.
   late final adhan.AdhanController _adhan = _createAdhanController();
 
+  /// One notification gateway for the whole app: the adhan alerts and the
+  /// adhkar reminders are the same plugin, the same channels and the same
+  /// permission. A second plugin instance would ask twice and could not see
+  /// the first one's scheduled notifications.
+  late final adhan.FlutterLocalNotificationsGateway _notifications =
+      adhan.FlutterLocalNotificationsGateway();
+
   adhan.AdhanController _createAdhanController() {
     final store = adhan.SharedPreferencesKeyValueStore();
     final preferencesStore = adhan.AdhanPreferencesStore(store: store);
     return adhan.AdhanController(
       preferencesStore: preferencesStore,
       scheduler: adhan.AdhanScheduler(
-        gateway: adhan.FlutterLocalNotificationsGateway(),
+        gateway: _notifications,
         preferencesStore: preferencesStore,
         store: store,
         clock: DateTime.now,
@@ -239,13 +248,33 @@ class _SakinaAppState extends State<SakinaApp> {
     }
   }
 
+  /// The two adhkar reminders: the same gateway as the adhan alerts, their
+  /// own settings, their own schedule.
+  late final adhan.AdhkarReminderController _adhkarReminders =
+      _createAdhkarReminderController();
+
+  adhan.AdhkarReminderController _createAdhkarReminderController() {
+    final store = adhan.SharedPreferencesKeyValueStore();
+    return adhan.AdhkarReminderController(
+      preferencesStore: adhan.AdhkarReminderStore(store: store),
+      scheduler: adhan.AdhkarReminderScheduler(
+        gateway: _notifications,
+        preferencesStore: adhan.AdhkarReminderStore(store: store),
+        store: store,
+        clock: DateTime.now,
+        offsetMinutesFor: adhan.tzUtcOffsetMinutes,
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _loadSettings();
     _startCompass();
-    // Never awaited by the UI: the app is usable before, during and after.
-    unawaited(_checkForUpdate());
+    // A tapped reminder opens the adhkar section. Nothing is checked at
+    // launch: the update row in settings is the only thing that asks.
+    unawaited(_listenForNotificationTaps());
   }
 
   Future<void> _loadSettings() async {
@@ -259,6 +288,7 @@ class _SakinaAppState extends State<SakinaApp> {
     // in the background so a slow notification plugin cannot delay the app
     // opening.
     unawaited(_startAdhan());
+    unawaited(_startAdhkarReminders());
   }
 
   /// Loads the adhan switches and rebuilds the schedule if the day, the
@@ -363,66 +393,49 @@ class _SakinaAppState extends State<SakinaApp> {
     unawaited(_syncAdhan());
   }
 
-  /// Asks the checker whether a newer build exists.
-  ///
-  /// Swallows everything: a check that fails must leave the prayer screen
-  /// exactly as it was, and the app must work with no network at all.
-  Future<void> _checkForUpdate() async {
-    try {
-      final result = await widget.updateChecker.check(
-        platform: _updatePlatform,
-        currentVersion: widget.versionName,
-        currentVersionCode: widget.versionCode,
-      );
-      final info = result.fold<UpdateInfo?>(
-        onSuccess: (value) => value,
-        onFailure: (_) => null,
-      );
-      if (info == null || !info.canUpdate) return;
-      final code = info.latestVersionCode;
-      final store = widget.updateNoticeStore;
-      if (code != null && store != null) {
-        final dismissed = await store.dismissedVersionCode();
-        // Already answered for this build, or for a newer one: stay quiet.
-        if (dismissed != null && dismissed >= code) return;
-      }
-      if (!mounted) return;
-      setState(() => _pendingUpdate = info);
-    } catch (_) {
-      return;
+  /// Opens the adhkar section when the person taps a reminder, including
+  /// the tap that launched the app.
+  Future<void> _listenForNotificationTaps() async {
+    final launch = await _notifications.launchPayload();
+    if (launch != null &&
+        adhan.AdhkarReminderOccurrence.kindFromPayload(launch) != null) {
+      _tabRequests.add(SakinaTab.adhkar);
     }
+    _taps = _notifications.notificationTaps.listen((payload) {
+      if (adhan.AdhkarReminderOccurrence.kindFromPayload(payload) == null) {
+        return;
+      }
+      if (!_tabRequests.isClosed) _tabRequests.add(SakinaTab.adhkar);
+    });
   }
 
-  UpdatePlatform get _updatePlatform => switch (defaultTargetPlatform) {
-    TargetPlatform.iOS => UpdatePlatform.ios,
-    TargetPlatform.android => UpdatePlatform.android,
-    _ => UpdatePlatform.web,
-  };
+  StreamSubscription<String>? _taps;
 
-  void _dismissUpdate() {
-    final info = _pendingUpdate;
-    if (info == null || !mounted) return;
-    setState(() => _pendingUpdate = null);
-    final code = info.latestVersionCode;
-    final store = widget.updateNoticeStore;
-    if (code != null && store != null) unawaited(store.dismiss(code));
-  }
-
-  Future<void> _openDownload(UpdateInfo info) async {
-    final url =
-        info.platformUrls[UpdatePlatform.android] ??
-        info.platformUrls[UpdatePlatform.web];
-    final open = widget.urlOpener;
-    if (url != null && open != null) await open(url);
-    // Tapping the link counts as answering this update: do not nag again
-    // for the same version, even if the download is abandoned.
-    _dismissUpdate();
+  /// Loads the two reminder settings and rebuilds their schedule. Every
+  /// failure is swallowed, exactly like the adhan one: a notification
+  /// problem must never stop the app opening.
+  Future<void> _startAdhkarReminders() async {
+    try {
+      await _adhkarReminders.load();
+      final settings = _settings;
+      if (settings == null || !mounted) return;
+      await _adhkarReminders.sync(
+        city: cityForSettings(settings),
+        configKey: settings.configKey,
+      );
+      if (!mounted) return;
+      setState(() {});
+    } on Object {
+      // The reminders stay off; the settings rows still show their state.
+    }
   }
 
   @override
   void dispose() {
     _noSensorTimer?.cancel();
     _samples?.cancel();
+    _taps?.cancel();
+    _tabRequests.close();
     widget.compassSource?.dispose();
     super.dispose();
   }
@@ -454,51 +467,37 @@ class _SakinaAppState extends State<SakinaApp> {
           ? const _LoadingScreen()
           : Directionality(
               textDirection: TextDirection.rtl,
-              child: Stack(
-                children: [
-                  _PrayerShellHost(
-                    settings: settings,
-                    hadithLibrary:
-                        widget.hadithLibrary ??
-                        BundledHadithLibrary(load: _loadHadithAsset),
-                    compassStatus: _compass.status,
-                    headingDegrees: _compass.headingDegrees,
-                    now: widget.now,
-                    supportActions: widget.supportActions,
-                    urlOpener:
-                        widget.urlOpener ?? const PlatformUrlOpener().call,
-                    versionName: widget.versionName,
-                    adhanController: _adhan,
-                    position: _position,
-                    lastPositionStore: widget.lastPositionStore,
-                    savedAyahStore: widget.savedAyahStore,
-                    adhkarScreen: adhkar.AdhkarScreen(
-                      repository: _adhkarRepository,
-                      progressStore: _adhkarProgress,
-                      arabicDigits: settings.arabicDigits,
-                    ),
-                    heartScreen: heart.HeartDailyScreen(
-                      mirrorStore: _mirrorStore,
-                      compassStore: _compassStore,
-                      arabicDigits: settings.arabicDigits,
-                    ),
-                    onSettingsChanged: _update,
-                  ),
-                  // The update surface sits on top of the running app and
-                  // covers it without replacing it: dismissing it puts the
-                  // person back exactly where they were.
-                  if (_pendingUpdate case final update?)
-                    Positioned.fill(
-                      child: SakinaUpdateScreen(
-                        currentVersion: widget.versionName,
-                        latestVersion: update.latestVersion ?? '',
-                        changelog: update.releaseNotes,
-                        updateRequired: update.mustUpdate,
-                        onOpenDownload: () => unawaited(_openDownload(update)),
-                        onDismiss: _dismissUpdate,
-                      ),
-                    ),
-                ],
+              child: _PrayerShellHost(
+                settings: settings,
+                hadithLibrary:
+                    widget.hadithLibrary ??
+                    BundledHadithLibrary(load: _loadHadithAsset),
+                compassStatus: _compass.status,
+                headingDegrees: _compass.headingDegrees,
+                now: widget.now,
+                supportActions: widget.supportActions,
+                urlOpener: widget.urlOpener ?? const PlatformUrlOpener().call,
+                versionName: widget.versionName,
+                versionCode: widget.versionCode,
+                adhanController: _adhan,
+                position: _position,
+                lastPositionStore: widget.lastPositionStore,
+                savedAyahStore: widget.savedAyahStore,
+                adhkarScreen: adhkar.AdhkarScreen(
+                  repository: _adhkarRepository,
+                  progressStore: _adhkarProgress,
+                  arabicDigits: settings.arabicDigits,
+                ),
+                heartScreen: heart.HeartDailyScreen(
+                  mirrorStore: _mirrorStore,
+                  compassStore: _compassStore,
+                  arabicDigits: settings.arabicDigits,
+                ),
+                updateChecker: widget.updateChecker,
+                updateInstaller: widget.updateInstaller,
+                adhkarReminders: _adhkarReminders,
+                tabRequests: _tabRequests.stream,
+                onSettingsChanged: _update,
               ),
             ),
     );
@@ -548,9 +547,14 @@ class _PrayerShellHost extends StatefulWidget {
     required this.supportActions,
     required this.urlOpener,
     required this.versionName,
+    required this.versionCode,
     required this.adhanController,
     required this.adhkarScreen,
     required this.heartScreen,
+    required this.updateChecker,
+    required this.adhkarReminders,
+    required this.tabRequests,
+    this.updateInstaller,
     this.now,
     required this.hadithLibrary,
     required this.position,
@@ -571,6 +575,9 @@ class _PrayerShellHost extends StatefulWidget {
   final UrlOpener urlOpener;
   final String versionName;
 
+  /// The build's own version code: what the update check compares against.
+  final int versionCode;
+
   /// The adhan switches and the schedule behind them.
   final adhan.AdhanController adhanController;
 
@@ -581,6 +588,20 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+
+  /// The update check the settings row runs when the user asks for it.
+  final UpdateChecker updateChecker;
+
+  /// The in-app download and install behind the update row. Null on a
+  /// build that cannot install one, and the row opens the link instead.
+  final UpdateInstaller? updateInstaller;
+
+  /// The two adhkar reminders, shared with the app so a tap on one opens
+  /// this shell's adhkar section.
+  final adhan.AdhkarReminderController adhkarReminders;
+
+  /// Sections the app asks the shell to open (a tapped reminder).
+  final Stream<SakinaTab> tabRequests;
 
   /// Where the app was when it was last closed: the section and the mushaf
   /// page. Read once, then kept here as the reader moves.
@@ -600,6 +621,29 @@ class _PrayerShellHost extends StatefulWidget {
 class _PrayerShellHostState extends State<_PrayerShellHost>
     with WidgetsBindingObserver {
   final _controller = createPrayerScheduleController();
+
+  /// The update row's state machine. It checks nothing until the row's
+  /// button is tapped.
+  late final UpdateController _update = UpdateController(
+    checker: widget.updateChecker,
+    installer: widget.updateInstaller ?? const UnsupportedUpdateInstaller(),
+    currentVersion: widget.versionName,
+    currentVersionCode: widget.versionCode,
+    platform: _platform,
+    openUrl: widget.urlOpener,
+  );
+
+  /// The misbaha's counter, kept in the same preferences the adhkar counter
+  /// uses.
+  final _tasbih = adhkar.TasbihStore(
+    store: adhkar.SharedPreferencesKeyValueStore(),
+  );
+
+  UpdatePlatform get _platform => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => UpdatePlatform.ios,
+    TargetPlatform.android => UpdatePlatform.android,
+    _ => UpdatePlatform.web,
+  };
 
   /// The position as it stands now: the shell is where a tab change and a
   /// page turn both land, so both are written from here.
@@ -650,6 +694,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     _openBooksIndex();
     widget.adhanController.addListener(_onAdhanChanged);
     WidgetsBinding.instance.addObserver(this);
+    widget.adhkarReminders.addListener(_onRemindersChanged);
+    _update.addListener(_onUpdateChanged);
     unawaited(_refreshPermissionState());
   }
 
@@ -670,6 +716,14 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     }
   }
 
+  void _onRemindersChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _onUpdateChanged() {
+    if (mounted) setState(() {});
+  }
+
   void _onAdhanChanged() {
     if (mounted) setState(() {});
     unawaited(_refreshPermissionState());
@@ -679,6 +733,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.adhanController.removeListener(_onAdhanChanged);
+    widget.adhkarReminders.removeListener(_onRemindersChanged);
+    _update.removeListener(_onUpdateChanged);
+    _update.dispose();
     super.dispose();
   }
 
@@ -828,6 +885,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
           unawaited(widget.adhanController.stopPreview());
         }
       },
+      tabRequests: widget.tabRequests,
       quranScreen: QuranHost(
         savedStore: widget.savedAyahStore,
         lastPage: _position.quranPage,
@@ -875,9 +933,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
             ),
         ],
         adhanNote: _adhanNote,
-        // No advanced books row: the index is on the device now, and there
-        // is no address for a reader to set.
-        booksServiceLabel: null,
         notificationsAllowed: _notificationsAllowed,
         exactAlarmsAllowed: _exactAlarmsAllowed,
         adhanSounds: [
@@ -911,6 +966,9 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         downloadNote: _downloadNote,
         customSoundLabel: widget.adhanController.customSoundLabel,
         importError: widget.adhanController.importError,
+        adhkarReminders: _reminderRows(format),
+        onOpenTasbih: _openTasbih,
+        update: _update.buildRow(arabicDigits: settings.arabicDigits),
       ),
       onAdhanToggle: _toggleAdhan,
       onAdhanSound: _setAdhanSound,
@@ -926,6 +984,96 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onOpenSupport: _openSupport,
       onOpenBixel: () => _openLink(kBixelUrl),
       onOpenFacebook: () => _openLink(kBixelFacebookUrl),
+    );
+  }
+
+  /// The two reminder rows: their switch, and the time they fire at, in the
+  /// same clock format as the prayer times above them.
+  List<AdhkarReminderRow> _reminderRows(DisplayFormat format) {
+    final city = cityForSettings(widget.settings);
+    return [
+      for (final kind in adhan.AdhkarReminderKind.values)
+        () {
+          final setting = widget.adhkarReminders.preferences.forKind(kind);
+          final minutes = widget.adhkarReminders.minutesToday(
+            kind,
+            city: city,
+            configKey: widget.settings.configKey,
+          );
+          final time = minutes == null ? null : format.clock(minutes);
+          final label = setting.customMinutes == null
+              ? kind.defaultLabelAr
+              : 'في وقت ثابت';
+          return AdhkarReminderRow(
+            title: kind.labelAr,
+            on: setting.enabled,
+            timeLabel: [
+              label,
+              ?time,
+              if (!setting.enabled) 'مقفول',
+            ].join(' · '),
+            onToggle: (on) => unawaited(_toggleReminder(kind, on)),
+            onTime: () => unawaited(_pickReminderTime(kind)),
+          );
+        }(),
+    ];
+  }
+
+  /// Switches one reminder on or off. Turning it on is when the app asks
+  /// for notification permission, the same way a prayer switch does.
+  Future<void> _toggleReminder(adhan.AdhkarReminderKind kind, bool on) async {
+    await widget.adhkarReminders.setEnabled(
+      kind,
+      on,
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
+    await _refreshPermissionState();
+  }
+
+  /// Picks the reminder's time, or goes back to following the prayer.
+  ///
+  /// The dialog always offers «بعد الصلاة بساعة» as a way back: a custom
+  /// time that a person cannot undo is a setting they are stuck with.
+  Future<void> _pickReminderTime(adhan.AdhkarReminderKind kind) async {
+    final setting = widget.adhkarReminders.preferences.forKind(kind);
+    final current = widget.adhkarReminders.minutesToday(
+      kind,
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: (current ?? 6 * 60) ~/ 60,
+        minute: (current ?? 6 * 60) % 60,
+      ),
+      helpText: 'وقت ${kind.labelAr}',
+    );
+    if (!mounted) return;
+    if (picked == null) return;
+    await widget.adhkarReminders.setTime(
+      kind,
+      picked.hour * 60 + picked.minute,
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
+    if (!mounted) return;
+    if (setting.customMinutes == null) {
+      // Nothing to undo yet; the picked time is now the reminder's time.
+      return;
+    }
+  }
+
+  /// Opens the misbaha.
+  Future<void> _openTasbih() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => adhkar.TasbihScreen(
+          store: _tasbih,
+          arabicDigits: widget.settings.arabicDigits,
+        ),
+      ),
     );
   }
 
@@ -1161,10 +1309,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
   }
 
   Future<void> _openChoice(SettingsField field) async {
-    if (field == SettingsField.booksService) {
-      await _openBooksService();
-      return;
-    }
     final options = choicesFor(field);
     if (options.isEmpty) return;
     await Navigator.of(context).push(
@@ -1180,26 +1324,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     );
   }
 
-  /// The advanced row: the books search address. Saving it stores the value
-  /// and the shell rebuilds with the tab, without a restart.
-  Future<void> _openBooksService() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SakinaTextEntryScreen(
-          title: 'خدمة البحث في الكتب',
-          initialValue: widget.settings.booksServiceUrl,
-          hint: 'https://…',
-          help:
-              'عنوان خدمة البحث في الكتب. سيبه فاضي لو مش عايز '
-              'قسم البحث في الكتب يظهر خالص.',
-          onSave: (value) => widget.onSettingsChanged(
-            widget.settings.copyWith(booksServiceUrl: value),
-          ),
-        ),
-      ),
-    );
-  }
-
   static String _fieldTitle(SettingsField field) => switch (field) {
     SettingsField.city => 'اختيار المدينة',
     SettingsField.method => 'طريقة الحساب',
@@ -1207,7 +1331,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     SettingsField.theme => 'المظهر',
     SettingsField.textSize => 'حجم الخط',
     SettingsField.hijriAdjustment => 'التاريخ الهجري',
-    SettingsField.booksService => 'خدمة البحث في الكتب',
   };
 
   static String _selectedId(SettingsField field, AppSettings settings) =>
@@ -1218,7 +1341,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         SettingsField.theme => settings.theme.name,
         SettingsField.textSize => settings.textSize.name,
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
-        SettingsField.booksService => settings.booksServiceUrl,
       };
 
   /// Opens the studio's site from the credit in settings. When the phone has
