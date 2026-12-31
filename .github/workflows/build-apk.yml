@@ -371,7 +371,7 @@ jobs:
           wc -l "$RUNNER_TEMP/changelog.txt"
           {
             printf 'Built from %s on %s.\n\n' "$GITHUB_SHA" "$GITHUB_REF_NAME"
-            printf 'sakina-<version>-universal.apk is the build that runs on any phone. sakina-<version>-arm64.apk, -armv7.apk and -x86_64.apk are the same build split per ABI, and the in-app update links to the arm64 one. sakina-<version>-debug.apk is a debug build. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
+            printf 'Sakina-<version>.apk is the build to install on a phone (arm64), and it is the one the in-app update downloads. Sakina-<version>-universal.apk runs on any phone; -armv7.apk and -x86_64.apk are the same build for older and for emulated phones. Sakina-<version>-debug.apk is a debug build. The release files are signed with the SAKINA upload key and all carry the same version code, so each build installs over the previous one with "install unknown apps" allowed; they are not the Play build, and a debug build cannot install over a release build (or the other way round).\n\n## ما الجديد\n\n'
             sed 's/^/- /' "$RUNNER_TEMP/changelog.txt"
             printf '\n'
           } > "$RUNNER_TEMP/notes.md"
@@ -388,11 +388,14 @@ jobs:
           D=apps/mobile/build/app/outputs/flutter-apk
           OUT="$RUNNER_TEMP/apks"
           mkdir -p "$OUT"
-          cp "$D/app-debug.apk"               "$OUT/sakina-$V-debug.apk"
-          cp "$D/app-release.apk"             "$OUT/sakina-$V-universal.apk"
-          cp "$D/app-arm64-v8a-release.apk"   "$OUT/sakina-$V-arm64.apk"
-          cp "$D/app-armeabi-v7a-release.apk" "$OUT/sakina-$V-armv7.apk"
-          cp "$D/app-x86_64-release.apk"      "$OUT/sakina-$V-x86_64.apk"
+          # The one people download is the arm64 build, and it carries the
+          # plain name: «Sakina-1.1.0.apk». The rest say which phone they are
+          # for, so nobody picks the wrong file.
+          cp "$D/app-arm64-v8a-release.apk"   "$OUT/Sakina-$V.apk"
+          cp "$D/app-release.apk"             "$OUT/Sakina-$V-universal.apk"
+          cp "$D/app-armeabi-v7a-release.apk" "$OUT/Sakina-$V-armv7.apk"
+          cp "$D/app-x86_64-release.apk"      "$OUT/Sakina-$V-x86_64.apk"
+          cp "$D/app-debug.apk"               "$OUT/Sakina-$V-debug.apk"
           ls -l "$OUT"
 
       - name: attach apks to a release
@@ -418,7 +421,7 @@ jobs:
         # release page for anything that is not arm64.
         run: |
           set -euo pipefail
-          APK="$RUNNER_TEMP/apks/sakina-${{ steps.appversion.outputs.name }}-arm64.apk"
+          APK="$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk"
           ls -l "$APK"
           python3 scripts/write_update_manifest.py \
             --version-name "${{ steps.appversion.outputs.name }}" \

@@ -45,14 +45,14 @@
 الملفات بتنزل باسم التطبيق ونسخته، مش باسم مخرجات Flutter:
 
 ```
-sakina-<version>-universal.apk   # أي تليفون
-sakina-<version>-arm64.apk       # arm64 — اللي زرار التحديث جوه التطبيق بينزّله
-sakina-<version>-armv7.apk
-sakina-<version>-x86_64.apk
-sakina-<version>-debug.apk
+Sakina-<version>.apk             # arm64 — اللي المستخدم بينزّله واللي زرار التحديث بيجيبه
+Sakina-<version>-universal.apk   # أي تليفون
+Sakina-<version>-armv7.apk
+Sakina-<version>-x86_64.apk
+Sakina-<version>-debug.apk
 ```
 
-`updates/latest.json` بيشاور على `sakina-<version>-arm64.apk` بالاسم ده بالحرف.
+`updates/latest.json` بيشاور على `Sakina-<version>.apk` بالاسم ده بالحرف.
 
 ## مكان الملف
 
@@ -157,7 +157,7 @@ raw.githubusercontent: عام، HTTPS، بدون تسجيل دخول، وبدو�
 2. قارنه بكود النسخة المثبتة (شاشة الإعدادات في اللقطة الجاية، أو `version:` في `pubspec.yaml` وقت البناء).
 3. لو الكود في الملف أصغر أو يساوي، مفيش تحديث فعلًا — التطبيق صح.
 4. اتأكد إن الملف اللي بيتقرا هو على `main` (الـworkflow بيكتب على `MANIFEST_TARGET_BRANCH`، والافتراضي `main`).
-5. اتأكد إن الريلز اللي فيه موجود فعلًا والـasset اسمه `sakina-<version>-universal.apk`.
+5. اتأكد إن الريلز اللي فيه موجود فعلًا والـasset اسمه `Sakina-<version>-universal.apk`.
 
 الملف مستحيل يبقى «قديم» من غير تدخل بشري: أي ريلز APK بيكتبه في نفس التشغيل.
 لو حد وقف الـworkflow أو نشر ريلز بإيده، ساعتها بس ممكن يقدم — والفحص فوق
