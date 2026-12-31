@@ -67,6 +67,7 @@ void main() {
             onAdhanToggle: (id, on) {},
             onOpenSupport: () {},
             onOpenBixel: () {},
+            onOpenFacebook: () {},
           ),
         ),
       );

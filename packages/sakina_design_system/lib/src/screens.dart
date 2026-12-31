@@ -839,6 +839,7 @@ class SakinaShell extends StatefulWidget {
     this.onRequestExactAlarms,
     this.onOpenSupport,
     this.onOpenBixel,
+    this.onOpenFacebook,
     this.initialTab,
     this.onTabSelected,
   });
@@ -896,6 +897,9 @@ class SakinaShell extends StatefulWidget {
 
   /// Opens the studio's site from the credit at the bottom of settings.
   final VoidCallback? onOpenBixel;
+
+  /// Opens the studio's Facebook page from the credit in settings.
+  final VoidCallback? onOpenFacebook;
 
   /// The section to open on, when the app remembers where the reader was.
   /// Null opens home. A section that is not in this build's bar falls back

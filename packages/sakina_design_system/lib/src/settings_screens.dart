@@ -119,6 +119,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onOpenBatterySettings,
     this.onRequestExactAlarms,
     this.onOpenBixel,
+    this.onOpenFacebook,
     this.onOpenSupport,
   });
 
@@ -136,6 +137,9 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onOpenBatterySettings;
   final VoidCallback? onRequestExactAlarms;
   final VoidCallback? onOpenBixel;
+
+  /// Opens the studio's Facebook page. Null leaves that row badged.
+  final VoidCallback? onOpenFacebook;
   final VoidCallback? onOpenSupport;
 
   @override
@@ -480,7 +484,10 @@ class SakinaSettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: SakinaSpacing.lg),
-            BixelCredit(onOpenSite: onOpenBixel),
+            BixelCredit(
+              onOpenSite: onOpenBixel,
+              onOpenFacebook: onOpenFacebook,
+            ),
             if (values.booksServiceLabel != null) ...[
               const SizedBox(height: SakinaSpacing.lg),
               // The last group on the screen, under everything a reader

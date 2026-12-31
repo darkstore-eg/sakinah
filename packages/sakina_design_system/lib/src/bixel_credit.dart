@@ -9,6 +9,10 @@ const String kBixelName = 'بكسل · Bixel';
 /// Its site: the one place that lists every app it makes.
 const String kBixelUrl = 'https://bixel-studio.pages.dev';
 
+/// The studio's page, for news of what it is building next.
+const String kBixelFacebookUrl =
+    'https://www.facebook.com/profile.php?id=61598308679418';
+
 /// The mark, shipped with this package so every screen that credits the
 /// studio shows the same one.
 const String kBixelLogoAsset =
@@ -21,11 +25,15 @@ const String kBixelLogoAsset =
 /// down the screen. The link is a separate row with a chevron, so the mark
 /// itself is not a hidden tap target.
 class BixelCredit extends StatelessWidget {
-  const BixelCredit({super.key, this.onOpenSite});
+  const BixelCredit({super.key, this.onOpenSite, this.onOpenFacebook});
 
   /// Opens [kBixelUrl] in the browser. Null leaves the row badged as not
   /// ready instead of looking tappable and doing nothing.
   final VoidCallback? onOpenSite;
+
+  /// Opens [kBixelFacebookUrl]. Null behaves like [onOpenSite] being null:
+  /// a badge, not a row that looks tappable and does nothing.
+  final VoidCallback? onOpenFacebook;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +94,26 @@ class BixelCredit extends StatelessWidget {
                 ? const NotReadyBadge()
                 : Icon(Icons.chevron_left, color: palette.muted),
             onTap: onOpenSite,
+          ),
+        ),
+        const SizedBox(height: SakinaSpacing.sm),
+        SakinaCard(
+          padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.xs),
+          child: ListTile(
+            minTileHeight: SakinaSpacing.minTouch,
+            leading: Icon(Icons.facebook, color: palette.green),
+            title: Text(
+              'تابعنا على فيسبوك',
+              style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              'أخبار تطبيقات بكسل الجديدة',
+              style: SakinaType.caption.copyWith(color: palette.muted),
+            ),
+            trailing: onOpenFacebook == null
+                ? const NotReadyBadge()
+                : Icon(Icons.chevron_left, color: palette.muted),
+            onTap: onOpenFacebook,
           ),
         ),
       ],

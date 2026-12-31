@@ -815,7 +815,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       onRequestExactAlarms: _requestExactAlarms,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
-      onOpenBixel: _openBixel,
+      onOpenBixel: () => _openLink(kBixelUrl),
+      onOpenFacebook: () => _openLink(kBixelFacebookUrl),
     );
   }
 
@@ -1061,8 +1062,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// Opens the studio's site from the credit in settings. When the phone has
   /// nothing to open a link with, the row says so instead of swallowing the
   /// tap.
-  Future<void> _openBixel() async {
-    final ok = await widget.urlOpener(Uri.parse(kBixelUrl));
+  Future<void> _openLink(String url) async {
+    final ok = await widget.urlOpener(Uri.parse(url));
     if (ok || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('مش لاقي تطبيق يفتح الرابط ده')),
