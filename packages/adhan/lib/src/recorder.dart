@@ -176,8 +176,14 @@ final class FakeAdhanRecorder implements AdhanRecorder {
   @override
   Future<void> play(String path) async => playing = path;
 
+  /// How many times playback was stopped: what the preview tests look at.
+  int stops = 0;
+
   @override
-  Future<void> stopPlayback() async => playing = null;
+  Future<void> stopPlayback() async {
+    stops++;
+    playing = null;
+  }
 
   @override
   Future<void> delete(String path) async => deleted.add(path);
