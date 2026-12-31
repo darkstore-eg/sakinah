@@ -70,30 +70,30 @@ void main() {
 
   group('parsing', () {
     Map<String, Object?> validJson() => <String, Object?>{
-          'meta': <String, Object?>{
-            'book_ar': 'كتاب',
-            'author_ar': 'مؤلف',
-            'dataset': 'repo',
-            'dataset_url': 'https://example.invalid/x',
-            'dataset_commit': 'a' * 40,
-            'dataset_sha256': 'b' * 64,
-            'dataset_license': 'MIT',
-          },
-          'categories': <Object?>[
+      'meta': <String, Object?>{
+        'book_ar': 'كتاب',
+        'author_ar': 'مؤلف',
+        'dataset': 'repo',
+        'dataset_url': 'https://example.invalid/x',
+        'dataset_commit': 'a' * 40,
+        'dataset_sha256': 'b' * 64,
+        'dataset_license': 'MIT',
+      },
+      'categories': <Object?>[
+        <String, Object?>{
+          'id': '01',
+          'title': 'باب',
+          'items': <Object?>[
             <String, Object?>{
-              'id': '01',
-              'title': 'باب',
-              'items': <Object?>[
-                <String, Object?>{
-                  'id': '01-01',
-                  'text': 'ذكر',
-                  'count': 3,
-                  'reference': 'البخاري',
-                },
-              ],
+              'id': '01-01',
+              'text': 'ذكر',
+              'count': 3,
+              'reference': 'البخاري',
             },
           ],
-        };
+        },
+      ],
+    };
 
     test('accepts a well-formed corpus', () {
       final corpus = AdhkarCorpus.fromJson(validJson());
