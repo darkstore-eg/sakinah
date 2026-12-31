@@ -2,28 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:sakina_books_search/sakina_books_search.dart';
-import 'package:sakina_prayer_wiring/prayer_wiring.dart';
-
-/// Where the books search service lives, compiled into the build.
-///
-/// Empty by default, and empty means the build has no books section: the
-/// tab is not offered at all. A tab that opens a service which is not there
-/// is worse than no tab. The address is set at build time
-/// (`--dart-define=SAKINA_BOOKS_URL=…`) or, on a build that needs it,
-/// through the advanced row in settings, which stores it and makes the tab
-/// appear without a restart.
-const String kBooksServiceUrl = String.fromEnvironment(
-  'SAKINA_BOOKS_URL',
-  defaultValue: '',
-);
-
-/// The address this run should use: what the settings hold, else what the
-/// build compiled in, else nothing.
-String resolveBooksServiceUrl(AppSettings settings) {
-  final stored = settings.booksServiceUrl.trim();
-  if (stored.isNotEmpty) return stored;
-  return kBooksServiceUrl.trim();
-}
 
 /// Reads the search endpoint over HTTPS with `dart:io`, bounded in both time
 /// and size, and hands back the status, the body and `Retry-After`.
