@@ -823,6 +823,8 @@ class SakinaShell extends StatefulWidget {
     this.onRequestExactAlarms,
     this.onOpenSupport,
     this.onOpenBixel,
+    this.initialTab,
+    this.onTabSelected,
   });
   final List<PrayerEntry> prayers;
   final String nextPrayer;
@@ -876,6 +878,14 @@ class SakinaShell extends StatefulWidget {
   /// Opens the studio's site from the credit at the bottom of settings.
   final VoidCallback? onOpenBixel;
 
+  /// The section to open on, when the app remembers where the reader was.
+  /// Null opens home. A section that is not in this build's bar falls back
+  /// to home, the same way a section that leaves the bar does.
+  final SakinaTab? initialTab;
+
+  /// Reports every section the reader moves to, so the app can remember it.
+  final void Function(SakinaTab tab)? onTabSelected;
+
   @override
   State<SakinaShell> createState() => _SakinaShellState();
 }
@@ -885,7 +895,7 @@ class _SakinaShellState extends State<SakinaShell> {
   /// between builds (the books service set in settings, the hadith dataset
   /// finishing its load), and a stored number would then point at a
   /// neighbour.
-  SakinaTab _selected = SakinaTab.home;
+  late SakinaTab _selected = widget.initialTab ?? SakinaTab.home;
 
   /// The sections whose content has been built. A section is built on its
   /// first visit and then stays alive in the [IndexedStack]: the Quran's
@@ -893,7 +903,13 @@ class _SakinaShellState extends State<SakinaShell> {
   /// and coming back to a tab never re-parses them or rebuilds a
   /// controller. Nothing heavy is parsed at app start either, because an
   /// unvisited section holds an empty box.
-  final Set<SakinaTab> _visited = <SakinaTab>{SakinaTab.home};
+  /// The section the app opens on is visited from the first frame: an
+  /// unvisited section draws an empty box, and opening the app onto one
+  /// would show nothing at all.
+  late final Set<SakinaTab> _visited = <SakinaTab>{
+    SakinaTab.home,
+    if (widget.initialTab != null) widget.initialTab!,
+  };
 
   /// The sections this build offers, in bar order.
   List<SakinaTab> get _tabs => <SakinaTab>[
@@ -906,10 +922,18 @@ class _SakinaShellState extends State<SakinaShell> {
         SakinaTab.settings,
       ];
 
-  void _select(SakinaTab tab) => setState(() {
+  void _select(SakinaTab tab) {
+    if (_selected != tab) {
+      setState(() {
         _selected = tab;
         _visited.add(tab);
       });
+      widget.onTabSelected?.call(tab);
+      return;
+    }
+    // Already here: still mark it visited, in case this is the first build.
+    if (!_visited.contains(tab)) setState(() => _visited.add(tab));
+  }
 
   /// Rows a build without a settings store can honour: the values it
   /// shows are its real defaults, and every row it cannot change says

@@ -3,15 +3,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_quran/quran.dart';
 
-/// Loads the shipped Quran text once, then hands the section its two
-/// screens: the sura index and search, and the mushaf reader.
+/// Loads the shipped Quran text once, then hands the section its screens:
+/// the sura index and search, and the mushaf reader.
 ///
 /// The text is a 1.6 MB JSON asset; parsing it takes a few milliseconds, so
 /// it is loaded on first entry to the tab rather than at app start.
 class QuranHost extends StatefulWidget {
-  const QuranHost({super.key, this.pages = const AssetMushafPages()});
+  const QuranHost({
+    super.key,
+    this.pages = const AssetMushafPages(),
+    this.savedStore,
+    this.lastPage,
+    this.onPageChanged,
+  });
 
   final MushafPageSource pages;
+
+  /// Where the saved ayat live. Null is a build with nowhere to keep them:
+  /// the reader then offers no save button instead of one that forgets.
+  final SavedAyahStore? savedStore;
+
+  /// The page the reader stopped on last time, or null on a first run. The
+  /// index shows it as «كمّل قراءتك».
+  final int? lastPage;
+
+  /// Every page the reader lands on, so the app can remember the position.
+  final void Function(int page, int surah)? onPageChanged;
 
   @override
   State<QuranHost> createState() => _QuranHostState();
@@ -19,6 +36,10 @@ class QuranHost extends StatefulWidget {
 
 class _QuranHostState extends State<QuranHost> {
   Future<QuranText>? _text;
+
+  /// The saved list, created once the text is parsed: resolving a stored
+  /// reference needs the text, so the two are built together.
+  SavedAyat? _saved;
 
   /// One recitation controller for the section: the player lives as long as
   /// the tab does, and the reader stops it when it is left.
@@ -31,6 +52,7 @@ class _QuranHostState extends State<QuranHost> {
   @override
   void dispose() {
     _recitation.dispose();
+    _saved?.dispose();
     super.dispose();
   }
 
@@ -40,9 +62,20 @@ class _QuranHostState extends State<QuranHost> {
     _text = _load();
   }
 
-  Future<QuranText> _load() async => QuranText.parse(
-    await rootBundle.loadString('packages/sakina_quran/assets/data/quran.json'),
-  );
+  Future<QuranText> _load() async {
+    final text = QuranText.parse(
+      await rootBundle.loadString(
+        'packages/sakina_quran/assets/data/quran.json',
+      ),
+    );
+    final store = widget.savedStore;
+    if (store != null) {
+      final saved = SavedAyat(store: store, text: text);
+      await saved.load();
+      _saved = saved;
+    }
+    return text;
+  }
 
   Future<void> _openPage(QuranText text, int page, {int? surah}) async {
     await Navigator.of(context).push(
@@ -53,6 +86,8 @@ class _QuranHostState extends State<QuranHost> {
           initialPage: page,
           initialSurah: surah,
           recitation: _recitation,
+          saved: _saved,
+          onPageChanged: widget.onPageChanged,
         ),
       ),
     );
@@ -85,6 +120,8 @@ class _QuranHostState extends State<QuranHost> {
       }
       return QuranIndexScreen(
         text: text,
+        saved: _saved,
+        lastPage: widget.lastPage,
         onOpenPage: (page, {int? sura}) => _openPage(text, page, surah: sura),
       );
     },
