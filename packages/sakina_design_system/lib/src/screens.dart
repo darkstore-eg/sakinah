@@ -830,6 +830,7 @@ class SakinaShell extends StatefulWidget {
     this.onSettingsFieldTap,
     this.onAdhanToggle,
     this.onAdhanSound,
+    this.onAdhanDuration,
     this.onPreviewAdhanSound,
     this.onRecordAdhan,
     this.onImportAdhan,
@@ -885,6 +886,9 @@ class SakinaShell extends StatefulWidget {
   final void Function(SettingsField field)? onSettingsFieldTap;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final void Function(String soundId)? onAdhanSound;
+
+  /// Called with the chosen alert duration: `10s`, `28s` or `full`.
+  final void Function(String durationId)? onAdhanDuration;
   final void Function(String soundId)? onPreviewAdhanSound;
   final VoidCallback? onRecordAdhan;
   final VoidCallback? onImportAdhan;
@@ -1055,6 +1059,7 @@ class _SakinaShellState extends State<SakinaShell> {
               : () => widget.onDigitsChanged!(!widget.arabicDigits),
           onAdhanToggle: widget.onAdhanToggle,
           onAdhanSound: widget.onAdhanSound,
+          onAdhanDuration: widget.onAdhanDuration,
           onPreviewAdhanSound: widget.onPreviewAdhanSound,
           onRecordAdhan: widget.onRecordAdhan,
           onImportAdhan: widget.onImportAdhan,
