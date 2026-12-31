@@ -6,6 +6,7 @@
 library sakina_adhan;
 
 export 'src/controller.dart';
+export 'src/downloads.dart';
 export 'src/flutter_gateway.dart';
 export 'src/gateway.dart';
 export 'src/importer.dart';
