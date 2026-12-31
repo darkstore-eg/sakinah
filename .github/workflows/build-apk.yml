@@ -222,13 +222,34 @@ jobs:
         # keep the version code from pubspec.yaml instead of Flutter's
         # ABI offset (arm64 would otherwise be 2002 beside the universal 2).
         run: |
+          set -uo pipefail
           cd apps/mobile
-          flutter build apk --release --split-per-abi \
-            --split-debug-info=build/symbols \
-            ${MUSHAF_DEFINE:-} \
-            --build-number=${{ steps.appversion.outputs.code }} \
-            --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
-            --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }}
+          # The universal build above already wrote its APK into this same
+          # output directory, and AGP's splitter reads the output metadata it
+          # left behind: a second packaging pass over a first one's output is
+          # where ':app:packageRelease' failed with IncrementalSplitterRunnable
+          # and no cause line. Start the split packaging from an empty output
+          # directory. The universal APK itself lives in flutter-apk/ and is
+          # left alone, because the release step copies it from there.
+          rm -rf build/app/outputs/apk/release
+          # -v, because the failure prints only "A failure occurred while
+          # executing ... IncrementalSplitterRunnable": without the Gradle
+          # output underneath it, the next reader is guessing.
+          if ! flutter build apk --release --split-per-abi -v \
+              --split-debug-info=build/symbols \
+              ${MUSHAF_DEFINE:-} \
+              --build-number=${{ steps.appversion.outputs.code }} \
+              --dart-define=SAKINA_VERSION_NAME=${{ steps.appversion.outputs.name }} \
+              --dart-define=SAKINA_VERSION_CODE=${{ steps.appversion.outputs.code }} \
+              > "$RUNNER_TEMP/split.log" 2>&1; then
+            echo "::error::the split build failed; the Gradle output follows"
+            grep -nE "Caused by|FAILURE|What went wrong|Execution failed|error:|Exception|Duplicate|collid" \
+              "$RUNNER_TEMP/split.log" | tail -n 40 || true
+            echo "---- last 120 lines ----"
+            tail -n 120 "$RUNNER_TEMP/split.log"
+            exit 1
+          fi
+          grep -E "Built build/app/outputs/flutter-apk" "$RUNNER_TEMP/split.log" || true
 
       - name: verify signing and version codes
         # This is the check this workflow exists for. Both failures are silent
@@ -436,10 +457,10 @@ jobs:
             --changelog-file "$RUNNER_TEMP/changelog.txt" \
             --asset "$(basename "$APK")" \
             --size-bytes "$(stat -c%s "$APK")" \
-            --asset-arm64 "Sakina-${{ steps.appversion.outputs.name }}.apk" \
-            --size-arm64 "$(stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk")" \
-            --asset-armv7 "Sakina-${{ steps.appversion.outputs.name }}-armv7.apk" \
-            --size-armv7 "$(stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk")" \
+            --asset-arm64 "$(test -f "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk" && basename "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk")" \
+            --size-arm64 "$(test -f "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk" && stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}.apk" || echo 0)" \
+            --asset-armv7 "$(test -f "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk" && basename "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk")" \
+            --size-armv7 "$(test -f "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk" && stat -c%s "$RUNNER_TEMP/apks/Sakina-${{ steps.appversion.outputs.name }}-armv7.apk" || echo 0)" \
             --out updates/latest.json
 
       - name: commit the manifest
