@@ -448,7 +448,7 @@ class _SakinaQiblaScreenState extends State<SakinaQiblaScreen> {
                 aligned: aligned,
                 arabicDigits: widget.arabicDigits,
                 kaabaLabel:
-                    'الكعبة ${widget.arabicDigits ? _toArabicIndic(widget.qiblaBearingDegrees.toStringAsFixed(0)) : widget.qiblaBearingDegrees.toStringAsFixed(0)}°',
+                    '${widget.arabicDigits ? _toArabicIndic(widget.qiblaBearingDegrees.toStringAsFixed(0)) : widget.qiblaBearingDegrees.toStringAsFixed(0)}°',
               ),
             ),
           ),
@@ -489,8 +489,8 @@ class _CompassPainter extends CustomPainter {
 
   final SakinaPalette palette;
 
-  /// Where the Kaaba sits on the card, and where the phone points. The card
-  /// does not move; see [qiblaDialAngles].
+  /// Where the Kaaba sits on the dial, and where the phone points. Neither
+  /// moves with the other; see [qiblaDialAngles].
   final ({double kaaba, double? needle}) angles;
 
   final bool aligned;
@@ -530,71 +530,30 @@ class _CompassPainter extends CustomPainter {
     );
   }
 
-  /// Text on its own card-coloured pill, so it stays readable over the dial
-  /// and over the needle.
-  void _labelled(
-    Canvas canvas,
-    String text,
-    Offset center,
-    Color color,
-    double size,
-  ) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      textDirection: TextDirection.rtl,
-    )..layout();
-    final box = Rect.fromCenter(
-      center: center,
-      width: painter.width + 10,
-      height: painter.height + 4,
-    );
-    final shape = RRect.fromRectAndRadius(box, const Radius.circular(7));
-    canvas.drawRRect(shape, Paint()..color = palette.card);
-    canvas.drawRRect(
-      shape,
-      Paint()
-        ..color = palette.line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    painter.paint(
-      canvas,
-      center - Offset(painter.width / 2, painter.height / 2),
-    );
-  }
-
-  /// The Kaaba: a dark cube with its gold band, small enough to sit on the
-  /// card without hiding the numbers.
-  void _kaaba(Canvas canvas, Offset center, double half) {
+  /// The Kaaba: a gold cube with its band, drawn on the dial face.
+  void _cube(Canvas canvas, Offset center, double half) {
     final rect = Rect.fromCenter(
       center: center,
       width: half * 2,
       height: half * 2,
     );
     final shape = RRect.fromRectAndRadius(rect, const Radius.circular(2));
-    canvas.drawRRect(shape, Paint()..color = palette.ink);
+    canvas.drawRRect(shape, Paint()..color = palette.deepGreen);
     canvas.drawRect(
       Rect.fromLTWH(
         rect.left,
-        rect.top + rect.height * 0.26,
+        rect.top + rect.height * 0.28,
         rect.width,
-        rect.height * 0.18,
+        rect.height * 0.20,
       ),
       Paint()..color = palette.gold,
     );
     canvas.drawRRect(
       shape,
       Paint()
-        ..color = palette.card
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
+        ..strokeWidth = 1.8
+        ..color = palette.gold,
     );
   }
 
@@ -603,80 +562,110 @@ class _CompassPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.width / 2;
 
-    canvas.drawCircle(c, r, Paint()..color = palette.card);
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..color = aligned ? palette.green : palette.line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = aligned ? 2.5 : 1.5,
-    );
-    // A hairline inside the numbers, so the card reads as a card rather than
-    // a scatter of marks.
-    canvas.drawCircle(
-      c,
-      r - 40,
-      Paint()
-        ..color = palette.line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
+    // Arrival: a soft mint halo outside the face. Blurred strokes rather
+    // than a gradient, so it is one paint and no shader.
+    if (aligned) {
+      canvas.drawCircle(
+        c,
+        r - 1,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6
+          ..color = palette.mint.withValues(alpha: 0.5)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+    }
 
-    // Ticks: a short one every 5°, a longer one every 30°. Fixed to the card.
+    // A thin card edge keeps the dark face reading as a dial on the page in
+    // both themes, light and dark.
+    canvas.drawCircle(c, r, Paint()..color = palette.card);
+    canvas.drawCircle(c, r - 2.5, Paint()..color = palette.deepGreen);
+
+    // Ticks: mint every 5°, gold every 30°.
     for (var i = 0; i < 72; i++) {
       final a = _rad(i * 5);
       final major = i % 6 == 0;
       canvas.drawLine(
-        c + _unit(a) * (r - (major ? 18 : 10)),
-        c + _unit(a) * (r - 4),
+        c + _unit(a) * (r - (major ? 20 : 12)),
+        c + _unit(a) * (r - 8),
         Paint()
-          ..color = major ? palette.green : palette.line
-          ..strokeWidth = major ? 2 : 1,
+          ..color = major ? palette.gold : palette.mint
+          ..strokeWidth = major ? 2.5 : 1,
       );
     }
 
-    // Degrees round the card, every 30°.
+    // Degrees every 30°.
     for (var d = 0; d < 360; d += 30) {
-      _text(canvas, _number(d), c + _unit(_rad(d.toDouble())) * (r - 29),
-          palette.muted, 11,
-          bold: true);
+      _text(
+        canvas,
+        _number(d),
+        c + _unit(_rad(d.toDouble())) * (r - 36),
+        palette.onDeepGreen,
+        12,
+      );
     }
 
-    // The Kaaba, at its bearing on the card, with the bearing written beside
-    // it. It does not move.
+    // The qibla arc: from north round to the bearing. It says how far the
+    // qibla is without a second label, and like the rest of the dial it does
+    // not move.
     final ka = _rad(angles.kaaba);
-    _kaaba(canvas, c + _unit(ka) * (r - 54), 9);
-    _labelled(canvas, kaabaLabel, c + _unit(ka) * (r - 74), palette.ink, 10);
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r - 18),
+      -math.pi / 2,
+      ka,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..color = palette.gold.withValues(alpha: 0.75),
+    );
 
-    // The needle: where the phone points, on a card that stays put. It is
-    // the only thing that moves, so it reaches the Kaaba mark only when the
-    // phone really is facing the qibla.
+    // The Kaaba on the dial at its bearing, with the bearing beside it.
+    _cube(canvas, c + _unit(ka) * (r - 58), 9);
+    _text(canvas, kaabaLabel, c + _unit(ka) * (r - 86), palette.gold, 12,
+        bold: true);
+
+    // The needle: where the phone points. The only thing that moves, so it
+    // reaches the Kaaba only when the phone really is facing it.
     final needle = angles.needle;
     if (needle != null) {
       final a = _rad(needle);
-      final tip = c + _unit(a) * (r - 84);
-      final side = Offset(math.cos(a), math.sin(a)) * 7;
+      final u = _unit(a);
+      final side = Offset(math.cos(a), math.sin(a));
+      final tip = c + u * (r - 74);
+      final color = aligned ? palette.mint : palette.gold;
       canvas.drawPath(
         Path()
           ..moveTo(tip.dx, tip.dy)
-          ..lineTo(c.dx + side.dx, c.dy + side.dy)
-          ..lineTo(c.dx - side.dx, c.dy - side.dy)
+          ..lineTo(c.dx + side.dx * 6.5, c.dy + side.dy * 6.5)
+          ..lineTo(c.dx - side.dx * 6.5, c.dy - side.dy * 6.5)
           ..close(),
-        Paint()..color = aligned ? palette.green : palette.gold,
+        Paint()..color = color,
       );
+      canvas.drawCircle(tip, 2.5, Paint()..color = color);
       canvas.drawLine(
         c,
-        c - _unit(a) * 24,
+        c - u * 26,
         Paint()
-          ..color = aligned ? palette.green : palette.muted
-          ..strokeWidth = 4
-          ..strokeCap = StrokeCap.round,
+          ..color = (aligned ? palette.mint : palette.onDeepGreen)
+              .withValues(alpha: 0.7)
+          ..strokeWidth = 1.5,
       );
+      canvas.drawCircle(c - u * 26, 3.5, Paint()..color = color);
     }
 
-    canvas.drawCircle(c, 9, Paint()..color = palette.deepGreen);
-    canvas.drawCircle(c, 4, Paint()..color = palette.card);
+    // Hub: a deep disc with the needle's ring, so the needle reads as turning
+    // around a point rather than sliding.
+    canvas.drawCircle(c, 8, Paint()..color = palette.deepGreen);
+    canvas.drawCircle(
+      c,
+      8,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = aligned ? palette.mint : palette.gold,
+    );
   }
 
   @override
