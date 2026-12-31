@@ -53,6 +53,7 @@ SettingsValues settingsValuesFor({
   List<AdhkarReminderRow> adhkarReminders = const <AdhkarReminderRow>[],
   VoidCallback? onOpenTasbih,
   UpdateRow? update,
+  List<String> tafsirCredits = const <String>[],
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -77,6 +78,7 @@ SettingsValues settingsValuesFor({
   adhkarReminders: adhkarReminders,
   onOpenTasbih: onOpenTasbih,
   update: update,
+  tafsirCredits: tafsirCredits,
 );
 
 /// The options behind each settings row.

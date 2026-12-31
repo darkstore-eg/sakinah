@@ -16,7 +16,7 @@ import 'package:sakina_books_search/sakina_books_search.dart';
 final class BooksIndex {
   BooksIndex._(this._search, this.path);
 
-  final BookSearch _search;
+  final MultiBookSearch _search;
 
   /// Where the open index lives on disk, for the quote verifier.
   final String path;
@@ -66,7 +66,7 @@ final class BooksIndex {
         await file.writeAsBytes(bytes, flush: true);
       }
       if (_sha256Of(file) != expectedSha256) return null;
-      return BooksIndex._(BookSearch(file.path), file.path);
+      return BooksIndex._(MultiBookSearch(<String>[file.path]), file.path);
     } on Object {
       return null;
     }
@@ -130,6 +130,13 @@ final class BooksIndex {
       for (final item in results)
         if (item is Map) BookHit.fromJson(item.cast<String, Object?>()),
     ]..removeWhere((hit) => hit.isBlank);
+  }
+
+  /// Adds (or drops) the book packs the reader installed. Called after a
+  /// pack is installed or removed, so search covers exactly the books on
+  /// the device: a removed pack's index is closed and no longer asked.
+  void setPackIndexes(List<String> paths) {
+    _search.setPaths(<String>[path, ...paths]);
   }
 
   void close() => _search.close();

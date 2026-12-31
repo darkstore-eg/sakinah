@@ -232,7 +232,8 @@ class BookSearch {
     final usable = _usable(terms);
     final expr = usable.map((t) => '"$t"').join(' OR ');
     final rows = _db.select(
-      'select p.book, p.author, p.page, p.text, p.source, p.srcfile '
+      'select p.book, p.author, p.page, p.text, p.source, p.srcfile, '
+      'bm25(f) as rank '
       'from f join p on p.id = f.rowid where f match ? '
       'order by bm25(f) limit ?',
       [expr, limit * 4 < 20 ? 20 : limit * 4],
@@ -260,6 +261,10 @@ class BookSearch {
         'matched_terms': matched,
         'source_note': 'OpenITI · نسخة مرقّمة · الصفحة كما في هذه النسخة · CC BY-NC-SA 4.0',
         'source_file': (row['srcfile'] as String?) ?? '',
+        // Lower is better (SQLite's bm25). Carried so a search across the
+        // bundled index and the downloaded packs can order one merged list
+        // instead of four lists in a row.
+        'score': row['rank'] is num ? (row['rank'] as num).toDouble() : 0.0,
       });
     }
     final took = (DateTime.now().microsecondsSinceEpoch - started) ~/ 1000;
