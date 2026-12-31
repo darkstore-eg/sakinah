@@ -229,9 +229,27 @@ final class AdhanController extends ChangeNotifier {
   }
 
   /// Posts one notification now, with the saved sound.
-  Future<void> testNotification() => scheduler.testNotification(
-        fullAudioPath: fullAudioPath(preferences.effectiveSound.id),
-      );
+  ///
+  /// Any preview playing in the app stops first: two adhans at once is not
+  /// a test of anything.
+  Future<void> testNotification() async {
+    await stopPreview();
+    await scheduler.testNotification(
+      fullAudioPath: fullAudioPath(preferences.effectiveSound.id),
+    );
+  }
+
+  /// Stops whatever the in-app preview is playing. Called before another
+  /// preview, when the settings screen is left, and when the app goes to
+  /// the background: a sound the user walked away from must not keep
+  /// playing.
+  Future<void> stopPreview() async {
+    if (previewing) {
+      previewing = false;
+      notifyListeners();
+    }
+    await recorder.stopPlayback();
+  }
 
   Future<bool> notificationsAllowed() => scheduler.notificationsAllowed();
 
@@ -256,6 +274,8 @@ final class AdhanController extends ChangeNotifier {
   Future<void> previewSound(AdhanSound sound) async {
     final resource = sound.previewResource ?? sound.soundResource;
     if (resource == null) return;
+    // The previous preview is stopped first: tapping another sound replaces
+    // what is playing instead of stacking on top of it.
     await recorder.stopPlayback();
     previewing = true;
     notifyListeners();
