@@ -607,6 +607,7 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+
   /// The update check the settings row runs when the user asks for it.
   final UpdateChecker updateChecker;
 
