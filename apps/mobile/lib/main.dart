@@ -752,9 +752,8 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
           sura: ayah.sura,
           aya: ayah.number,
         ),
-        onMakeDefault: (editionId) => unawaited(
-          packs.setDefaultEdition(editionId),
-        ),
+        onMakeDefault: (editionId) =>
+            unawaited(packs.setDefaultEdition(editionId)),
         onDownload: (_) => unawaited(_openLibrary()),
       ),
     );
@@ -787,8 +786,7 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
     final library = packs?.tafsir;
     if (packs == null || library == null) return const <String>[];
     return <String>[
-      for (final edition in library.editions)
-        _creditFor(edition),
+      for (final edition in library.editions) _creditFor(edition),
     ];
   }
 
