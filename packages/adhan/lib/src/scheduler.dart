@@ -72,6 +72,7 @@ final class AdhanScheduler {
     required City city,
     required String configKey,
     bool requestPermission = false,
+    String? fullAudioPath,
   }) async {
     final preferences = await preferencesStore.load();
     final state = await _loadState();
@@ -124,12 +125,13 @@ final class AdhanScheduler {
     );
 
     await gateway.cancel(state.ids);
-    final customUri = _customUriFor(preferences);
+    final customUri = _customUriFor(preferences, fullAudioPath: fullAudioPath);
     for (final occurrence in occurrences) {
       await gateway.schedule(
         occurrence,
         exact: exact,
         sound: preferences.effectiveSound,
+        duration: preferences.duration,
         customUri: customUri,
       );
     }
@@ -155,22 +157,31 @@ final class AdhanScheduler {
   /// Posts one adhan notification right now, with the sound the user picked,
   /// so they can prove to themselves that the alert works on their phone
   /// before it matters at Fajr.
-  Future<void> testNotification() async {
+  Future<void> testNotification({String? fullAudioPath}) async {
     await gateway.initialize();
     final preferences = await preferencesStore.load();
     await gateway.showTest(
       preferences.effectiveSound,
-      customUri: _customUriFor(preferences),
+      duration: preferences.duration,
+      customUri: _customUriFor(preferences, fullAudioPath: fullAudioPath),
     );
   }
 
   /// The URI of the user's own recording, when that is the sound.
-  String? _customUriFor(AdhanPreferences preferences) {
+  String? _customUriFor(
+    AdhanPreferences preferences, {
+    String? fullAudioPath,
+  }) {
     final path = preferences.customRecordingId;
-    if (preferences.effectiveSound != AdhanSound.custom || path == null) {
-      return null;
+    if (preferences.effectiveSound == AdhanSound.custom && path != null) {
+      return adhanCustomSoundUri(path);
     }
-    return adhanCustomSoundUri(path);
+    // The full recording, once it is on the device, is a local content URI
+    // like a recording: the channel plays it exactly the same way.
+    if (preferences.duration == AdhanDuration.full && fullAudioPath != null) {
+      return adhanCustomSoundUri(fullAudioPath);
+    }
+    return null;
   }
 
   /// What the settings screen shows next to each permission row.

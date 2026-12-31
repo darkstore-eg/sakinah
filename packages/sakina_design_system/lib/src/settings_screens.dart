@@ -49,6 +49,9 @@ class SettingsValues {
     this.customSoundLabel,
     this.importError,
     this.adhanSoundId,
+    this.adhanDurations = const <SakinaChoice>[],
+    this.adhanDurationId,
+    this.downloadNote,
     this.appVersion,
     this.booksServiceLabel,
   });
@@ -82,6 +85,14 @@ class SettingsValues {
   final List<SakinaChoice> adhanSounds;
   final String? adhanSoundId;
 
+  /// How long the alert rings: ten seconds, a cut, or the whole adhan.
+  final List<SakinaChoice> adhanDurations;
+  final String? adhanDurationId;
+
+  /// What the download of a full recording is doing, when one is running
+  /// or when it failed. Null when there is nothing to say.
+  final String? downloadNote;
+
   /// The name of the user's own sound, when there is one.
   final String? customSoundLabel;
 
@@ -112,6 +123,7 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onAdhanToggle,
     this.onAdhanSound,
     this.onPreviewAdhanSound,
+    this.onAdhanDuration,
     this.onRecordAdhan,
     this.onImportAdhan,
     this.onTestAdhan,
@@ -128,6 +140,9 @@ class SakinaSettingsScreen extends StatelessWidget {
   final VoidCallback? onDigitsToggle;
   final void Function(String prayerId, bool on)? onAdhanToggle;
   final void Function(String soundId)? onAdhanSound;
+
+  /// Called with the chosen duration id: `10s`, `28s` or `full`.
+  final void Function(String durationId)? onAdhanDuration;
   final void Function(String soundId)? onPreviewAdhanSound;
   final VoidCallback? onRecordAdhan;
   final VoidCallback? onImportAdhan;
@@ -402,6 +417,63 @@ class SakinaSettingsScreen extends StatelessWidget {
                         );
                         return tiles;
                       }(),
+                  ],
+                  if (values.adhanDurations.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SakinaSpacing.md,
+                        SakinaSpacing.sm,
+                        SakinaSpacing.md,
+                        0,
+                      ),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          'مدة التنبيه',
+                          style: SakinaType.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                    for (final duration in values.adhanDurations)
+                      ListTile(
+                        minTileHeight: SakinaSpacing.minTouch,
+                        title: Text(duration.label, style: SakinaType.body),
+                        subtitle: duration.note == null
+                            ? null
+                            : Text(
+                                duration.note!,
+                                style: SakinaType.caption.copyWith(
+                                  color: palette.muted,
+                                ),
+                              ),
+                        trailing: duration.id == values.adhanDurationId
+                            ? Icon(Icons.check_circle, color: palette.green)
+                            : const Icon(Icons.circle_outlined),
+                        onTap: onAdhanDuration == null
+                            ? null
+                            : () => onAdhanDuration!(duration.id),
+                      ),
+                    if (values.downloadNote != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          SakinaSpacing.md,
+                          0,
+                          SakinaSpacing.md,
+                          SakinaSpacing.sm,
+                        ),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            values.downloadNote!,
+                            style: SakinaType.caption.copyWith(
+                              color: palette.green,
+                            ),
+                          ),
+                        ),
+                      ),
                   ],
                   const Divider(height: 1),
                   ListTile(

@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakina_adhkar/sakina_adhkar.dart' as adhkar;
+import 'package:path_provider/path_provider.dart';
 import 'package:sakina_adhan/sakina_adhan.dart' as adhan;
 import 'package:sakina_books_search/sakina_books_search.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
@@ -200,7 +202,25 @@ class _SakinaAppState extends State<SakinaApp> {
         clock: DateTime.now,
         offsetMinutesFor: adhan.tzUtcOffsetMinutes,
       ),
+      saveFullAudio: _saveFullAdhan,
     );
+  }
+
+  /// Writes a downloaded full recording into the app's own files, in the
+  /// one directory the FileProvider shares with the notification system:
+  /// `filesDir/adhan`. The channel plays it through a content URI exactly
+  /// like a recording the user made.
+  Future<String?> _saveFullAdhan(String id, Uint8List bytes) async {
+    try {
+      final support = await getApplicationSupportDirectory();
+      final dir = Directory('${support.path}/adhan');
+      await dir.create(recursive: true);
+      final file = File('${dir.path}/full_$id.mp3');
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -801,11 +821,27 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
               ),
         ],
         adhanSoundId: widget.adhanController.preferences.sound.id,
+        adhanDurations: [
+          for (final duration in adhan.AdhanDuration.values)
+            SakinaChoice(
+              id: duration.id,
+              label: duration.labelAr,
+              note: switch (duration) {
+                adhan.AdhanDuration.ten => 'رنّة قصيرة تكفي تنبّهك',
+                adhan.AdhanDuration.cut => 'نصف دقيقة — نفس الصوت المسجّل',
+                adhan.AdhanDuration.full =>
+                  'الأذان كامل (٢–٣ دقايق)، بيتنزّل مرة واحدة على الموبايل',
+              },
+            ),
+        ],
+        adhanDurationId: widget.adhanController.preferences.duration.id,
+        downloadNote: _downloadNote,
         customSoundLabel: widget.adhanController.customSoundLabel,
         importError: widget.adhanController.importError,
       ),
       onAdhanToggle: _toggleAdhan,
       onAdhanSound: _setAdhanSound,
+      onAdhanDuration: _setAdhanDuration,
       onPreviewAdhanSound: _previewAdhanSound,
       onRecordAdhan: _openRecorder,
       onImportAdhan: _importAdhan,
@@ -891,6 +927,28 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       configKey: widget.settings.configKey,
     );
     await widget.adhanController.testNotification();
+    await _refreshPermissionState();
+  }
+
+  /// What the download of a full recording is doing, when one is running or
+  /// when it failed. Null when there is nothing to say.
+  String? get _downloadNote {
+    final controller = widget.adhanController;
+    final error = controller.downloadError;
+    if (error != null) return error;
+    final progress = controller.downloadProgress;
+    if (progress == null) return null;
+    return 'جاري التنزيل… ${(progress * 100).round()}٪';
+  }
+
+  /// Saves how long the alert rings. «الأذان كامل» downloads the recording
+  /// first, and stays on the cut if the download does not arrive intact.
+  Future<void> _setAdhanDuration(String durationId) async {
+    await widget.adhanController.setDuration(
+      adhan.AdhanDuration.fromId(durationId),
+      city: cityForSettings(widget.settings),
+      configKey: widget.settings.configKey,
+    );
     await _refreshPermissionState();
   }
 
