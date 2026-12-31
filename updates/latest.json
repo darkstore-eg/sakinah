@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "latest_version": "1.1.0",
-  "latest_version_code": 2,
+  "latest_version_code": 129,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-26/app-release.apk",
-  "download_size_bytes": 94797857,
-  "changelog": "• ci: install ImageMagick before the mushaf step\n• updates: manifest for apk-run-25 (1.1.0+2)",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-29/app-release.apk",
+  "download_size_bytes": 103924453,
+  "changelog": "• android: close configureFlutterEngine after the recorder channel, not before it\n• about: the credit also says where to follow the studio\n• Enhance CI with book corpus download and validation\n• ci: fetch the book corpus in the build, verified by size and sha256\n• Add files via upload\n• Add downloader and full audio handling to AdhanController\n• Add tests for alert duration rows in settings screen\n• Add adhan durations and download note fields\n• Add onAdhanDuration callback to screens.dart\n• Implement tests for AdhanController\n• Add crypto package dependency",
   "release_date": "2026-12-31"
 }
