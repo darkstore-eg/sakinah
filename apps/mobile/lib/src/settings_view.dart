@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show VoidCallback;
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
@@ -33,16 +34,6 @@ String hijriLabel(int days) => switch (days) {
   _ => 'بدون تعديل',
 };
 
-/// What the advanced row says about the books search address: the host it
-/// points at, or that the section is off. The full address is not shown in
-/// the row; the field itself opens with it.
-String booksServiceHostLabel(String url) {
-  final trimmed = url.trim();
-  if (trimmed.isEmpty) return 'مقفولة';
-  final host = Uri.tryParse(trimmed)?.host ?? '';
-  return host.isEmpty ? trimmed : host;
-}
-
 /// What the settings screen shows for [settings] in [city].
 SettingsValues settingsValuesFor({
   required AppSettings settings,
@@ -50,7 +41,6 @@ SettingsValues settingsValuesFor({
   String? appVersion,
   List<AdhanToggle> adhanToggles = const <AdhanToggle>[],
   String? adhanNote,
-  String? booksServiceLabel,
   bool? notificationsAllowed,
   bool? exactAlarmsAllowed,
   List<SakinaChoice> adhanSounds = const <SakinaChoice>[],
@@ -60,6 +50,9 @@ SettingsValues settingsValuesFor({
   String? downloadNote,
   String? customSoundLabel,
   String? importError,
+  List<AdhkarReminderRow> adhkarReminders = const <AdhkarReminderRow>[],
+  VoidCallback? onOpenTasbih,
+  UpdateRow? update,
 }) => SettingsValues(
   cityName: city.nameAr,
   use24Hour: settings.use24Hour,
@@ -72,7 +65,6 @@ SettingsValues settingsValuesFor({
   appVersion: appVersion,
   adhanToggles: adhanToggles,
   adhanNote: adhanNote,
-  booksServiceLabel: booksServiceLabel,
   notificationsAllowed: notificationsAllowed,
   exactAlarmsAllowed: exactAlarmsAllowed,
   adhanSounds: adhanSounds,
@@ -82,6 +74,9 @@ SettingsValues settingsValuesFor({
   downloadNote: downloadNote,
   customSoundLabel: customSoundLabel,
   importError: importError,
+  adhkarReminders: adhkarReminders,
+  onOpenTasbih: onOpenTasbih,
+  update: update,
 );
 
 /// The options behind each settings row.
@@ -114,9 +109,6 @@ List<SakinaChoice> choicesFor(SettingsField field) => switch (field) {
     SakinaChoice(id: '1', label: 'متقدم يوم', note: 'لو التقويم عندك بيتأخر'),
   ],
   SettingsField.city => const [],
-  // The books address is typed, not picked: it opens a text field, and a
-  // list of choices here would be an empty screen.
-  SettingsField.booksService => const [],
 };
 
 /// [settings] with the row [field] set to the picked option [id].
@@ -144,7 +136,6 @@ AppSettings applyChoice(SettingsField field, String id, AppSettings settings) =>
         hijriAdjustmentDays: int.tryParse(id),
       ),
       SettingsField.city => settings,
-      SettingsField.booksService => settings,
     };
 
 extension<T> on Iterable<T> {
