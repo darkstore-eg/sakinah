@@ -115,6 +115,7 @@ class SakinaHomeScreen extends StatelessWidget {
     required this.cityName,
     required this.hijriLabel,
     this.showHeart = false,
+    this.onOpenTasbih,
     this.onShortcut,
   });
   final List<PrayerEntry> prayers;
@@ -126,6 +127,10 @@ class SakinaHomeScreen extends StatelessWidget {
   /// Whether this build has the heart section. False leaves home exactly as
   /// it was, with no card pointing at a section the bar does not offer.
   final bool showHeart;
+
+  /// Opens the misbaha. Null leaves the card out: a card that opens
+  /// nothing is worse than no card.
+  final VoidCallback? onOpenTasbih;
 
   /// A home shortcut. It names the section, not a position in the bar:
   /// the bar gains and loses optional sections, and a number written here
@@ -255,7 +260,21 @@ class SakinaHomeScreen extends StatelessWidget {
             ),
             if (showHeart) ...[
               const SizedBox(height: SakinaSpacing.md),
-              _HeartShortcut(onTap: () => onShortcut?.call(SakinaTab.heart)),
+              _WideShortcut(
+                icon: Icons.self_improvement,
+                title: 'مرآة القلب',
+                subtitle: 'مراجعة هادية ليومك وعمل خير واحد',
+                onTap: () => onShortcut?.call(SakinaTab.heart),
+              ),
+            ],
+            if (onOpenTasbih case final open?) ...[
+              const SizedBox(height: SakinaSpacing.md),
+              _WideShortcut(
+                icon: Icons.blur_circular,
+                title: 'المسبحة',
+                subtitle: 'عدّ التسبيح، والعدّ محفوظ على جهازك',
+                onTap: open,
+              ),
             ],
           ],
         ),
@@ -264,14 +283,23 @@ class SakinaHomeScreen extends StatelessWidget {
   }
 }
 
-/// The heart section, one tap from home.
+/// A daily habit one tap from home: the heart section, the misbaha.
 ///
 /// It is a wide card rather than a fifth tile: the shortcuts row already
-/// holds four targets, and a fifth would squeeze them. The daily check-in
-/// and the day's deed are the app's daily habit, so home names them.
-class _HeartShortcut extends StatelessWidget {
-  const _HeartShortcut({required this.onTap});
+/// holds four targets, and a fifth would squeeze them. The daily check-in,
+/// the day's deed and the count of tasbih are what a reader comes back to
+/// every day, so home names them instead of burying them a tab deeper.
+class _WideShortcut extends StatelessWidget {
+  const _WideShortcut({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
 
+  final IconData icon;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -290,20 +318,20 @@ class _HeartShortcut extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(Icons.self_improvement, color: palette.green),
+              Icon(icon, color: palette.green),
               const SizedBox(width: SakinaSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'مرآة القلب',
+                      title,
                       style: SakinaType.body.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
-                      'مراجعة هادية ليومك وعمل خير واحد',
+                      subtitle,
                       style: SakinaType.caption.copyWith(color: palette.muted),
                     ),
                   ],
@@ -895,8 +923,13 @@ class SakinaShell extends StatefulWidget {
     this.onRequestExactAlarms,
     this.onOpenSupport,
     this.onOpenLibrary,
+    this.onOpenTasbih,
     this.onOpenBixel,
     this.onOpenFacebook,
+    this.onOpenPrivacy,
+    this.onOpenTerms,
+    this.onContactDeveloper,
+    this.onContribute,
     this.initialTab,
     this.onTabSelected,
     this.tabRequests,
@@ -965,11 +998,26 @@ class SakinaShell extends StatefulWidget {
   /// Opens «المكتبة» from settings. Null hides the section.
   final VoidCallback? onOpenLibrary;
 
+  /// Opens the misbaha from the home screen.
+  final VoidCallback? onOpenTasbih;
+
   /// Opens the studio's site from the credit at the bottom of settings.
   final VoidCallback? onOpenBixel;
 
   /// Opens the studio's Facebook page from the credit in settings.
   final VoidCallback? onOpenFacebook;
+
+  /// Opens the published privacy policy. Null leaves the row out.
+  final VoidCallback? onOpenPrivacy;
+
+  /// Opens the published terms of use. Null leaves the row out.
+  final VoidCallback? onOpenTerms;
+
+  /// Opens a message to the developer. Null leaves the row out.
+  final VoidCallback? onContactDeveloper;
+
+  /// Opens a message about contributing. Null leaves the row out.
+  final VoidCallback? onContribute;
 
   /// The section to open on, when the app remembers where the reader was.
   /// Null opens home. A section that is not in this build's bar falls back
@@ -1111,6 +1159,7 @@ class _SakinaShellState extends State<SakinaShell> {
     final built = _visited.contains(tab);
     return switch (tab) {
       SakinaTab.home => SakinaHomeScreen(
+          onOpenTasbih: widget.onOpenTasbih,
           prayers: widget.prayers,
           nextPrayer: widget.nextPrayer,
           nextPrayerTime: widget.nextPrayerTime,
@@ -1170,6 +1219,10 @@ class _SakinaShellState extends State<SakinaShell> {
           onOpenSupport: widget.onOpenSupport,
           onOpenBixel: widget.onOpenBixel,
           onOpenFacebook: widget.onOpenFacebook,
+          onOpenPrivacy: widget.onOpenPrivacy,
+          onOpenTerms: widget.onOpenTerms,
+          onContactDeveloper: widget.onContactDeveloper,
+          onContribute: widget.onContribute,
           onOpenLibrary: widget.onOpenLibrary,
         ),
     };

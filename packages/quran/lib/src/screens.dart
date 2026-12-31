@@ -165,7 +165,7 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
       itemBuilder: (context, index) {
         var slot = index;
         if (recitations) {
-          if (slot == 0) return _recitationsCard();
+          if (slot == 0) return _recitationsRow();
           slot -= 1;
         }
         if (lastPage != null && slot == 0) return _continueCard(lastPage);
@@ -246,45 +246,31 @@ class _QuranIndexScreenState extends State<QuranIndexScreen> {
     );
   }
 
-  /// «تلاوات القرآن»: the door into the recitations section, above the sura
-  /// list. It says what is behind it: eight reciters, and the choice between
-  /// streaming and downloading.
-  Widget _recitationsCard() => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      SakinaSpacing.page,
-      SakinaSpacing.sm,
-      SakinaSpacing.page,
-      SakinaSpacing.xs,
-    ),
-    child: SakinaCard(
-      child: Row(
-        children: [
-          Icon(Icons.headphones, color: context.palette.deepGreen),
-          const SizedBox(width: SakinaSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'تلاوات القرآن',
-                  style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'ثمانية قراء • اسمع من الإنترنت أو نزّل السورة',
-                  style: SakinaType.caption.copyWith(
-                    color: context.palette.muted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          TextButton(
-            onPressed: widget.onOpenRecitations,
-            child: const Text('افتح'),
-          ),
-        ],
+  /// «تلاوات القرآن»: one closed row that opens the reciters on a screen of
+  /// their own. Eight reciters listed inside the sura index pushed the suras
+  /// down the page, and the list of suras is what this screen is for.
+  Widget _recitationsRow() => ListTile(
+    minTileHeight: SakinaSpacing.minTouch,
+    onTap: widget.onOpenRecitations,
+    leading: Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: context.palette.mint,
+        shape: BoxShape.circle,
       ),
+      child: Icon(Icons.headphones, color: context.palette.deepGreen),
     ),
+    title: Text(
+      'تلاوات القرآن',
+      style: SakinaType.body.copyWith(fontWeight: FontWeight.w700),
+    ),
+    subtitle: Text(
+      'ثمانية قراء • اسمع من الإنترنت أو نزّل السورة',
+      style: SakinaType.caption.copyWith(color: context.palette.muted),
+    ),
+    trailing: Icon(Icons.expand_more, color: context.palette.muted),
   );
 
   /// «كمّل قراءتك»: the page the reader stopped on, above the sura list, so

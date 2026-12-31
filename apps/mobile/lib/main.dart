@@ -44,6 +44,16 @@ import 'src/update_notifier.dart';
 import 'src/update_source.dart';
 import 'src/url_opener.dart';
 
+/// The published pages the settings screen opens. They are hosted with the
+/// studio's own site, so they change when it does, and the app never carries
+/// a copy of a legal text that could drift from the published one.
+const String kPrivacyUrl = 'https://bixel-studio.pages.dev/privacy';
+const String kTermsUrl = 'https://bixel-studio.pages.dev/terms';
+
+/// The subject line each mail row opens with.
+const String kContactSubject = 'سكينة — تواصل';
+const String kContributeSubject = 'مساهمة في سكينة';
+
 /// Android/iOS (apps/mobile) entry point.
 ///
 /// This file is the composition root: it wires concrete implementations
@@ -1362,8 +1372,13 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
       onRequestExactAlarms: _requestExactAlarms,
       onSettingsFieldTap: _openChoice,
       onOpenSupport: _openSupport,
+      onOpenTasbih: _openTasbih,
       onOpenBixel: () => _openLink(kBixelUrl),
       onOpenFacebook: () => _openLink(kBixelFacebookUrl),
+      onOpenPrivacy: () => _openLink(kPrivacyUrl),
+      onOpenTerms: () => _openLink(kTermsUrl),
+      onContactDeveloper: () => _openLink(_mailto(kContactSubject)),
+      onContribute: () => _openLink(_mailto(kContributeSubject)),
     );
   }
 
@@ -1785,6 +1800,12 @@ class _PrayerShellHostState extends State<_PrayerShellHost>
         SettingsField.textSize => settings.textSize.name,
         SettingsField.hijriAdjustment => '${settings.hijriAdjustmentDays}',
       };
+
+  /// A mail to the developer, with the subject the row promises, so a
+  /// message about a recitation and a message about a bug do not land in
+  /// the same thread.
+  String _mailto(String subject) =>
+      'mailto:$kSupportEmail?subject=${Uri.encodeComponent(subject)}';
 
   /// Opens the studio's site from the credit in settings. When the phone has
   /// nothing to open a link with, the row says so instead of swallowing the

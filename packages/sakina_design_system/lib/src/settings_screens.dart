@@ -205,6 +205,10 @@ class SakinaSettingsScreen extends StatelessWidget {
     this.onOpenBixel,
     this.onOpenFacebook,
     this.onOpenSupport,
+    this.onOpenPrivacy,
+    this.onOpenTerms,
+    this.onContactDeveloper,
+    this.onContribute,
     this.onOpenLibrary,
   });
 
@@ -229,6 +233,18 @@ class SakinaSettingsScreen extends StatelessWidget {
   /// Opens the studio's Facebook page.
   final VoidCallback? onOpenFacebook;
   final VoidCallback? onOpenSupport;
+
+  /// Opens the privacy policy. Null leaves the row out.
+  final VoidCallback? onOpenPrivacy;
+
+  /// Opens the terms of use. Null leaves the row out.
+  final VoidCallback? onOpenTerms;
+
+  /// Opens a message to the developer. Null leaves the row out.
+  final VoidCallback? onContactDeveloper;
+
+  /// Opens a message about contributing. Null leaves the row out.
+  final VoidCallback? onContribute;
 
   /// Opens «المكتبة»: the content packs, their sizes and their state. Null
   /// in a build with no packs, and the section is then not shown at all.
@@ -855,6 +871,48 @@ class SakinaSettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (_hasAppInfo) ...[
+              const SizedBox(height: SakinaSpacing.md),
+              SakinaCard(
+                padding: const EdgeInsets.symmetric(vertical: SakinaSpacing.sm),
+                child: Column(
+                  children: [
+                    if (onContactDeveloper != null)
+                      _row(
+                        context,
+                        Icons.mail_outline,
+                        'تواصل مع المطور',
+                        'سؤال، ملاحظة، أو مشكلة في التطبيق',
+                        onTap: onContactDeveloper,
+                      ),
+                    if (onContribute != null)
+                      _row(
+                        context,
+                        Icons.volunteer_activism_outlined,
+                        'ساهم في سكينة',
+                        'تلاوة، تفسير، أو مراجعة نص',
+                        onTap: onContribute,
+                      ),
+                    if (onOpenPrivacy != null)
+                      _row(
+                        context,
+                        Icons.lock_outline,
+                        'سياسة الخصوصية',
+                        'إيه اللي بيتحفظ على جهازك وإيه اللي بيطلع',
+                        onTap: onOpenPrivacy,
+                      ),
+                    if (onOpenTerms != null)
+                      _row(
+                        context,
+                        Icons.description_outlined,
+                        'شروط الاستخدام',
+                        'قواعد استخدام التطبيق والمحتوى',
+                        onTap: onOpenTerms,
+                      ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: SakinaSpacing.lg),
             BixelCredit(
               onOpenSite: onOpenBixel,
@@ -868,6 +926,15 @@ class SakinaSettingsScreen extends StatelessWidget {
 
   VoidCallback? _field(SettingsField field) =>
       onFieldTap == null ? null : () => onFieldTap!(field);
+
+  /// Whether «عن التطبيق» has any row to show. A card with no rows in it
+  /// is an empty box on the page, so the card itself goes when nothing
+  /// under it can be tapped.
+  bool get _hasAppInfo =>
+      onContactDeveloper != null ||
+      onContribute != null ||
+      onOpenPrivacy != null ||
+      onOpenTerms != null;
 
   Widget _row(
     BuildContext context,
