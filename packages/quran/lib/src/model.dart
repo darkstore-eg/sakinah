@@ -93,10 +93,12 @@ class QuranSource {
 class QuranText {
   QuranText._(this.source, this.suras, this.ayat, this.lineCenters)
     : _byPage = {},
-      _bySura = {} {
+      _bySura = {},
+      _byRef = {} {
     for (final ayah in ayat) {
       (_byPage[ayah.page] ??= <Ayah>[]).add(ayah);
       (_bySura[ayah.sura] ??= <Ayah>[]).add(ayah);
+      _byRef[ayah.reference] = ayah;
     }
   }
 
@@ -168,6 +170,9 @@ class QuranText {
   final Map<int, List<Ayah>> _byPage;
   final Map<int, List<Ayah>> _bySura;
 
+  /// Every ayah by its `sura:number` reference, for the saved list.
+  final Map<String, Ayah> _byRef;
+
   /// Sura 1..114, or null when out of range.
   Surah? surah(int number) =>
       number >= 1 && number <= suras.length ? suras[number - 1] : null;
@@ -197,6 +202,10 @@ class QuranText {
 
   /// Every ayah of sura [sura], in order.
   List<Ayah> ayatOfSura(int sura) => _bySura[sura] ?? const <Ayah>[];
+
+  /// The ayah at [sura]:[number], or null when the reference is not in the
+  /// shipped text.
+  Ayah? ayahAt(int sura, int number) => _byRef['$sura:$number'];
 
   /// The ayat that cover [line] of [page]. A line usually holds the tail of
   /// one ayah and the head of the next, so this is a list.
