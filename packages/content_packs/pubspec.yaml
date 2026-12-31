@@ -1,0 +1,27 @@
+name: sakina_content_packs
+description: "SAKINA content packs: the CDN catalog, a resumable download with size and sha256 checks, the on-device registry, the library screen, and the tafsir reader the Quran screen opens. The app stays small; the books and tafsirs arrive when the reader asks for them."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  crypto: ^3.0.7
+  # The packs are SQLite files: one schema for the bundled asset and for
+  # every download, so a new tafsir is a file, never a code change.
+  sqlite3: ^2.4.0
+  sakina_design_system:
+    path: ../sakina_design_system
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
