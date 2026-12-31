@@ -9,4 +9,5 @@ export 'src/audio/just_audio_player.dart';
 export 'src/audio/recitation.dart';
 export 'src/model.dart';
 export 'src/pages.dart';
+export 'src/saved.dart';
 export 'src/screens.dart';
