@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakina_design_system/sakina_design_system.dart';
 import 'package:sakina_quran/quran.dart';
 
+import 'recitations_host.dart';
+
 /// Loads the shipped Quran text once, then hands the section its screens:
 /// the sura index and search, and the mushaf reader.
 ///
@@ -77,6 +79,13 @@ class _QuranHostState extends State<QuranHost> {
     return text;
   }
 
+  /// The recitations section: eight reciters, streamed or downloaded sura by
+  /// sura. Built on first open, never at app start.
+  void _openRecitations() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const RecitationsHost()));
+  }
+
   Future<void> _openPage(QuranText text, int page, {int? surah}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -123,6 +132,7 @@ class _QuranHostState extends State<QuranHost> {
         saved: _saved,
         lastPage: widget.lastPage,
         onOpenPage: (page, {int? sura}) => _openPage(text, page, surah: sura),
+        onOpenRecitations: _openRecitations,
       );
     },
   );

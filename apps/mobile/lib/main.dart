@@ -496,10 +496,13 @@ class _SakinaAppState extends State<SakinaApp> {
                       compassStore: _compassStore,
                       arabicDigits: settings.arabicDigits,
                     ),
+<<<<<<< instinct/settings-tasbih-adhkar-update
                     updateChecker: widget.updateChecker,
                     updateInstaller: widget.updateInstaller,
                     adhkarReminders: _adhkarReminders,
                     tabRequests: _tabRequests.stream,
+=======
+>>>>>>> main
                     onSettingsChanged: _update,
                   ),
                   // The update surface sits on top of the running app and
@@ -570,10 +573,13 @@ class _PrayerShellHost extends StatefulWidget {
     required this.adhanController,
     required this.adhkarScreen,
     required this.heartScreen,
+<<<<<<< instinct/settings-tasbih-adhkar-update
     required this.updateChecker,
     required this.adhkarReminders,
     required this.tabRequests,
     this.updateInstaller,
+=======
+>>>>>>> main
     this.now,
     required this.hadithLibrary,
     required this.position,
@@ -607,6 +613,7 @@ class _PrayerShellHost extends StatefulWidget {
   /// The heart section, built by the app so the design system stays free of
   /// the feature's records.
   final Widget heartScreen;
+<<<<<<< instinct/settings-tasbih-adhkar-update
   /// The update check the settings row runs when the user asks for it.
   final UpdateChecker updateChecker;
 
@@ -620,6 +627,8 @@ class _PrayerShellHost extends StatefulWidget {
 
   /// Sections the app asks the shell to open (a tapped reminder).
   final Stream<SakinaTab> tabRequests;
+=======
+>>>>>>> main
 
   /// Where the app was when it was last closed: the section and the mushaf
   /// page. Read once, then kept here as the reader moves.

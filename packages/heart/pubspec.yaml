@@ -1,0 +1,22 @@
+name: sakina_heart
+description: >-
+  مرآة القلب وبوصلة الخير: a private daily check-in on worship, and one
+  good deed suggested for today. Everything stays on the device — no
+  network, no account, no analytics.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.10.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  shared_preferences: ^2.3.0
+  sakina_design_system:
+    path: ../sakina_design_system
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

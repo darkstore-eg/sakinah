@@ -1,0 +1,24 @@
+name: sakina_recitations
+description: "SAKINA recitations: eight reciters from mp3quran.net, streamed by default and downloadable sura by sura. No audio ships in the app."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.4
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.10.6
+  material_ui: ^1.1.0
+  sakina_design_system:
+    path: ../sakina_design_system
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

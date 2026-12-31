@@ -69,10 +69,18 @@ dependencies:
     path: ../../packages/adhan
   sakina_quran:
     path: ../../packages/quran
+  # Recitations: eight reciters from mp3quran.net, streamed by default and
+  # downloadable sura by sura. No audio ships in the app.
+  sakina_recitations:
+    path: ../../packages/recitations
   sakina_hadith:
     path: ../../packages/hadith
   sakina_books_search:
     path: ../../packages/books_search
+  # مرآة القلب وبوصلة الخير: the daily check-in and the day's good deed,
+  # both kept in this device's own storage.
+  sakina_heart:
+    path: ../../packages/heart
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
 
