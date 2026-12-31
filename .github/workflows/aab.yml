@@ -48,6 +48,36 @@ jobs:
       - name: pub get
         run: cd apps/mobile && flutter pub get
 
+      - name: read the app version from pubspec
+        # Play rejects an upload whose version code is not above the last one it
+        # accepted. Taking the code from the workflow run number means every
+        # bundle goes up, and the APKs in build-apk.yml use the same formula, so
+        # a store build and a sideloaded build do not drift apart by accident.
+        # The name stays what pubspec says.
+        id: appversion
+        run: |
+          set -euo pipefail
+          V="$(sed -n 's/^version:[[:space:]]*//p' apps/mobile/pubspec.yaml | head -1 | tr -d '[:space:]')"
+          if [ -z "$V" ]; then echo "::error::no version: line in apps/mobile/pubspec.yaml"; exit 1; fi
+          NAME="${V%%+*}"
+          DECLARED="${V##*+}"
+          case "$DECLARED" in ''|*[!0-9]*) DECLARED=0 ;; esac
+          RUN="${GITHUB_RUN_NUMBER:-0}"
+          case "$RUN" in ''|*[!0-9]*) RUN=0 ;; esac
+          if [ "$RUN" -eq 0 ]; then
+            echo "::error::GITHUB_RUN_NUMBER is not set, so this build cannot pick a version code above $DECLARED"
+            exit 1
+          fi
+          CODE=$((RUN + 100))
+          if [ "$CODE" -le "$DECLARED" ]; then
+            echo "::error::computed version code $CODE is not above the pubspec code $DECLARED"
+            exit 1
+          fi
+          echo "declared=$V name=$NAME declared-code=$DECLARED code=$CODE (run $RUN)"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "declared_code=$DECLARED" >> "$GITHUB_OUTPUT"
+
       - name: size the Gradle JVM for the runner
         # apps/mobile/android/gradle.properties is sized for a 1 CPU / 1.9 GiB
         # build box (Xmx1024m, MaxMetaspaceSize=384m). A release bundle with R8
@@ -84,13 +114,25 @@ jobs:
           echo "upload key written ($(stat -c%s apps/mobile/android/sakina-upload.jks) bytes)"
 
       - name: build appbundle
-        run: cd apps/mobile && flutter build appbundle --release
+        run: |
+          cd apps/mobile
+          flutter build appbundle --release \
+            --build-number=${{ steps.appversion.outputs.code }}
 
       - name: inspect the bundle
         run: |
           AAB=apps/mobile/build/app/outputs/bundle/release/app-release.aab
           ls -l "$AAB"
           sha256sum "$AAB"
+          META=apps/mobile/build/app/outputs/bundle/release/output-metadata.json
+          echo "== version code in the bundle"
+          cat "$META"
+          CODE="$(sed -n 's/.*"versionCode":[[:space:]]*\([0-9]*\).*/\1/p' "$META" | head -1)"
+          echo "versionCode=$CODE (pubspec declares +${{ steps.appversion.outputs.declared_code }})"
+          if [ -z "$CODE" ] || [ "$CODE" -le "${{ steps.appversion.outputs.declared_code }}" ]; then
+            echo "::error::the bundle carries versionCode '$CODE', which is not above the pubspec code +${{ steps.appversion.outputs.declared_code }}: Play would refuse it as not newer"
+            exit 1
+          fi
           echo "== signer certificate"
           keytool -printcert -jarfile "$AAB" | grep -E 'Owner|Issuer|SHA256' || \
             unzip -l "$AAB" | grep -E 'META-INF/.*(RSA|DSA|EC)' || true
