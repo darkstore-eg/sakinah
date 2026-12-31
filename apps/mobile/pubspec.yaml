@@ -73,6 +73,10 @@ dependencies:
     path: ../../packages/hadith
   sakina_books_search:
     path: ../../packages/books_search
+  # مرآة القلب وبوصلة الخير: the daily check-in and the day's good deed,
+  # both kept in this device's own storage.
+  sakina_heart:
+    path: ../../packages/heart
   url_launcher: ^6.3.3
   share_plus: ^13.3.1
 
