@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "latest_version": "1.1.0",
-  "latest_version_code": 129,
+  "latest_version_code": 130,
   "minimum_supported_version": "1.0.0",
-  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-29/app-arm64-v8a-release.apk",
-  "download_size_bytes": 65528870,
-  "changelog": "• android: close configureFlutterEngine after the recorder channel, not before it\n• about: the credit also says where to follow the studio\n• Enhance CI with book corpus download and validation\n• ci: fetch the book corpus in the build, verified by size and sha256\n• Add files via upload\n• Add downloader and full audio handling to AdhanController\n• Add tests for alert duration rows in settings screen\n• Add adhan durations and download note fields\n• Add onAdhanDuration callback to screens.dart\n• Implement tests for AdhanController\n• Add crypto package dependency",
+  "download_url": "https://github.com/darkstore-eg/sakinah/releases/download/apk-run-30/app-arm64-v8a-release.apk",
+  "download_size_bytes": 66053998,
+  "changelog": "• Fix testWidgets description formatting\n• Adjust physical size for widget testing\n• Refactor widget structure in main.dart\n• Add updateChecker field to main.dart\n• Resolve merge conflicts in main.dart\n• Add credits and Quran recitation information\n• Integrate heart functionality into main app\n• Delete apps/mobile/test/update_surface_test.dart\n• Delete apps/mobile/lib/src/update_notice_store.dart\n• Remove duplicate observer registration for WidgetsBinding\n• Implement tests for HeartDailyScreen\n• Add unit tests for MirrorStore functionality",
   "release_date": "2026-12-31"
 }
