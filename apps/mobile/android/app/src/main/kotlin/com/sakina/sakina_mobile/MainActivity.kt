@@ -11,6 +11,7 @@ import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import java.io.File
 import java.net.HttpURLConnection
@@ -19,6 +20,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import com.sakina.sakina_mobile.widget.WidgetHost
 
 /**
  * Hosts the platform calls this app needs.
@@ -37,6 +39,20 @@ import io.flutter.plugin.common.MethodChannel
  * list (and pubspec.lock) honest.
  */
 class MainActivity : FlutterActivity() {
+    /**
+     * True when this cold start came from a tap on the home-screen widget.
+     * Read once by the Dart side (it opens the home screen instead of the tab
+     * that was open last), then cleared.
+     */
+    private var launchedFromWidget = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Read before super: the activity's own intent is still the widget's.
+        launchedFromWidget =
+            intent?.getBooleanExtra(WidgetHost.EXTRA_OPEN_HOME, false) == true
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -77,6 +93,26 @@ class MainActivity : FlutterActivity() {
                     "cancel" -> {
                         cancelDownload()
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // The home-screen widget: the app hands over what the widget shows
+        // (times, Hijri date, آية اليوم) as one JSON record, and asks whether
+        // this launch came from a tap on the widget.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "sync" -> result.success(WidgetHost.sync(this, call.arguments as? String))
+                    "refresh" -> {
+                        WidgetHost.refresh(this)
+                        result.success(true)
+                    }
+                    "consumeWidgetLaunch" -> {
+                        val fromWidget = launchedFromWidget
+                        launchedFromWidget = false
+                        result.success(fromWidget)
                     }
                     else -> result.notImplemented()
                 }
@@ -519,6 +555,7 @@ class MainActivity : FlutterActivity() {
         }
 
     private companion object {
+        const val WIDGET_CHANNEL = "com.sakina.sakina_mobile/home_widget"
         const val SETTINGS_CHANNEL = "com.sakina.sakina_mobile/open_settings"
         const val RECORDER_CHANNEL = "com.sakina.sakina_mobile/adhan_recorder"
         const val UPDATE_CHANNEL = "com.sakina.sakina_mobile/update_installer"
