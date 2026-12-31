@@ -11,6 +11,7 @@ import 'package:sakina_hadith/sakina_hadith.dart';
 import 'package:sakina_prayer_logic/prayer_logic.dart';
 import 'package:sakina_prayer_wiring/prayer_wiring.dart';
 import 'package:sakina_qibla_compass/qibla_compass.dart';
+import 'package:sakina_quran/quran.dart' show SavedAyahStore;
 import 'package:sakina_update/sakina_update.dart';
 
 import 'src/answer_config.dart';
@@ -20,7 +21,9 @@ import 'src/books_service.dart';
 import 'src/compass_source.dart';
 import 'src/hadith_actions.dart';
 import 'src/hadith_saved_store.dart';
+import 'src/last_position_store.dart';
 import 'src/quran_host.dart';
+import 'src/quran_saved_store.dart';
 import 'src/settings_store.dart';
 import 'src/settings_view.dart';
 import 'src/support_actions.dart';
@@ -61,6 +64,8 @@ void main() {
       compassSource: SensorCompassSource(),
       updateNoticeStore: SharedPreferencesUpdateNoticeStore(),
       urlOpener: const PlatformUrlOpener().call,
+      lastPositionStore: const SharedPreferencesLastPositionStore(),
+      savedAyahStore: const SharedPreferencesSavedAyahStore(),
     ),
   );
 }
@@ -79,6 +84,8 @@ class SakinaApp extends StatefulWidget {
     this.now,
     this.hadithLibrary,
     this.showDebugBanner = true,
+    this.lastPositionStore,
+    this.savedAyahStore,
   });
 
   final UpdateChecker updateChecker;
@@ -118,6 +125,15 @@ class SakinaApp extends StatefulWidget {
   /// captures do not carry it.
   final bool showDebugBanner;
 
+  /// Where the section and the mushaf page the reader stopped on are kept
+  /// between launches. Null remembers nothing (tests, and a build with no
+  /// storage), and the app then opens on home every time.
+  final LastPositionStore? lastPositionStore;
+
+  /// Where the saved ayat live. Null leaves the reader without a save
+  /// button rather than one that forgets.
+  final SavedAyahStore? savedAyahStore;
+
   @override
   State<SakinaApp> createState() => _SakinaAppState();
 }
@@ -133,6 +149,10 @@ class _SakinaAppState extends State<SakinaApp> {
   static const _noSensorAfter = Duration(seconds: 3);
 
   AppSettings? _settings;
+
+  /// Where the app was last time. Starts at home and no page: a first run
+  /// has no history, and the screen that asks for it says so.
+  LastPosition _position = const LastPosition();
 
   /// A newer build the manifest named and the person has not answered yet.
   UpdateInfo? _pendingUpdate;
@@ -194,7 +214,9 @@ class _SakinaAppState extends State<SakinaApp> {
 
   Future<void> _loadSettings() async {
     final stored = await widget.settingsStore.load();
+    final position = await widget.lastPositionStore?.load();
     if (!mounted) return;
+    if (position != null) _position = position;
     _applyDeclination(stored ?? const AppSettings());
     setState(() => _settings = stored ?? const AppSettings());
     // After the first frame, never during it: the adhan schedule is rebuilt
@@ -411,6 +433,9 @@ class _SakinaAppState extends State<SakinaApp> {
                         widget.urlOpener ?? const PlatformUrlOpener().call,
                     versionName: widget.versionName,
                     adhanController: _adhan,
+                    position: _position,
+                    lastPositionStore: widget.lastPositionStore,
+                    savedAyahStore: widget.savedAyahStore,
                     adhkarScreen: adhkar.AdhkarScreen(
                       repository: _adhkarRepository,
                       progressStore: _adhkarProgress,
@@ -486,6 +511,9 @@ class _PrayerShellHost extends StatefulWidget {
     required this.adhkarScreen,
     this.now,
     required this.hadithLibrary,
+    required this.position,
+    this.lastPositionStore,
+    this.savedAyahStore,
   });
 
   final AppSettings settings;
@@ -508,12 +536,51 @@ class _PrayerShellHost extends StatefulWidget {
   /// of the corpus asset.
   final Widget adhkarScreen;
 
+  /// Where the app was when it was last closed: the section and the mushaf
+  /// page. Read once, then kept here as the reader moves.
+  final LastPosition position;
+
+  /// Where that position is written. Null keeps it in memory for this run
+  /// only (tests).
+  final LastPositionStore? lastPositionStore;
+
+  /// Where the saved ayat live, handed to the Quran section.
+  final SavedAyahStore? savedAyahStore;
+
   @override
   State<_PrayerShellHost> createState() => _PrayerShellHostState();
 }
 
 class _PrayerShellHostState extends State<_PrayerShellHost> {
   final _controller = createPrayerScheduleController();
+
+  /// The position as it stands now: the shell is where a tab change and a
+  /// page turn both land, so both are written from here.
+  late LastPosition _position = widget.position;
+
+  /// Remembers the section and the mushaf page the reader is on.
+  ///
+  /// Written on every change rather than at app close: Android can kill the
+  /// process without a callback, and a position that never reached the disk
+  /// is a position lost.
+  void _remember({String? tab, int? page, int? surah}) {
+    final next = LastPosition(
+      tab: tab ?? _position.tab,
+      quranPage: page ?? _position.quranPage,
+      quranSurah: surah ?? _position.quranSurah,
+    );
+    if (next == _position) return;
+    setState(() => _position = next);
+    final store = widget.lastPositionStore;
+    if (store != null) unawaited(store.save(next));
+  }
+
+  /// The stored section id as a tab. An id this build does not know (an
+  /// older record, a section that left the bar) opens home.
+  static SakinaTab _tabFor(String id) => SakinaTab.values.firstWhere(
+    (tab) => tab.name == id,
+    orElse: () => SakinaTab.home,
+  );
 
   /// The hadith library this shell was given: the bundled one in the app,
   /// the test's own in tests. The collections load one book at a time from
@@ -528,10 +595,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
   /// The books index, once the asset is on disk and open. Null until then,
   /// and null for good in a build without the asset: no index, no books tab.
   BooksIndex? _booksIndex;
-
-  /// The quote verifier over the same two files. Null while it opens, and in a
-  /// build where the verifier cannot open its files.
-  QuoteVerifier? _quoteVerifier;
 
   @override
   void initState() {
@@ -563,12 +626,6 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
       return;
     }
     setState(() => _booksIndex = index);
-    final verifier = await index.openVerifier();
-    if (!mounted) {
-      verifier?.close();
-      return;
-    }
-    if (verifier != null) setState(() => _quoteVerifier = verifier);
   }
 
   Future<void> _probeHadithCatalog() async {
@@ -677,19 +734,16 @@ class _PrayerShellHostState extends State<_PrayerShellHost> {
           ),
       ],
       selectedCityId: city.id,
-      quranScreen: const QuranHost(),
+      initialTab: _tabFor(_position.tab),
+      onTabSelected: (tab) => _remember(tab: tab.name),
+      quranScreen: QuranHost(
+        savedStore: widget.savedAyahStore,
+        lastPage: _position.quranPage,
+        onPageChanged: (page, surah) => _remember(page: page, surah: surah),
+      ),
       booksScreen: _booksIndex == null
           ? null
           : SakinaBooksAnswerScreen(
-              onVerifyQuote: _quoteVerifier == null
-                  ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => SakinaQuoteVerifierScreen(
-                          onCheck: _quoteVerifier!.check,
-                        ),
-                      ),
-                    ),
               onAsk: BooksAsker(
                 search: (question) => _booksIndex!.search(question),
                 answer: AnswerClient(
