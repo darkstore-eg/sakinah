@@ -11,6 +11,7 @@ final class BookHit {
     required this.author,
     required this.page,
     required this.snippet,
+    this.section = '',
     this.category = '',
     this.matchedTerms = const <String>[],
     this.sourceNote = '',
@@ -29,6 +30,7 @@ final class BookHit {
     author: _string(json['author']),
     page: _string(json['page']),
     snippet: _string(json['snippet']),
+    section: _string(json['section']),
     category: _string(json['category']),
     matchedTerms: _strings(json['matched_terms']),
     sourceNote: _string(json['source_note']),
@@ -41,6 +43,11 @@ final class BookHit {
   /// The page as this edition numbers it, a string on purpose: editions
   /// number pages in Arabic-Indic digits, in volumes, or as `1209`.
   final String page;
+
+  /// The chapter heading the passage carries (`§ باب كذا`), when the edition
+  /// numbers no page for it. Empty when the passage has no heading; the screen
+  /// then cites the book alone.
+  final String section;
 
   /// The passage, verbatim. Never trimmed into a paraphrase, never cut by
   /// the app: what the service sent is what the reader sees.
