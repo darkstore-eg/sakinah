@@ -77,15 +77,10 @@ def classify(book):
     return None, None
 
 
-ARABIC_TITLE = re.compile(r'[\u0621-\u064A]')
-
 
 def is_displayable(book, author):
-    """A citation the user cannot trust is worse than no result.
-
-    Skip entries with no Arabic title or no known author.
-    """
-    return bool(book) and bool(ARABIC_TITLE.search(book)) and author not in ('', '?', 'NODATA')
+    """Display a result when it has a nonblank book name."""
+    return bool(book and book.strip())
 
 MAX_TERMS = 12
 DF_CUTOFF = 0.10   # measured: same top-5 quality as no cut-off, ~40% faster tail

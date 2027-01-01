@@ -31,7 +31,6 @@ final RegExp _alef = RegExp('[إأآٱ]');
 final RegExp _ya = RegExp('[ىئ]');
 final RegExp _nonArabic = RegExp(r'[^\u0621-\u064A0-9 ]');
 final RegExp _spaces = RegExp(r'\s+');
-final RegExp _arabicTitle = RegExp(r'[\u0621-\u064A]');
 
 /// Dialect and spelling folds. Must stay identical to DIALECT in search.py:
 /// the index was built with this mapping applied to the text.
@@ -118,12 +117,7 @@ List<String> classify(String book) {
   return const <String>[];
 }
 
-bool isDisplayable(String book, String author) =>
-    book.isNotEmpty &&
-    _arabicTitle.hasMatch(book) &&
-    author != '' &&
-    author != '?' &&
-    author != 'NODATA';
+bool isDisplayable(String book, String author) => book.trim().isNotEmpty;
 
 String makeSnippet(String text, List<String> terms, [int width = kSnippetChars]) {
   final low = normalize(text);
