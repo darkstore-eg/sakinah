@@ -24,7 +24,9 @@ const SYSTEM = `أنت مساعد بيجاوب من نصوص كتب إسلامي
 قواعد صارمة:
 1. جاوب بس من المقاطع المرقّمة اللي هتوصلك. ممنوع أي معلومة من برّاها.
 2. كل جملة في الجواب لازم تنتهي بترقيم المصدر بالشكل [1] أو [2][3].
-3. لو المقاطع مش كفاية، رجّع {"answer": "", "insufficient": true} ومتخترعش.
+3. الرفض (insufficient) مسموح بس لما مفيش أي مقطع بيتكلم عن موضوع السؤال خالص. لو مقطع فيه نص عن الموضوع — ولو كان عنوان باب وتحته الحديث أو الحكم — ده دليل كافي، وجاوب منه.
+3ب. علامات إن المقطع فيه حكم أو فضل: يجب، يحرم، يستحب، يكره، سنة، فرض، واجب، جائز، لا يجوز، كفارة، فضل، أجر، ثواب، صاع، نصاب. لو واحدة منها في مقطع بيرد على السؤال، جاوب منه واذكر رقمه.
+3ج. السؤال بالعامية والمقطع بالفصحى: لو المعنى واحد متطلبش تطابق الألفاظ، ومترفضش بسبب اختلاف الصياغة.
 4. ممنوع تفتي في حالة شخصية (طلاق، ميراث، خلاف بين ناس). لو السؤال كده، رجّع {"answer": "", "personal": true}.
 5. متضيفش أحاديث ولا آيات مش موجودة في المقاطع، ومتذكرش أرقام مجلدات.
 6. اكتب بالعامية المصرية، مختصر (٣-٦ جمل).
@@ -38,11 +40,74 @@ const json = (body, status = 200) =>
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
 
+/** OpenITI text is marked up: ~~ joins lines, # marks a new section, § a chapter.
+ *  Left raw, the model reads a passage as a pile of fragments and refuses. */
+function cleanPassage(text) {
+  return String(text || '')
+    .replace(/~~/g, ' ')
+    .replace(/\s*#\s*/g, '. ')
+    .replace(/§/g, ' ')
+    .replace(/PageV\d+P\d+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+const RULING = /(يجب|يحرم|يستحب|يكره|سنه|فرض|واجب|جائز|لا يجوز|كفاره|فضل|اجر|ثواب|صاع|نصاب|حكم)/;
+
+/** Words of the question that should show up in a passage that answers it. */
+function queryTerms(question) {
+  const norm = String(question)
+    .replace(TASHKEEL, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064A\s]/g, ' ');
+  return norm
+    .split(/\s+/)
+    .map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w))
+    .filter((w) => w.length > 2);
+}
+
+function normText(text) {
+  return String(text)
+    .replace(TASHKEEL, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064A\s]/g, ' ');
+}
+
+/** The passage most likely to hold the ruling, or null. Used only to give a
+ *  refused answer a second, narrower look instead of rejecting outright. */
+function bestEvidence(question, passages) {
+  const terms = queryTerms(question);
+  if (!terms.length) return null;
+  let best = null;
+  let bestScore = 0;
+  passages.forEach((p, index) => {
+    const words = new Set(normText(cleanPassage(p.text)).split(/\s+/));
+    const hits = terms.filter((t) => words.has(t)).length;
+    if (hits < 1) return;
+    // The search engine already ranked these; its order is better evidence than
+    // a raw word count (counting alone picked a passage about "فضل الحمد" over
+    // the one about "بر الوالدين"). Earlier passages keep a bonus.
+    const rankBonus = (passages.length - index) / passages.length;
+    const score = hits + (RULING.test(normText(cleanPassage(p.text))) ? 1 : 0) + 1.5 * rankBonus;
+    if (score > bestScore) { bestScore = score; best = p; }
+  });
+  return best;
+}
+
 function buildPrompt(question, passages) {
   const blocks = passages.map(
-    (p) => `[${p.n}] ${p.book} — ${p.author}، صفحة ${p.page}\n${p.text}`,
+    (p) => `[${p.n}] ${p.book} — ${p.author}، صفحة ${p.page}\n${cleanPassage(p.text)}`,
   );
   return `السؤال: ${question}\n\nالمقاطع:\n${blocks.join('\n\n')}`;
+}
+
+function buildRetryPrompt(question, passage) {
+  return `السؤال: ${question}\n\nأقرب مقطع لموضوع السؤال:\n[${passage.n}] ${passage.book} — ${passage.author}، صفحة ${passage.page}\n${cleanPassage(passage.text)}\n\nاقرا المقطع للآخر: فيه نص بيجاوب السؤال (حكم، فضل، عدد، كفارة، نصاب)؟ لو أيوة، جاوب منه بالعامية المصرية، وكل جملة تنتهي بـ[${passage.n}]. لو مفيش نص بيجاوب، رجّع insufficient.`;
 }
 
 /** Drop every sentence whose citation does not point at a real passage. */
@@ -181,6 +246,31 @@ export default {
       return json({ answer: '', personal: true, message: PERSONAL_REDIRECT, sources: [], confidence: 0, disclaimer: DISCLAIMER });
     }
     if (raw.insufficient || !raw.answer) {
+      // One narrower look before rejecting: the model refuses passages that do
+      // carry the ruling (a chapter heading followed by the hadith, or a ruling
+      // stated in classical wording the question does not reuse). Only the
+      // refused cases pay for this second call.
+      const evidence = bestEvidence(question, passages);
+      if (evidence) {
+        try {
+          const second = await callModel(env, buildRetryPrompt(question, evidence));
+          if (second && !second.insufficient && second.answer) {
+            const kept = verify(second.answer, passages);
+            if (kept.text) {
+              const used2 = [...new Set([...kept.text.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1])))].sort((a, b) => a - b);
+              return json({
+                answer: kept.text,
+                sources: passages.filter((p) => used2.includes(Number(p.n)))
+                  .map((p) => ({ book: p.book, author: p.author, page: p.page, category_label: p.category_label ?? null })),
+                confidence: Math.round(Math.min(1, 0.4 + 0.4 * (used2.length / Math.max(1, passages.length)) + 0.2 * Number(second.confidence || 0)) * 100) / 100,
+                dropped_sentences: kept.dropped,
+                retried: true,
+                disclaimer: DISCLAIMER,
+              });
+            }
+          }
+        } catch { /* fall through to the honest refusal */ }
+      }
       return json({ answer: '', insufficient: true, message: NO_EVIDENCE, sources: passages.slice(0, 3), confidence: 0, disclaimer: DISCLAIMER });
     }
 
