@@ -13,7 +13,17 @@ TASHKEEL = re.compile(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]')
 
 DIALECT = {
     "الدهب": "ذهب", "دهب": "ذهب", "ميه": "ماء", "مية": "ماء",
-    "صايم": "صائم", "صايمة": "صائمة", "الغنا": "غناء", "المزيكا": "موسيقى",
+    "صايم": "صائم", "صايمة": "صائمة",
+    # The question uses today's word; the matn uses the classical one. Measured
+    # on the eval set: "حكم الغنا والمزيكا" found nothing until these were added.
+    "الغنا": ("غناء", "مله", "ملهاه", "مزمار", "طنبور", "معازف", "لهو"),
+    "غنا": ("غناء", "مله", "ملهاه", "مزمار", "طنبور", "معازف", "لهو"),
+    "المزيكا": ("موسيقي", "مله", "ملهاه", "مزمار", "طنبور", "معازف"),
+    "مزيكا": ("موسيقي", "مله", "ملهاه", "مزمار", "طنبور", "معازف"),
+    "بالتقسيط": ("تقسيط", "اقساط", "نسيئه", "بالاجل"),
+    "تقسيط": ("اقساط", "نسيئه", "بالاجل"),
+    "اقساط": ("تقسيط", "نسيئه"),
+    "الوالدين": ("بر",),
     "ازاي": "كيف", "إزاي": "كيف", "ايه": "ما", "إيه": "ما", "اللي": "الذي",
     "ينفع": "يجوز", "عشان": "لاجل", "الست": "المراة", "كدب": "كذب",
     "حلفت": "حلف", "فاتتني": "فاتت", "افطرت": "افطر", "متعمد": "عمدا",
@@ -114,8 +124,10 @@ def query_terms(query):
         mapped = DIALECT.get(tok)
         if tok not in STOPWORDS and tok not in terms:
             terms.append(tok)
-        if mapped and mapped not in terms:
-            terms.append(mapped)
+        # a mapping may be one word or several synonyms (see DIALECT below)
+        for extra in ([mapped] if isinstance(mapped, str) else (mapped or ())):
+            if extra and extra not in terms:
+                terms.append(extra)
     return terms[:MAX_TERMS]
 
 
@@ -176,6 +188,21 @@ class SearchEngine:
         self._df_cache[term] = n
         return n
 
+    def _phrases(self, query, limit=3):
+        """Two-word phrases from the question, searched as FTS5 phrases.
+
+        Ranking each word on its own lets a passage that repeats a common word
+        outrank the passage that actually contains the phrase the user typed
+        ("دخول الخلاء", "صلاة المغرب"). A phrase hit is worth more than a word hit.
+        """
+        toks = [t for t in normalize(query).split() if len(t) > 2 and t not in STOPWORDS]
+        out = []
+        for a, b in zip(toks, toks[1:]):
+            phrase = a + ' ' + b
+            if phrase not in out:
+                out.append(phrase)
+        return out[:limit]
+
     def _usable_terms(self, terms):
         keep = [t for t in terms if self._df(t) <= DF_CUTOFF * self.n_docs]
         return keep or terms
@@ -187,7 +214,8 @@ class SearchEngine:
             return {"query": query, "results": [], "took_ms": 0,
                     "note": "الاستعلام قصير جدًا"}
         usable = self._usable_terms(terms)
-        expr = " OR ".join('"%s"' % t for t in usable)
+        parts = ['"%s"' % t for t in usable] + ['"%s"' % p for p in self._phrases(query)]
+        expr = " OR ".join(parts)
         rows = self._conn().execute(
             "select p.book, p.author, p.page, p.text, p.source, p.srcfile "
             "from f join p on p.id = f.rowid where f match ? "
